@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AccentColor, ReviewItem, Workspace } from "@/types/polywork";
+import { AccentColor, PriorityLevel, ReviewItem, Workspace } from "@/types/polywork";
 import { PipelineTelemetryInspector } from "@/components/PipelineTelemetryInspector";
 import {
   AlertTriangle,
@@ -25,17 +25,29 @@ interface ReviewQueueProps {
 }
 
 const ACCENT_BADGE: Record<AccentColor, string> = {
-  blue: "bg-blue-500/15 text-blue-300 border-blue-500/30",
-  emerald: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  amber: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  violet: "bg-violet-500/15 text-violet-300 border-violet-500/30",
-  rose: "bg-rose-500/15 text-rose-300 border-rose-500/30",
+  blue: "bg-blue-50 text-blue-700 border-blue-200",
+  emerald: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  amber: "bg-amber-50 text-amber-800 border-amber-200",
+  violet: "bg-violet-50 text-violet-700 border-violet-200",
+  rose: "bg-rose-50 text-rose-700 border-rose-200",
 };
 
-const PRIORITY_STYLE: Record<string, string> = {
-  P0: "bg-rose-500/20 text-rose-300 border-rose-500/40",
-  P1: "bg-amber-500/20 text-amber-300 border-amber-500/40",
-  Standard: "bg-slate-800 text-slate-300 border-slate-700",
+const PRIORITY_META: Record<
+  PriorityLevel,
+  { label: string; style: string }
+> = {
+  P0: {
+    label: "Urgent",
+    style: "bg-rose-50 text-rose-700 border-rose-200",
+  },
+  P1: {
+    label: "Important",
+    style: "bg-amber-50 text-amber-800 border-amber-200",
+  },
+  Standard: {
+    label: "Normal",
+    style: "bg-slate-100 text-slate-600 border-slate-200",
+  },
 };
 
 export function ReviewQueue({
@@ -79,35 +91,35 @@ export function ReviewQueue({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-white">
-            Human-on-the-Loop Review Queue
+          <h2 className="text-lg font-semibold text-slate-900">
+            Ready for Your Approval
           </h2>
-          <p className="text-xs text-slate-400">
-            Each workspace agent prepares deliverables using its isolated SOPs.
-            You only review, tweak, and approve.
+          <p className="text-xs text-slate-500">
+            Your assistants prepared these drafts using each job’s own rules.
+            Review, edit if needed, and click Approve.
           </p>
         </div>
 
-        <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+        <label className="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
           <input
             type="checkbox"
             checked={showCompleted}
             onChange={(e) => setShowCompleted(e.target.checked)}
-            className="rounded border-slate-700 bg-slate-900 text-indigo-500"
+            className="rounded border-slate-300 text-indigo-600"
           />
-          Show approved / rejected
+          Show completed items
         </label>
       </div>
 
       {visibleItems.length === 0 ? (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-10 text-center">
-          <Sparkles className="w-8 h-8 text-emerald-400 mx-auto mb-2" />
-          <p className="text-sm font-medium text-slate-200">
-            Review Queue Clear
+        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
+          <Sparkles className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
+          <p className="text-sm font-semibold text-slate-900">
+            You’re All Caught Up!
           </p>
-          <p className="text-xs text-slate-400 mt-1">
-            All agent-drafted tasks for this view are handled. Use the Live
-            Agent Runner or Gig Radar to generate new work.
+          <p className="text-xs text-slate-500 mt-1">
+            All drafts for this view are handled. Use “Try an Assistant” or
+            “Find Next Gig” to test a new task.
           </p>
         </div>
       ) : (
@@ -115,17 +127,18 @@ export function ReviewQueue({
           {visibleItems.map((item) => {
             const ws = getWorkspace(item.workspaceId);
             const currentDraft = draftEdits[item.id] ?? item.draftContent;
-            const isReasoningOpen = expandedReasoning[item.id] ?? true;
+            const isReasoningOpen = expandedReasoning[item.id] ?? false;
+            const priorityMeta = PRIORITY_META[item.priority];
 
             return (
               <div
                 key={item.id}
-                className={`rounded-2xl border p-4 sm:p-5 transition ${
+                className={`rounded-2xl border p-5 transition shadow-xs ${
                   item.status === "approved"
-                    ? "border-emerald-500/30 bg-emerald-950/10"
+                    ? "border-emerald-200 bg-emerald-50/30"
                     : item.status === "rejected"
-                      ? "border-slate-800 bg-slate-900/30 opacity-60"
-                      : "border-slate-800 bg-slate-900/80"
+                      ? "border-slate-200 bg-slate-50 opacity-65"
+                      : "border-slate-200 bg-white"
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -136,32 +149,31 @@ export function ReviewQueue({
                       {ws.name}
                     </span>
                     <span
-                      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${PRIORITY_STYLE[item.priority]}`}
+                      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${priorityMeta.style}`}
                     >
-                      {item.priority}
+                      {priorityMeta.label}
                     </span>
-                    <span className="text-xs text-slate-400">
+                    <span className="text-xs text-slate-500">
                       {item.routineTrigger}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-3 text-xs text-slate-400">
-                    <span className="inline-flex items-center gap-1 text-emerald-400 font-medium">
-                      <Clock className="w-3.5 h-3.5" />~
-                      {item.reasoning.timeSavedMins}m saved
+                  <div className="flex items-center gap-3 text-xs text-slate-500">
+                    <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
+                      <Clock className="w-3.5 h-3.5" />
+                      Saves ~{item.reasoning.timeSavedMins} mins
                     </span>
-                    <span>{item.confidence}% conf.</span>
                     <span>{item.createdAt}</span>
                   </div>
                 </div>
 
-                <h3 className="mt-2.5 text-base font-semibold text-slate-100">
+                <h3 className="mt-2.5 text-base font-semibold text-slate-900">
                   {item.title}
                 </h3>
 
                 {item.reasoning.riskFlag && (
-                  <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
-                    <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                  <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs text-rose-800">
+                    <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
                     <span>{item.reasoning.riskFlag}</span>
                   </div>
                 )}
@@ -177,12 +189,12 @@ export function ReviewQueue({
                       }))
                     }
                     rows={6}
-                    className="w-full rounded-xl border border-slate-800 bg-slate-950/90 p-3 text-xs sm:text-sm font-mono text-slate-200 focus:border-indigo-500 focus:outline-none disabled:opacity-70"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 text-xs sm:text-sm text-slate-800 leading-relaxed focus:bg-white focus:border-indigo-400 focus:outline-none disabled:opacity-75"
                   />
                 </div>
 
-                {/* Glass-Box Reasoning Drawer */}
-                <div className="mt-3 rounded-xl border border-slate-800/90 bg-slate-950/60">
+                {/* Plain-English Reasoning Drawer */}
+                <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50/70">
                   <button
                     onClick={() =>
                       setExpandedReasoning((prev) => ({
@@ -190,36 +202,36 @@ export function ReviewQueue({
                         [item.id]: !isReasoningOpen,
                       }))
                     }
-                    className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium text-slate-300 hover:text-white"
+                    className="w-full flex items-center justify-between px-3.5 py-2 text-xs font-medium text-slate-700 hover:text-slate-900"
                   >
                     <span className="flex items-center gap-1.5">
-                      <Eye className="w-3.5 h-3.5 text-indigo-400" />
-                      Glass-Box Agent Reasoning (SOPs & Evidence Checked)
+                      <Eye className="w-3.5 h-3.5 text-indigo-600" />
+                      Why Your Assistant Wrote This
                     </span>
                     {isReasoningOpen ? (
-                      <ChevronUp className="w-4 h-4" />
+                      <ChevronUp className="w-4 h-4 text-slate-500" />
                     ) : (
-                      <ChevronDown className="w-4 h-4" />
+                      <ChevronDown className="w-4 h-4 text-slate-500" />
                     )}
                   </button>
 
                   {isReasoningOpen && (
-                    <div className="border-t border-slate-800/80 px-3 py-2.5 grid sm:grid-cols-2 gap-3 text-xs">
+                    <div className="border-t border-slate-200 px-3.5 py-3 grid sm:grid-cols-2 gap-4 text-xs bg-white rounded-b-xl">
                       <div>
-                        <p className="font-semibold text-indigo-300 mb-1">
-                          SOP Rules Enforced
+                        <p className="font-semibold text-slate-800 mb-1.5">
+                          Your Rules Followed
                         </p>
-                        <ul className="space-y-1 text-slate-400 list-disc list-inside">
+                        <ul className="space-y-1 text-slate-600 list-disc list-inside">
                           {item.reasoning.sopApplied.map((sop, idx) => (
                             <li key={idx}>{sop}</li>
                           ))}
                         </ul>
                       </div>
                       <div>
-                        <p className="font-semibold text-emerald-300 mb-1">
-                          Evidence Checked
+                        <p className="font-semibold text-slate-800 mb-1.5">
+                          What It Checked
                         </p>
-                        <ul className="space-y-1 text-slate-400 list-disc list-inside">
+                        <ul className="space-y-1 text-slate-600 list-disc list-inside">
                           {item.reasoning.evidenceChecked.map((ev, idx) => (
                             <li key={idx}>{ev}</li>
                           ))}
@@ -232,27 +244,27 @@ export function ReviewQueue({
                 <PipelineTelemetryInspector trace={item.telemetry} />
 
                 {item.status === "pending" ? (
-                  <div className="mt-3.5 space-y-2.5">
+                  <div className="mt-4 space-y-2.5">
                     {revisingId === item.id && (
                       <div className="flex flex-col sm:flex-row gap-2">
                         <input
                           type="text"
                           value={revisionNote}
                           onChange={(e) => setRevisionNote(e.target.value)}
-                          placeholder="Tell the workspace agent what to adjust..."
-                          className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 focus:border-indigo-500 focus:outline-none"
+                          placeholder="Tell your assistant what to change (e.g. 'Make it shorter and firmer')..."
+                          className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none"
                         />
                         <button
                           onClick={() => handleRevisionSubmit(item.id)}
                           disabled={loadingRevisionId === item.id}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
                         >
                           {loadingRevisionId === item.id ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
                           ) : (
                             <Sparkles className="w-3.5 h-3.5" />
                           )}
-                          Regenerate
+                          Update Draft
                         </button>
                       </div>
                     )}
@@ -260,25 +272,25 @@ export function ReviewQueue({
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         onClick={() => onApprove(item.id, currentDraft)}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-500 transition"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition shadow-xs"
                       >
                         <Check className="w-3.5 h-3.5" />
-                        Approve & Execute
+                        Approve &amp; Send
                       </button>
 
                       <button
                         onClick={() =>
                           setRevisingId(revisingId === item.id ? null : item.id)
                         }
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 transition"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
-                        Request Revision
+                        Ask for Changes
                       </button>
 
                       <button
                         onClick={() => onReject(item.id)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 px-3 py-2 text-xs font-medium text-slate-400 hover:text-rose-300 hover:border-rose-500/40 transition ml-auto"
+                        className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition ml-auto"
                       >
                         <X className="w-3.5 h-3.5" />
                         Dismiss
@@ -286,16 +298,16 @@ export function ReviewQueue({
                     </div>
                   </div>
                 ) : (
-                  <div className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                  <div className="mt-3 text-xs font-semibold text-slate-500">
                     Status:{" "}
                     <span
                       className={
                         item.status === "approved"
-                          ? "text-emerald-400"
-                          : "text-rose-400"
+                          ? "text-emerald-700"
+                          : "text-rose-600"
                       }
                     >
-                      {item.status}
+                      {item.status === "approved" ? "Approved ✓" : "Dismissed"}
                     </span>
                   </div>
                 )}

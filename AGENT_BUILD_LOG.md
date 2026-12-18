@@ -17,6 +17,7 @@
 - **Zero-Crash Demo Resilience:** Required a deterministic SOP-grounded fallback in `/api/agent` and `/api/gig-radar` so live demos never break if `GEMINI_API_KEY` is missing or hall Wi-Fi drops.
 - **Glass-Box Trust:** Added an explicit **Glass-Box Agent Reasoning** drawer on every Review Card (`SOP Rules Enforced` + `Evidence Checked` + `Risk Flag`) and inline draft editing before human sign-off.
 - **State Reset for Judges:** Added `localStorage` persistence plus a 1-click **Reset Demo** button in the top command bar.
+- **Human-Directed UX & Plain-English Pivot (Critical Catch):** The AI agent initially generated a dark-mode, developer-heavy UI packed with jargon (`traceId`, `SOP-01`, `P0`, `deterministic-sop-engine`, `L1→L2→L3`). I rejected that style because most judges and everyday multi-gig users are non-technical, and directed a complete redesign into a **calm minimalist light-mode UI** translating the 3-layer engine into plain English (*"1. What Came In" → "2. Kept Private & Followed Rules" → "3. Your Decision & Learning"*).
 
 ## 3. Verification Checks Run
 - [x] `npx create-next-app` + `lucide-react` installation
