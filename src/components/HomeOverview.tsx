@@ -203,7 +203,7 @@ export function HomeOverview({
       <section>
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <h2 className="font-serif text-[20px] font-medium tracking-[-0.02em] text-[#171717] sm:text-[22px]">
-            Routines &amp; Deadlines Across All Jobs
+            Routines Across All Jobs
           </h2>
           <span className="tabular-nums text-[12px] text-[#64748B]">
             {allRoutines.length} scheduled
@@ -273,7 +273,7 @@ export function HomeOverview({
           </div>
 
           {pendingItems.length === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#CBD5E1] bg-white px-5 py-10 text-center">
+            <div className="flex min-h-[112px] flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#CBD5E1] bg-white px-5 py-6 text-center">
               <ShieldCheck className="h-6 w-6 text-[#147A4B]" />
               <p className="mt-2 text-[13.5px] font-medium text-[#171717]">
                 All caught up
@@ -283,7 +283,7 @@ export function HomeOverview({
               </p>
             </div>
           ) : (
-            <div className="overflow-hidden rounded-xl border border-[#DCE3ED] bg-white divide-y divide-[#E6ECF4]">
+            <div className="flex-1 overflow-hidden rounded-xl border border-[#DCE3ED] bg-white divide-y divide-[#E6ECF4]">
               {pendingItems.map((item) => {
                 const ws = workspaceMap.get(item.workspaceId);
                 return (
@@ -340,14 +340,14 @@ export function HomeOverview({
           </div>
 
           {completedItems.length === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#CBD5E1] bg-white px-5 py-10 text-center">
+            <div className="flex min-h-[112px] flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#CBD5E1] bg-white px-5 py-6 text-center">
               <CheckCircle2 className="h-6 w-6 text-[#94A3B8]" />
               <p className="mt-2 text-[13px] text-[#64748B]">
                 Approve your first draft to log completed activity here
               </p>
             </div>
           ) : (
-            <div className="overflow-hidden rounded-xl border border-[#DCE3ED] bg-white divide-y divide-[#E6ECF4]">
+            <div className="flex-1 overflow-hidden rounded-xl border border-[#DCE3ED] bg-white divide-y divide-[#E6ECF4]">
               {completedItems.map((item) => {
                 const ws = workspaceMap.get(item.workspaceId);
                 const receipt = item.executionReceipt;

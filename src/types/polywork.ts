@@ -43,6 +43,12 @@ export interface WorkspaceRoutine {
   sampleSignals: string[];
 }
 
+export interface WorkspaceConnectors {
+  zapierMcpUrl?: string;
+  webhookUrl?: string;
+  githubRepo?: string;
+}
+
 export interface Workspace {
   id: string;
   name: string;
@@ -62,6 +68,7 @@ export interface Workspace {
     collaboratesWith: string[];
   };
   connectedTools: string[];
+  connectors?: WorkspaceConnectors;
   gates: WorkspaceGate[];
   sopRules: string[];
   neverDoRules: string[];
@@ -196,6 +203,10 @@ export interface ExecutionReceipt {
   status: "executed";
   summary: string;
   privacyVerified: boolean;
+  liveDelivery?: {
+    mode: "webhook" | "sandbox";
+    httpStatus?: number;
+  };
 }
 
 export type ActivityActionType =

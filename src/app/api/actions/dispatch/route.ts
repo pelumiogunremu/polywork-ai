@@ -19,6 +19,7 @@ interface DispatchBody {
   finalContent: string;
   targetApp?: string;
   recipient?: string;
+  webhookUrl?: string;
 }
 
 export async function GET(req: NextRequest) {
@@ -85,6 +86,44 @@ export async function POST(req: NextRequest) {
 
     const app = targetApp || workspace.connectedTools[0] || "Work Email";
     const to = recipient || workspace.people?.reportsTo || "Team";
+    const activeWebhook = (
+      body.webhookUrl ||
+      workspace.connectors?.webhookUrl ||
+      process.env.DEMO_WEBHOOK_URL ||
+      ""
+    ).trim();
+
+    let liveDelivery: { mode: "webhook" | "sandbox"; httpStatus?: number } = {
+      mode: "sandbox",
+    };
+
+    if (activeWebhook && /^https?:\/\//i.test(activeWebhook)) {
+      try {
+        const hookRes = await fetch(activeWebhook, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: `*[${workspace.org} · ${workspace.role}]* ${title}\n\n${finalContent}\n\n_Sent via PolyWork AI (${workspace.accountIdentity}) → ${to}_`,
+            title,
+            content: finalContent,
+            workspace: workspace.org,
+            role: workspace.role,
+            accountUsed: workspace.accountIdentity,
+            targetApp: app,
+            recipient: to,
+            dispatchedAt: new Date().toISOString(),
+          }),
+        });
+        liveDelivery = {
+          mode: "webhook",
+          httpStatus: hookRes.status,
+        };
+      } catch {
+        liveDelivery = {
+          mode: "sandbox",
+        };
+      }
+    }
 
     const receipt: ExecutionReceipt = {
       receiptId: `exec_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -95,8 +134,12 @@ export async function POST(req: NextRequest) {
       accountUsed: workspace.accountIdentity,
       dispatchedAt: new Date().toISOString(),
       status: "executed",
-      summary: `Sent "${title}" via ${app} (${workspace.accountIdentity}) to ${to}.`,
+      summary:
+        liveDelivery.mode === "webhook"
+          ? `Delivered live via Webhook (HTTP ${liveDelivery.httpStatus}) for ${workspace.org} (${workspace.accountIdentity}) to ${to}.`
+          : `Sent "${title}" via ${app} (${workspace.accountIdentity}) to ${to}.`,
       privacyVerified: true,
+      liveDelivery,
     };
 
     recordExecutionReceipt(receipt);
@@ -114,7 +157,10 @@ export async function POST(req: NextRequest) {
         id: `step_sent_${Date.now() + 1}`,
         actor: "BACKEND",
         actionType: "SENT",
-        badge: "SENT · Receipt Issued",
+        badge:
+          liveDelivery.mode === "webhook"
+            ? `SENT · Live Webhook (HTTP ${liveDelivery.httpStatus})`
+            : "SENT · Receipt Issued",
         summary: receipt.summary,
         timestamp: now,
       },

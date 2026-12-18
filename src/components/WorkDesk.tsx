@@ -2,15 +2,20 @@
 
 import React, { useMemo, useState } from "react";
 import {
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
   CornerDownLeft,
+  GitBranch,
   Loader2,
   Play,
+  Plug,
   Plus,
+  Send,
   ShieldBan,
   ShieldCheck,
   Sparkles,
+  Webhook,
   Wrench,
   X,
 } from "lucide-react";
@@ -20,6 +25,7 @@ import {
   ExecutionReceipt,
   ReviewItem,
   Workspace,
+  WorkspaceConnectors,
   WorkspaceRoutine,
 } from "@/types/polywork";
 import { ReviewCard } from "./ReviewCard";
@@ -77,6 +83,7 @@ interface WorkDeskProps {
   onLogSteps: (steps: ActivityStep[]) => void;
   onAddReviewItem: (item: ReviewItem) => void;
   onConnectApp: (appName: string) => void;
+  onUpdateConnectors: (connectors: Partial<WorkspaceConnectors>) => void;
   onSaveRoutine: (routine: WorkspaceRoutine) => void;
   onItemApproved: (
     itemId: string,
@@ -97,6 +104,7 @@ export function WorkDesk({
   onLogSteps,
   onAddReviewItem,
   onConnectApp,
+  onUpdateConnectors,
   onSaveRoutine,
   onItemApproved,
   onItemRevised,
@@ -109,8 +117,33 @@ export function WorkDesk({
 
   const [runningRoutineId, setRunningRoutineId] = useState<string | null>(null);
   const [approvalFilter, setApprovalFilter] = useState<ApprovalFilter>("all");
+  const [connectorsOpen, setConnectorsOpen] = useState(false);
+  const [githubRepo, setGithubRepo] = useState(
+    workspace.connectors?.githubRepo || "pelumiogunremu/polywork-ai"
+  );
+  const [isPullingGithub, setIsPullingGithub] = useState(false);
+  const [githubError, setGithubError] = useState<string | null>(null);
+
+  const [zapierMcpUrl, setZapierMcpUrl] = useState(
+    workspace.connectors?.zapierMcpUrl || ""
+  );
+  const [isConnectingMcp, setIsConnectingMcp] = useState(false);
+  const [mcpError, setMcpError] = useState<string | null>(null);
+  const [discoveredTools, setDiscoveredTools] = useState<
+    { name: string; description?: string }[]
+  >([]);
+
+  const [webhookUrl, setWebhookUrl] = useState(
+    workspace.connectors?.webhookUrl || ""
+  );
+  const [webhookSaved, setWebhookSaved] = useState(false);
+
   const [profileOpen, setProfileOpen] = useState(false);
   const [deskError, setDeskError] = useState<string | null>(null);
+
+  const hasLiveConnector = Boolean(
+    workspace.connectors?.zapierMcpUrl || workspace.connectors?.webhookUrl
+  );
 
   const missingApp = useMemo(
     () => detectMissingApp(commandInput, workspace.connectedTools),
@@ -146,24 +179,41 @@ export function WorkDesk({
     setIsRunningCommand(true);
     setDeskError(null);
 
+    const urlMatch = trimmed.match(/https?:\/\/[^\s"'<>]+/i);
+    const extractedUrl = urlMatch ? urlMatch[0].replace(/[),.;]+$/, "") : null;
+
     onLogSteps([
       createFrontendStep(
         "READ",
-        "READ · Command Received",
-        `Running "${trimmed.slice(0, 72)}${trimmed.length > 72 ? "…" : ""}" inside ${workspace.org} (${workspace.accountIdentity}).`
+        extractedUrl ? "READ · Live Website URL" : "READ · Command Received",
+        extractedUrl
+          ? `Detected live URL (${extractedUrl}) — fetching real page content for ${workspace.org}.`
+          : `Running "${trimmed.slice(0, 72)}${trimmed.length > 72 ? "…" : ""}" inside ${workspace.org} (${workspace.accountIdentity}).`
       ),
     ]);
 
     try {
-      const res = await fetch("/api/agent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          workspace,
-          siblingWorkspaces,
-          input: trimmed,
-        }),
-      });
+      const res = extractedUrl
+        ? await fetch("/api/integrations/live", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              provider: "url",
+              workspace,
+              siblingWorkspaces,
+              url: extractedUrl,
+              instruction: trimmed,
+            }),
+          })
+        : await fetch("/api/agent", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              workspace,
+              siblingWorkspaces,
+              input: trimmed,
+            }),
+          });
 
       const data = await res.json();
 
@@ -182,7 +232,7 @@ export function WorkDesk({
         id: `rev_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
         workspaceId: workspace.id,
         title: data.result.title,
-        routineTrigger: "Command Bar",
+        routineTrigger: extractedUrl ? "Live Website Audit" : "Command Bar",
         priority: data.result.priority,
         status: "pending",
         createdAt: "Just now",
@@ -210,6 +260,142 @@ export function WorkDesk({
     } finally {
       setIsRunningCommand(false);
     }
+  };
+
+  const handlePullLiveGithub = async () => {
+    const repo = githubRepo.trim();
+    if (!repo || isPullingGithub) return;
+
+    setIsPullingGithub(true);
+    setGithubError(null);
+    setDeskError(null);
+
+    onLogSteps([
+      createFrontendStep(
+        "READ",
+        `READ · GitHub Sync (${repo})`,
+        `Requesting live commits and open issues from ${repo} for ${workspace.org}.`
+      ),
+    ]);
+
+    try {
+      const res = await fetch("/api/integrations/live", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: "github",
+          workspace,
+          siblingWorkspaces,
+          repo,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (Array.isArray(data.activitySteps) && data.activitySteps.length > 0) {
+        onLogSteps(data.activitySteps);
+      }
+
+      if (!res.ok || !data.result) {
+        setGithubError(
+          data.error || "Could not pull that repository right now."
+        );
+        return;
+      }
+
+      onUpdateConnectors({ githubRepo: data.repo || repo });
+
+      const newItem: ReviewItem = {
+        id: `rev_gh_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        workspaceId: workspace.id,
+        title: data.result.title,
+        routineTrigger: `Live GitHub · ${data.repo || repo}`,
+        priority: data.result.priority,
+        status: "pending",
+        createdAt: "Just now",
+        confidence: data.result.confidence,
+        draftContent: data.result.draftContent,
+        dispatchTarget: {
+          app: workspace.connectedTools[0] || "Work Email",
+          recipient: workspace.people.reportsTo || "Team",
+          accountUsed: workspace.accountIdentity,
+        },
+        reasoning: {
+          sopApplied: data.result.sopApplied || [],
+          evidenceChecked: data.result.evidenceChecked || [],
+          riskFlag: data.result.riskFlag,
+          timeSavedMins: data.result.timeSavedMins || 25,
+        },
+      };
+
+      onAddReviewItem(newItem);
+      if (approvalFilter === "sent") setApprovalFilter("all");
+    } catch {
+      setGithubError("Network issue while pulling GitHub repository.");
+    } finally {
+      setIsPullingGithub(false);
+    }
+  };
+
+  const handleConnectZapierMcp = async () => {
+    const url = zapierMcpUrl.trim();
+    if (!url || isConnectingMcp) return;
+
+    setIsConnectingMcp(true);
+    setMcpError(null);
+
+    onLogSteps([
+      createFrontendStep(
+        "READ",
+        "READ · Zapier MCP Handshake",
+        `Connecting Zapier MCP server strictly for ${workspace.org}.`
+      ),
+    ]);
+
+    try {
+      const res = await fetch("/api/integrations/live", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: "zapier_mcp",
+          workspace,
+          zapierMcpUrl: url,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (Array.isArray(data.activitySteps) && data.activitySteps.length > 0) {
+        onLogSteps(data.activitySteps);
+      }
+
+      if (!res.ok) {
+        setMcpError(data.error || "Could not connect to Zapier MCP server.");
+        return;
+      }
+
+      onUpdateConnectors({ zapierMcpUrl: url });
+      setDiscoveredTools(Array.isArray(data.tools) ? data.tools : []);
+    } catch {
+      setMcpError("Network issue while connecting to Zapier MCP.");
+    } finally {
+      setIsConnectingMcp(false);
+    }
+  };
+
+  const handleSaveWebhook = () => {
+    const cleanUrl = webhookUrl.trim();
+    onUpdateConnectors({ webhookUrl: cleanUrl || undefined });
+    setWebhookSaved(Boolean(cleanUrl));
+    onLogSteps([
+      createFrontendStep(
+        "LOCK",
+        cleanUrl ? "LOCK · Webhook Saved" : "LOCK · Webhook Cleared",
+        cleanUrl
+          ? `Saved live outbound webhook for ${workspace.org}. Approve & Send will now deliver live.`
+          : `Cleared outbound webhook for ${workspace.org}.`
+      ),
+    ]);
   };
 
   const handleSaveAsRoutine = () => {
@@ -582,7 +768,190 @@ export function WorkDesk({
         )}
       </section>
 
-      {/* 4. Job Rules & What It Learned About You — Collapsible Hairline Card */}
+      {/* 4. Sleek Collapsible Live Connectors Section */}
+      <section>
+        <div className="overflow-hidden rounded-xl border border-[#DCE3ED] bg-white">
+          <button
+            type="button"
+            onClick={() => setConnectorsOpen((prev) => !prev)}
+            className="flex w-full items-center justify-between px-4 py-3.5 text-left transition hover:bg-[#F6F8FB]/70 sm:px-5"
+          >
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Plug className="h-4 w-4 text-[#475569]" />
+              <span className="text-[13.5px] font-medium text-[#171717]">
+                Live Connectors · Zapier MCP, GitHub &amp; Webhooks
+              </span>
+              {hasLiveConnector && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F6EE] px-2 py-0.5 text-[11px] font-medium text-[#147A4B]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#147A4B]" />
+                  Live
+                </span>
+              )}
+            </div>
+            {connectorsOpen ? (
+              <ChevronUp className="h-4 w-4 text-[#64748B]" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-[#64748B]" />
+            )}
+          </button>
+
+          {connectorsOpen && (
+            <div className="border-t border-[#E6ECF4] divide-y divide-[#E6ECF4]">
+              {/* Row 1 — Live GitHub Repo Sync */}
+              <div className="px-4 py-4 sm:px-5">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <label
+                      htmlFor="connector-github"
+                      className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#171717]"
+                    >
+                      <GitBranch className="h-3.5 w-3.5 text-[#475569]" />
+                      Live GitHub Repo Sync
+                    </label>
+                    <p className="mt-0.5 text-[11.5px] text-[#64748B]">
+                      Pull real recent commits &amp; open issues directly into{" "}
+                      {workspace.org}.
+                    </p>
+                    <input
+                      id="connector-github"
+                      type="text"
+                      value={githubRepo}
+                      onChange={(e) => setGithubRepo(e.target.value)}
+                      placeholder="owner/repo (e.g. pelumiogunremu/polywork-ai)"
+                      className="mt-2 w-full rounded-[8px] border border-[#DCE3ED] bg-[#F6F8FB]/60 px-3 py-1.5 text-[13px] text-[#171717] placeholder:text-[#94A3B8] focus:border-[#94A3B8] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handlePullLiveGithub}
+                    disabled={isPullingGithub || !githubRepo.trim()}
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[8px] border border-[#CBD5E1] bg-white px-3.5 py-2 text-[12.5px] font-medium text-[#171717] transition hover:bg-[#F6F8FB] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {isPullingGithub ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Pulling...
+                      </>
+                    ) : (
+                      "Pull Live Repo"
+                    )}
+                  </button>
+                </div>
+                {githubError && (
+                  <p className="mt-2 text-[12px] text-[#B91C1C]">{githubError}</p>
+                )}
+              </div>
+
+              {/* Row 2 — Zapier MCP (7,000+ Apps) */}
+              <div className="px-4 py-4 sm:px-5">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <label
+                      htmlFor="connector-zapier"
+                      className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#171717]"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-[#6B3FC2]" />
+                      Zapier MCP (7,000+ Apps)
+                    </label>
+                    <p className="mt-0.5 text-[11.5px] text-[#64748B]">
+                      Paste your Zapier MCP Server URL to discover live tools
+                      strictly for {workspace.org}.
+                    </p>
+                    <input
+                      id="connector-zapier"
+                      type="url"
+                      value={zapierMcpUrl}
+                      onChange={(e) => setZapierMcpUrl(e.target.value)}
+                      placeholder="https://mcp.zapier.com/..."
+                      className="mt-2 w-full rounded-[8px] border border-[#DCE3ED] bg-[#F6F8FB]/60 px-3 py-1.5 text-[13px] text-[#171717] placeholder:text-[#94A3B8] focus:border-[#94A3B8] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleConnectZapierMcp}
+                    disabled={isConnectingMcp || !zapierMcpUrl.trim()}
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[8px] border border-[#CBD5E1] bg-white px-3.5 py-2 text-[12.5px] font-medium text-[#171717] transition hover:bg-[#F6F8FB] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {isConnectingMcp ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Connecting...
+                      </>
+                    ) : (
+                      "Connect & Discover"
+                    )}
+                  </button>
+                </div>
+
+                {mcpError && (
+                  <p className="mt-2 text-[12px] text-[#B91C1C]">{mcpError}</p>
+                )}
+
+                {discoveredTools.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {discoveredTools.map((tool) => (
+                      <span
+                        key={tool.name}
+                        className="inline-flex items-center gap-1 rounded-md bg-[#E6F6EE] px-2 py-0.5 text-[11px] font-medium text-[#147A4B]"
+                      >
+                        <CheckCircle2 className="h-3 w-3" />
+                        {tool.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Row 3 — Live Slack / Zapier Outbound Webhook */}
+              <div className="px-4 py-4 sm:px-5">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <label
+                      htmlFor="connector-webhook"
+                      className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#171717]"
+                    >
+                      <Webhook className="h-3.5 w-3.5 text-[#475569]" />
+                      Live Slack / Zapier Outbound Webhook
+                    </label>
+                    <p className="mt-0.5 text-[11.5px] text-[#64748B]">
+                      When you click Approve &amp; Send, PolyWork delivers the
+                      approved message live to this webhook.
+                    </p>
+                    <input
+                      id="connector-webhook"
+                      type="url"
+                      value={webhookUrl}
+                      onChange={(e) => {
+                        setWebhookUrl(e.target.value);
+                        setWebhookSaved(false);
+                      }}
+                      placeholder="https://hooks.slack.com/services/... or https://hooks.zapier.com/..."
+                      className="mt-2 w-full rounded-[8px] border border-[#DCE3ED] bg-[#F6F8FB]/60 px-3 py-1.5 text-[13px] text-[#171717] placeholder:text-[#94A3B8] focus:border-[#94A3B8] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleSaveWebhook}
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[8px] border border-[#CBD5E1] bg-white px-3.5 py-2 text-[12.5px] font-medium text-[#171717] transition hover:bg-[#F6F8FB] active:scale-[0.98]"
+                  >
+                    <Send className="h-3.5 w-3.5 text-[#475569]" />
+                    Save Webhook
+                  </button>
+                </div>
+
+                {(webhookSaved || workspace.connectors?.webhookUrl) && (
+                  <p className="mt-2 inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#147A4B]">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Webhook active — Approve &amp; Send will deliver live.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 5. Job Rules & What It Learned About You — Collapsible Hairline Card */}
       <section>
         <h2 className="mb-3 font-serif text-[20px] font-medium tracking-[-0.02em] text-[#171717] sm:text-[22px]">
           Job Rules &amp; Memory

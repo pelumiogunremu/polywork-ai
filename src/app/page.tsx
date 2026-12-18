@@ -673,6 +673,15 @@ export default function HomePage() {
               onLogSteps={appendSteps}
               onAddReviewItem={handleAddReviewItem}
               onConnectApp={handleConnectApp}
+              onUpdateConnectors={(connectors) =>
+                handleUpdateWorkspace({
+                  ...activeWorkspace,
+                  connectors: {
+                    ...activeWorkspace.connectors,
+                    ...connectors,
+                  },
+                })
+              }
               onSaveRoutine={handleSaveRoutine}
               onItemApproved={handleItemApproved}
               onItemRevised={handleItemRevised}
