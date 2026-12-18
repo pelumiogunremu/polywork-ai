@@ -4,25 +4,14 @@ import React, { useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
-  Calendar,
   Check,
   CheckCircle2,
-  PenTool,
-  GitBranch,
-  GraduationCap,
-  Hash,
-  Layers,
   Loader2,
-  Mail,
-  MessageCircle,
-  Play,
   Plus,
   Send,
-  Share2,
   ShieldBan,
   ShieldCheck,
   Sparkles,
-  Table2,
 } from "lucide-react";
 import {
   AccentColor,
@@ -32,6 +21,7 @@ import {
   WorkMode,
   Workspace,
 } from "@/types/polywork";
+import { AppBrandLogo } from "./AppLogos";
 import {
   cleanPlainEnglish,
   createFrontendStep,
@@ -48,81 +38,59 @@ interface NewUserOnboardingProps {
 interface IntegrationApp {
   name: string;
   description: string;
-  protocol: "OAuth" | "MCP" | "Zapier";
-  brandBg: string;
-  icon: React.ComponentType<{ className?: string }>;
+  protocol: "OAuth" | "MCP" | "Zapier" | "Zapier / MCP";
 }
 
-const INTEGRATION_APPS: IntegrationApp[] = [
+const DEFAULT_INTEGRATION_APPS: IntegrationApp[] = [
   {
     name: "Slack",
     description: "Read team updates & threads",
     protocol: "OAuth",
-    brandBg: "#4A154B",
-    icon: Hash,
   },
   {
     name: "Linear",
     description: "Pull sprint tickets & status",
     protocol: "OAuth",
-    brandBg: "#5E6AD2",
-    icon: Layers,
   },
   {
     name: "Work Email",
     description: "Send & verify job emails",
     protocol: "OAuth",
-    brandBg: "#0F172A",
-    icon: Mail,
   },
   {
     name: "Calendar",
     description: "Guard calls & check deadlines",
     protocol: "OAuth",
-    brandBg: "#2563EB",
-    icon: Calendar,
   },
   {
     name: "GitHub",
     description: "Verify commits & pull requests",
     protocol: "MCP",
-    brandBg: "#171717",
-    icon: GitBranch,
   },
   {
     name: "Google Sheets",
     description: "Sync trackers & weekly numbers",
     protocol: "Zapier",
-    brandBg: "#0F9D58",
-    icon: Table2,
   },
   {
     name: "WhatsApp",
     description: "Review client messages safely",
     protocol: "MCP",
-    brandBg: "#16A34A",
-    icon: MessageCircle,
   },
   {
     name: "Buffer",
     description: "Audit scheduled posts & dates",
     protocol: "Zapier",
-    brandBg: "#231F20",
-    icon: Share2,
   },
   {
     name: "Figma",
     description: "Check design handoffs & specs",
     protocol: "MCP",
-    brandBg: "#F24E1E",
-    icon: PenTool,
   },
   {
     name: "Google Classroom",
     description: "Grade labs & check uploads",
     protocol: "OAuth",
-    brandBg: "#15803D",
-    icon: GraduationCap,
   },
 ];
 
@@ -206,28 +174,29 @@ export function NewUserOnboarding({
   onWorkspaceCreated,
   onSwitchToDemo,
 }: NewUserOnboardingProps) {
-  // Sign-In is handled by AuthScreen; both initialStep 1 and 2 start cleanly on Slide 1 (Job Info)
   void _initialStep;
   const [slide, setSlide] = useState<1 | 2 | 3 | 4>(1);
 
-  // Slide 1 — Job Identity
+  // Slide 1 — Job Info
   const [workMode, setWorkMode] = useState<WorkMode>("Manage");
   const [orgName, setOrgName] = useState(MODE_PRESETS.Manage.defaultOrg);
   const [roleName, setRoleName] = useState(MODE_PRESETS.Manage.defaultRole);
   const [workEmail, setWorkEmail] = useState(MODE_PRESETS.Manage.defaultEmail);
 
-  // Slide 2 — Connected Apps
+  // Slide 2 — Connect Apps + Custom Apps
   const [selectedApps, setSelectedApps] = useState<string[]>(
     MODE_PRESETS.Manage.defaultApps
   );
+  const [customApps, setCustomApps] = useState<IntegrationApp[]>([]);
+  const [customAppInput, setCustomAppInput] = useState("");
 
-  // Slide 3 — Rules & Red Lines
+  // Slide 3 — Set Rules
   const [rulesText, setRulesText] = useState(MODE_PRESETS.Manage.rules);
   const [redLinesText, setRedLinesText] = useState(
     MODE_PRESETS.Manage.redLines
   );
 
-  // Slide 4 — Created Workspace + First Sync + Receipt
+  // Slide 4 — Auto-Sync + Approve & Receipt
   const [createdWorkspaces, setCreatedWorkspaces] = useState<Workspace[]>([]);
   const [activeWorkspace, setActiveWorkspace] = useState<Workspace | null>(
     null
@@ -238,6 +207,8 @@ export function NewUserOnboarding({
   const [isSending, setIsSending] = useState(false);
   const [receipt, setReceipt] = useState<ExecutionReceipt | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const allIntegrationApps = [...DEFAULT_INTEGRATION_APPS, ...customApps];
 
   const applyModePreset = (mode: WorkMode) => {
     setWorkMode(mode);
@@ -256,6 +227,41 @@ export function NewUserOnboarding({
         ? prev.filter((a) => a !== appName)
         : [...prev, appName]
     );
+  };
+
+  const handleAddCustomApp = () => {
+    const clean = customAppInput.trim();
+    if (!clean) return;
+
+    const alreadyListed = allIntegrationApps.some(
+      (a) => a.name.toLowerCase() === clean.toLowerCase()
+    );
+
+    if (!alreadyListed) {
+      setCustomApps((prev) => [
+        ...prev,
+        {
+          name: clean,
+          description: "Connected via Zapier / MCP",
+          protocol: "Zapier / MCP",
+        },
+      ]);
+    }
+
+    setSelectedApps((prev) =>
+      prev.some((a) => a.toLowerCase() === clean.toLowerCase())
+        ? prev
+        : [...prev, clean]
+    );
+    setCustomAppInput("");
+
+    onLogSteps([
+      createFrontendStep(
+        "READ",
+        `READ · ${clean} Connected`,
+        `Linked custom app ${clean} (Zapier / MCP) strictly to ${orgName || "this job"}.`
+      ),
+    ]);
   };
 
   const handleSlide1Next = (e: React.FormEvent) => {
@@ -283,7 +289,84 @@ export function NewUserOnboarding({
     setSlide(3);
   };
 
-  const handleCreateAndGoToSync = (e: React.FormEvent) => {
+  const runInitialSyncForWorkspace = async (
+    ws: Workspace,
+    allCreated: Workspace[]
+  ) => {
+    const routine = ws.routines[0];
+    if (!routine) return;
+
+    setIsSyncing(true);
+    setErrorMsg(null);
+
+    onLogSteps([
+      createFrontendStep(
+        "READ",
+        `READ · ${routine.name}`,
+        `Auto-syncing ${ws.org} across ${ws.connectedTools.join(", ")} to prepare your first draft.`
+      ),
+    ]);
+
+    try {
+      const siblingWorkspaces = getSiblingWorkspaces(allCreated, ws.id);
+
+      const res = await fetch("/api/routines/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          workspace: ws,
+          siblingWorkspaces,
+          routineId: routine.id,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (Array.isArray(data.activitySteps) && data.activitySteps.length > 0) {
+        onLogSteps(data.activitySteps);
+      }
+
+      if (!res.ok || !data.result) {
+        setErrorMsg(
+          data.error || "Could not sync your apps right now. Please try again."
+        );
+        return;
+      }
+
+      const generated: ReviewItem = {
+        id: `rev_onboard_${Date.now()}`,
+        workspaceId: ws.id,
+        title: data.result.title,
+        routineTrigger: `${routine.name} (First Sync)`,
+        priority: data.result.priority,
+        status: "pending",
+        createdAt: "Just now",
+        confidence: data.result.confidence,
+        draftContent: data.result.draftContent,
+        dispatchTarget: data.dispatchTarget || {
+          app: routine.targetApp,
+          recipient: routine.recipient,
+          accountUsed: ws.accountIdentity,
+        },
+        reasoning: {
+          sopApplied: data.result.sopApplied || [],
+          evidenceChecked: data.result.evidenceChecked || [],
+          riskFlag: data.result.riskFlag,
+          timeSavedMins: data.result.timeSavedMins || 25,
+        },
+      };
+
+      setDraftItem(generated);
+      setDraftText(generated.draftContent);
+      onWorkspaceCreated(ws, generated);
+    } catch {
+      setErrorMsg("Network issue while syncing. Please try again.");
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  const handleCreateWorkspace = (e: React.FormEvent) => {
     e.preventDefault();
     const cleanOrg = orgName.trim() || "My Company";
     const cleanRole = roleName.trim() || "Specialist";
@@ -355,7 +438,8 @@ export function NewUserOnboarding({
       agentPersona: `Helpful, careful ${cleanRole} assistant for ${cleanOrg}.`,
     };
 
-    setCreatedWorkspaces((prev) => [...prev, newWs]);
+    const nextCreated = [...createdWorkspaces, newWs];
+    setCreatedWorkspaces(nextCreated);
     setActiveWorkspace(newWs);
     setDraftItem(null);
     setReceipt(null);
@@ -370,84 +454,7 @@ export function NewUserOnboarding({
     ]);
 
     setSlide(4);
-  };
-
-  const handleRunFirstCheck = async () => {
-    if (!activeWorkspace || isSyncing) return;
-    const routine = activeWorkspace.routines[0];
-    if (!routine) return;
-
-    setIsSyncing(true);
-    setErrorMsg(null);
-
-    onLogSteps([
-      createFrontendStep(
-        "READ",
-        `READ · ${routine.name}`,
-        `Running your first 1-click check for ${activeWorkspace.org} across ${activeWorkspace.connectedTools.join(", ")}.`
-      ),
-    ]);
-
-    try {
-      const siblingWorkspaces = getSiblingWorkspaces(
-        createdWorkspaces,
-        activeWorkspace.id
-      );
-
-      const res = await fetch("/api/routines/run", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          workspace: activeWorkspace,
-          siblingWorkspaces,
-          routineId: routine.id,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (Array.isArray(data.activitySteps) && data.activitySteps.length > 0) {
-        onLogSteps(data.activitySteps);
-      }
-
-      if (!res.ok || !data.result) {
-        setErrorMsg(
-          data.error || "Could not run your first check. Please try again."
-        );
-        return;
-      }
-
-      const generated: ReviewItem = {
-        id: `rev_onboard_${Date.now()}`,
-        workspaceId: activeWorkspace.id,
-        title: data.result.title,
-        routineTrigger: `${routine.name} (First Sync)`,
-        priority: data.result.priority,
-        status: "pending",
-        createdAt: "Just now",
-        confidence: data.result.confidence,
-        draftContent: data.result.draftContent,
-        dispatchTarget: data.dispatchTarget || {
-          app: routine.targetApp,
-          recipient: routine.recipient,
-          accountUsed: activeWorkspace.accountIdentity,
-        },
-        reasoning: {
-          sopApplied: data.result.sopApplied || [],
-          evidenceChecked: data.result.evidenceChecked || [],
-          riskFlag: data.result.riskFlag,
-          timeSavedMins: data.result.timeSavedMins || 25,
-        },
-      };
-
-      setDraftItem(generated);
-      setDraftText(generated.draftContent);
-      onWorkspaceCreated(activeWorkspace, generated);
-    } catch {
-      setErrorMsg("Network issue while syncing. Please try again.");
-    } finally {
-      setIsSyncing(false);
-    }
+    void runInitialSyncForWorkspace(newWs, nextCreated);
   };
 
   const handleApproveFirstDraft = async () => {
@@ -532,8 +539,8 @@ export function NewUserOnboarding({
   const progressSteps = [
     { num: 1 as const, label: "Job Info" },
     { num: 2 as const, label: "Connect Apps" },
-    { num: 3 as const, label: "Rules & Red Lines" },
-    { num: 4 as const, label: "Sync & Approve" },
+    { num: 3 as const, label: "Set Rules" },
+    { num: 4 as const, label: "Approve" },
   ];
 
   return (
@@ -583,7 +590,7 @@ export function NewUserOnboarding({
         </div>
       </div>
 
-      {/* SLIDE 1 — Job Identity */}
+      {/* SLIDE 1 — Job Info */}
       {slide === 1 && (
         <form
           key="slide-1"
@@ -591,11 +598,7 @@ export function NewUserOnboarding({
           className="animate-slide-fade rounded-xl border border-[#DCE3ED] bg-white p-6 space-y-6"
         >
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F6EE] px-2.5 py-0.5 text-[11.5px] font-medium text-[#147A4B]">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Step 1 of 4 · Job Identity
-            </span>
-            <h2 className="mt-2.5 font-serif text-[22px] font-medium tracking-[-0.02em] text-[#171717]">
+            <h2 className="font-serif text-[22px] font-medium tracking-[-0.02em] text-[#171717]">
               Tell us about this job
             </h2>
             <p className="mt-1 text-[13px] text-[#64748B]">
@@ -694,7 +697,7 @@ export function NewUserOnboarding({
         </form>
       )}
 
-      {/* SLIDE 2 — Connect Your Apps (10-App Integration Grid) */}
+      {/* SLIDE 2 — Connect Apps (Brand SVG Marketplace Grid + Custom App Bar) */}
       {slide === 2 && (
         <div
           key="slide-2"
@@ -702,10 +705,7 @@ export function NewUserOnboarding({
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F1ECFD] px-2.5 py-0.5 text-[11.5px] font-medium text-[#6B3FC2]">
-                Step 2 of 4 · Connect Apps
-              </span>
-              <h2 className="mt-2 font-serif text-[22px] font-medium tracking-[-0.02em] text-[#171717]">
+              <h2 className="font-serif text-[22px] font-medium tracking-[-0.02em] text-[#171717]">
                 Connect apps for {orgName || "this job"}
               </h2>
               <p className="mt-1 text-[13px] text-[#64748B]">
@@ -721,10 +721,9 @@ export function NewUserOnboarding({
             </span>
           </div>
 
-          {/* 2-Column Realistic Integration Grid */}
+          {/* 2-Column Marketplace Grid with Authentic Brand SVG Logos */}
           <div className="grid gap-3 sm:grid-cols-2">
-            {INTEGRATION_APPS.map((app) => {
-              const Icon = app.icon;
+            {allIntegrationApps.map((app) => {
               const isConnected = selectedApps.includes(app.name);
               return (
                 <div
@@ -736,11 +735,8 @@ export function NewUserOnboarding({
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <div
-                      style={{ backgroundColor: app.brandBg }}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] text-white"
-                    >
-                      <Icon className="h-4 w-4" />
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] border border-[#E2E8F0] bg-[#F8FAFC]">
+                      <AppBrandLogo appName={app.name} />
                     </div>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
@@ -780,6 +776,44 @@ export function NewUserOnboarding({
             })}
           </div>
 
+          {/* Custom App Connector Bar */}
+          <div className="rounded-[10px] border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-3.5">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="text-[12.5px] font-medium text-[#334155]">
+                  Using another app (e.g. Notion, Attio, Paystack, Trello)?
+                </p>
+                <p className="text-[11px] text-[#64748B]">
+                  Connect any tool via Zapier / MCP
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={customAppInput}
+                  onChange={(e) => setCustomAppInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddCustomApp();
+                    }
+                  }}
+                  placeholder="App name..."
+                  className="w-full rounded-[8px] border border-[#DCE3ED] bg-white px-3 py-1.5 text-[12.5px] text-[#171717] placeholder:text-[#94A3B8] focus:border-[#94A3B8] focus:outline-none sm:w-44"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddCustomApp}
+                  disabled={!customAppInput.trim()}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-[8px] border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12px] font-medium text-[#171717] transition hover:bg-[#EDF1F7] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Connect App
+                </button>
+              </div>
+            </div>
+          </div>
+
           <div className="flex items-center justify-between border-t border-[#E6ECF4] pt-4">
             <button
               type="button"
@@ -795,26 +829,23 @@ export function NewUserOnboarding({
               onClick={handleSlide2Next}
               className="inline-flex items-center gap-2 rounded-[8px] bg-[#171717] px-5 py-2.5 text-[13px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98]"
             >
-              Next: Rules &amp; Red Lines
+              Next: Set Rules
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
         </div>
       )}
 
-      {/* SLIDE 3 — Your Rules & Red Lines */}
+      {/* SLIDE 3 — Set Rules */}
       {slide === 3 && (
         <form
           key="slide-3"
-          onSubmit={handleCreateAndGoToSync}
+          onSubmit={handleCreateWorkspace}
           className="animate-slide-fade space-y-5"
         >
           <div className="rounded-xl border border-[#DCE3ED] bg-white p-6 space-y-5">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF3DC] px-2.5 py-0.5 text-[11.5px] font-medium text-[#92400E]">
-                Step 3 of 4 · Guardrails
-              </span>
-              <h2 className="mt-2 font-serif text-[22px] font-medium tracking-[-0.02em] text-[#171717]">
+              <h2 className="font-serif text-[22px] font-medium tracking-[-0.02em] text-[#171717]">
                 Set your rules &amp; red lines
               </h2>
               <p className="mt-1 text-[13px] text-[#64748B]">
@@ -882,7 +913,7 @@ export function NewUserOnboarding({
                 type="submit"
                 className="inline-flex items-center gap-2 rounded-[8px] bg-[#171717] px-5 py-2.5 text-[13px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98]"
               >
-                Create Workspace &amp; Sync
+                Create Workspace
                 <ArrowRight className="h-4 w-4" />
               </button>
             </div>
@@ -890,88 +921,66 @@ export function NewUserOnboarding({
         </form>
       )}
 
-      {/* SLIDE 4 — First 1-Click Check, Draft & Send Receipt */}
+      {/* SLIDE 4 — Auto-Sync & Approve */}
       {slide === 4 && activeWorkspace && (
         <div
           key="slide-4"
           className="animate-slide-fade rounded-xl border border-[#DCE3ED] bg-white p-6 space-y-5"
         >
           {!draftItem ? (
-            <>
-              <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F6EE] px-2.5 py-0.5 text-[12px] font-medium text-[#147A4B]">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  Kept Separate · {activeWorkspace.accountIdentity}
-                </span>
-                <h2 className="mt-2.5 font-serif text-[22px] font-medium tracking-[-0.02em] text-[#171717]">
-                  Ready for Your First 1-Click Check
-                </h2>
-                <p className="mt-1 text-[13px] text-[#64748B]">
-                  No copy-pasting needed. Your assistant will check updates from
-                  your connected {activeWorkspace.org} apps and prepare your
-                  first draft.
-                </p>
-              </div>
-
-              <div className="rounded-[10px] border border-[#E6ECF4] bg-[#F6F8FB] p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[14px] font-semibold text-[#171717]">
-                    {activeWorkspace.routines[0]?.name}
+            <div className="flex flex-col items-center justify-center py-10 text-center">
+              {isSyncing ? (
+                <>
+                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#EDF1F7] text-[#171717]">
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  </div>
+                  <h2 className="mt-4 font-serif text-[21px] font-medium tracking-[-0.02em] text-[#171717]">
+                    Syncing your connected apps &amp; preparing your first
+                    draft…
+                  </h2>
+                  <p className="mt-1.5 max-w-md text-[13px] text-[#64748B]">
+                    Checking{" "}
+                    <strong className="font-medium text-[#171717]">
+                      {activeWorkspace.connectedTools.join(", ")}
+                    </strong>{" "}
+                    strictly inside {activeWorkspace.org} (
+                    {activeWorkspace.accountIdentity}).
                   </p>
-                  <span className="rounded-md border border-[#DCE3ED] bg-white px-2.5 py-0.5 text-[11.5px] font-medium text-[#475569]">
-                    {activeWorkspace.workMode} Mode
-                  </span>
-                </div>
-                <p className="text-[12.5px] text-[#475569]">
-                  {activeWorkspace.routines[0]?.description}
-                </p>
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {activeWorkspace.connectedTools.map((tool) => (
-                    <span
-                      key={tool}
-                      className="rounded-md border border-[#DCE3ED] bg-white px-2.5 py-0.5 text-[11.5px] font-medium text-[#334155]"
-                    >
-                      {tool}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {errorMsg && (
-                <p className="rounded-[8px] bg-[#FEECEC] px-3.5 py-2 text-[12px] text-[#B91C1C]">
-                  {errorMsg}
-                </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-[13.5px] font-medium text-[#B91C1C]">
+                    {errorMsg || "Sync paused before finishing."}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void runInitialSyncForWorkspace(
+                        activeWorkspace,
+                        createdWorkspaces
+                      )
+                    }
+                    className="mt-4 inline-flex items-center gap-2 rounded-[8px] bg-[#171717] px-4 py-2 text-[13px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98]"
+                  >
+                    Retry Sync
+                  </button>
+                </>
               )}
-
-              <div className="flex items-center justify-end border-t border-[#E6ECF4] pt-4">
-                <button
-                  type="button"
-                  onClick={handleRunFirstCheck}
-                  disabled={isSyncing}
-                  className="inline-flex items-center gap-2 rounded-[8px] bg-[#171717] px-5 py-2.5 text-[13px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98] disabled:opacity-50"
-                >
-                  {isSyncing ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Checking Connected Apps...
-                    </>
-                  ) : (
-                    <>
-                      <Play className="h-3.5 w-3.5 fill-current" />
-                      Run First Check
-                    </>
-                  )}
-                </button>
-              </div>
-            </>
+            </div>
           ) : (
             <div className="animate-slide-fade space-y-5">
               <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F1ECFD] px-2.5 py-0.5 text-[12px] font-medium text-[#6B3FC2]">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Draft Ready for Your Click
-                </span>
-                <h2 className="mt-2 font-serif text-[22px] font-medium tracking-[-0.02em] text-[#171717]">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F1ECFD] px-2.5 py-0.5 text-[12px] font-medium text-[#6B3FC2]">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    Draft Ready for Your Click
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F6EE] px-2.5 py-0.5 text-[11.5px] font-medium text-[#147A4B]">
+                    <ShieldCheck className="h-3 w-3" />
+                    Kept Separate · {activeWorkspace.accountIdentity}
+                  </span>
+                </div>
+                <h2 className="mt-2.5 font-serif text-[22px] font-medium tracking-[-0.02em] text-[#171717]">
                   {draftItem.title}
                 </h2>
                 <p className="mt-0.5 text-[12.5px] text-[#64748B]">

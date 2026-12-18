@@ -22,38 +22,31 @@ const ACTION_CONFIG: Record<
   {
     icon: React.ComponentType<{ className?: string }>;
     badgeClass: string;
-    dotColor: string;
   }
 > = {
   READ: {
     icon: BookOpen,
     badgeClass: "bg-[#EDF1F7] text-[#334155]",
-    dotColor: "bg-[#0284C7]",
   },
   LOCK: {
     icon: ShieldCheck,
     badgeClass: "bg-[#E6F6EE] text-[#147A4B]",
-    dotColor: "bg-[#147A4B]",
   },
   THINK: {
     icon: Sparkles,
     badgeClass: "bg-[#F1ECFD] text-[#6B3FC2]",
-    dotColor: "bg-[#6B3FC2]",
   },
   WRITE: {
     icon: PenLine,
     badgeClass: "bg-[#FEF3DC] text-[#92400E]",
-    dotColor: "bg-[#171717]",
   },
   SENT: {
     icon: CheckCircle2,
     badgeClass: "bg-[#E6F6EE] text-[#147A4B]",
-    dotColor: "bg-[#147A4B]",
   },
   BLOCKED: {
     icon: ShieldAlert,
     badgeClass: "bg-[#FEECEC] text-[#B91C1C]",
-    dotColor: "bg-[#B91C1C]",
   },
 };
 
@@ -88,7 +81,7 @@ export function LiveStepMapper({ steps, onClear }: LiveStepMapperProps) {
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#DCE3ED] px-4 py-2 text-[11.5px] text-[#64748B]">
         <div className="flex items-center gap-3 whitespace-nowrap">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#64748B]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#94A3B8]" />
             App
           </span>
           <span className="inline-flex items-center gap-1.5">
@@ -101,7 +94,7 @@ export function LiveStepMapper({ steps, onClear }: LiveStepMapperProps) {
         </span>
       </div>
 
-      {/* Connected Vertical Flow Timeline */}
+      {/* Connected Vertical Flow Timeline (Monochrome Discipline) */}
       <div className="flex-1 overflow-y-auto px-4 py-4">
         {orderedSteps.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#CBD5E1] bg-white/70 px-5 py-12 text-center">
@@ -116,10 +109,10 @@ export function LiveStepMapper({ steps, onClear }: LiveStepMapperProps) {
           </div>
         ) : (
           <div className="relative pl-6">
-            {/* Continuous 2px vertical connector rail */}
+            {/* Continuous 1.5px cool-slate connector rail */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-3 left-[4px] top-3 w-[2px] bg-[#CBD5E1]"
+              className="pointer-events-none absolute bottom-3 left-[4.25px] top-3 w-[1.5px] bg-[#DCE3ED]"
             />
 
             <div className="space-y-3">
@@ -128,19 +121,21 @@ export function LiveStepMapper({ steps, onClear }: LiveStepMapperProps) {
                   ACTION_CONFIG[step.actionType] || ACTION_CONFIG.READ;
                 const Icon = cfg.icon;
                 const isLatest = index === 0;
+                const isBlocked = step.actionType === "BLOCKED";
                 const isApp = step.actor === "FRONTEND";
 
+                const dotClass = isBlocked
+                  ? "bg-[#DC2626]"
+                  : isLatest
+                    ? "bg-[#171717] animate-ink-dot"
+                    : "bg-[#94A3B8]";
+
                 return (
-                  <div
-                    key={step.id}
-                    className="animate-step-in relative"
-                  >
-                    {/* 10px Node Dot on the vertical rail */}
+                  <div key={step.id} className="animate-step-in relative">
+                    {/* 10px Monochrome / Blocked Node Dot */}
                     <span
                       aria-hidden="true"
-                      className={`absolute -left-6 top-4 z-10 h-[10px] w-[10px] rounded-full ring-2 ring-[#EDF1F7] ${
-                        cfg.dotColor
-                      } ${isLatest ? "animate-live-dot" : ""}`}
+                      className={`absolute -left-6 top-4 z-10 h-[10px] w-[10px] rounded-full ring-2 ring-[#EDF1F7] ${dotClass}`}
                     />
 
                     {/* Step Card */}
