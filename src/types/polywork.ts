@@ -198,6 +198,23 @@ export interface ExecutionReceipt {
   privacyVerified: boolean;
 }
 
+export type ActivityActionType =
+  | "READ"
+  | "LOCK"
+  | "THINK"
+  | "WRITE"
+  | "SENT"
+  | "BLOCKED";
+
+export interface ActivityStep {
+  id: string;
+  actor: "FRONTEND" | "BACKEND";
+  actionType: ActivityActionType;
+  badge: string;
+  summary: string;
+  timestamp: string;
+}
+
 export interface ReviewItem {
   id: string;
   workspaceId: string;

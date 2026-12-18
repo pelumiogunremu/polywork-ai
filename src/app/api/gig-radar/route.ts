@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Workspace } from "@/types/polywork";
+import { ActivityStep, Workspace } from "@/types/polywork";
 
 interface GigRadarRequest {
   gigText: string;
@@ -23,12 +23,48 @@ export async function POST(req: NextRequest) {
       workspaces.find((w) =>
         lower.includes("sprint") || lower.includes("ops") || lower.includes("linear")
           ? w.id === "ops"
-          : lower.includes("student") || lower.includes("teach") || lower.includes("python") || lower.includes("curriculum")
-            ? w.id === "instructor"
-            : lower.includes("audit") || lower.includes("conversion") || lower.includes("store")
-              ? w.id === "auditor"
-              : false
+          : lower.includes("marketing") || lower.includes("growth") || lower.includes("buffer") || lower.includes("crm") || lower.includes("linkedin") || lower.includes("campaign")
+            ? w.id === "marketing"
+            : lower.includes("student") || lower.includes("teach") || lower.includes("python") || lower.includes("curriculum") || lower.includes("data")
+              ? w.id === "instructor"
+              : lower.includes("audit") || lower.includes("conversion") || lower.includes("store") || lower.includes("whatsapp") || lower.includes("figma") || lower.includes("freelance") || lower.includes("landing")
+                ? w.id === "freelance"
+                : false
       ) || workspaces[0];
+
+    const buildGigSteps = (engine: string, matchedWs: Workspace, fitScore: number): ActivityStep[] => {
+      const now = new Date().toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      });
+      return [
+        {
+          id: `step_gig_read_${Date.now()}`,
+          actor: "BACKEND",
+          actionType: "READ",
+          badge: "READ · Gig Details",
+          summary: `Scanned new gig description against your ${workspaces.length} active jobs.`,
+          timestamp: now,
+        },
+        {
+          id: `step_gig_think_${Date.now() + 1}`,
+          actor: "BACKEND",
+          actionType: "THINK",
+          badge: engine === "deepseek-chat" ? "THINK · Smart AI (DeepSeek)" : "THINK · Smart Check",
+          summary: `Matched to ${matchedWs.name} with a ${fitScore}% fit score.`,
+          timestamp: now,
+        },
+        {
+          id: `step_gig_write_${Date.now() + 2}`,
+          actor: "BACKEND",
+          actionType: "WRITE",
+          badge: "WRITE · Match & Pitch Ready",
+          summary: `Added to Next Gig list — ready for 1-click application draft.`,
+          timestamp: now,
+        },
+      ];
+    };
 
     const fallback = {
       title: gigText.split("\n")[0].slice(0, 64) || "Matched Remote Gig",
@@ -100,17 +136,21 @@ Respond ONLY with valid JSON:
           const rawText = data?.choices?.[0]?.message?.content;
           if (rawText) {
             const parsed = JSON.parse(rawText);
+            const matchedId = workspaces.some(
+              (w) => w.id === parsed.matchedWorkspaceId
+            )
+              ? parsed.matchedWorkspaceId
+              : heuristicMatch.id;
+            const matchedWs = workspaces.find((w) => w.id === matchedId) || heuristicMatch;
+            const finalResult = {
+              ...fallback,
+              ...parsed,
+              matchedWorkspaceId: matchedId,
+            };
             return NextResponse.json({
               mode: "deepseek-chat",
-              result: {
-                ...fallback,
-                ...parsed,
-                matchedWorkspaceId: workspaces.some(
-                  (w) => w.id === parsed.matchedWorkspaceId
-                )
-                  ? parsed.matchedWorkspaceId
-                  : heuristicMatch.id,
-              },
+              result: finalResult,
+              activitySteps: buildGigSteps("deepseek-chat", matchedWs, finalResult.fitScore),
             });
           }
         }
@@ -142,17 +182,21 @@ Respond ONLY with valid JSON:
           const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
           if (rawText) {
             const parsed = JSON.parse(rawText);
+            const matchedId = workspaces.some(
+              (w) => w.id === parsed.matchedWorkspaceId
+            )
+              ? parsed.matchedWorkspaceId
+              : heuristicMatch.id;
+            const matchedWs = workspaces.find((w) => w.id === matchedId) || heuristicMatch;
+            const finalResult = {
+              ...fallback,
+              ...parsed,
+              matchedWorkspaceId: matchedId,
+            };
             return NextResponse.json({
               mode: "gemini-2.5-flash",
-              result: {
-                ...fallback,
-                ...parsed,
-                matchedWorkspaceId: workspaces.some(
-                  (w) => w.id === parsed.matchedWorkspaceId
-                )
-                  ? parsed.matchedWorkspaceId
-                  : heuristicMatch.id,
-              },
+              result: finalResult,
+              activitySteps: buildGigSteps("gemini-2.5-flash", matchedWs, finalResult.fitScore),
             });
           }
         }
@@ -161,7 +205,11 @@ Respond ONLY with valid JSON:
       }
     }
 
-    return NextResponse.json({ mode: "fallback", result: fallback });
+    return NextResponse.json({
+      mode: "fallback",
+      result: fallback,
+      activitySteps: buildGigSteps("fallback", heuristicMatch, fallback.fitScore),
+    });
   } catch {
     return NextResponse.json(
       { error: "Failed to analyze gig opportunity." },

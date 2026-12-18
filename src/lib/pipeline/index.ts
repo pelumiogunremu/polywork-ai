@@ -1,4 +1,5 @@
 import {
+  ActivityStep,
   BlockedWorkspaceRef,
   ExecutionMode,
   PipelineTrace,
@@ -82,9 +83,66 @@ export async function runIsolatedAgentPipeline(params: {
     },
   };
 
+  const now = new Date().toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+  const appSource = params.workspace.connectedTools.slice(0, 2).join(" & ") || "Workspace";
+  const blockedCount = manifest.blockedWorkspaces.length;
+  const thinkBadge =
+    routed.engine === "deepseek-chat"
+      ? "THINK · Smart AI (DeepSeek)"
+      : routed.engine === "gemini-2.5-flash"
+        ? "THINK · Smart AI (Gemini)"
+        : "THINK · Smart Check";
+
+  const activitySteps: ActivityStep[] = [
+    {
+      id: `step_read_${Date.now()}`,
+      actor: "BACKEND",
+      actionType: "READ",
+      badge: `READ · ${appSource}`,
+      summary: `Checked updates from ${appSource} strictly for ${params.workspace.name} (${params.workspace.accountIdentity}).`,
+      timestamp: now,
+    },
+    {
+      id: `step_lock_${Date.now() + 1}`,
+      actor: "BACKEND",
+      actionType: "LOCK",
+      badge: "LOCK · Privacy Shield",
+      summary:
+        blockedCount > 0
+          ? `Kept ${blockedCount} other ${blockedCount === 1 ? "job" : "jobs"} completely separate so nothing can mix.`
+          : `Private boundary active for ${params.workspace.name}.`,
+      timestamp: now,
+    },
+    {
+      id: `step_think_${Date.now() + 2}`,
+      actor: "BACKEND",
+      actionType: "THINK",
+      badge: thinkBadge,
+      summary: `Checked ${manifest.loadedContext.sopRules.length} rules, ${manifest.loadedContext.neverDoRules.length} red lines, and ${manifest.loadedContext.learnedPatterns.length} saved habits (${(routed.latencyMs / 1000).toFixed(1)}s).`,
+      timestamp: now,
+    },
+    {
+      id: `step_write_${Date.now() + 3}`,
+      actor: "BACKEND",
+      actionType: evaluated.isolationAudit.bleedCheckPassed ? "WRITE" : "BLOCKED",
+      badge: evaluated.isolationAudit.bleedCheckPassed
+        ? "WRITE · Ready for Your Click"
+        : "BLOCKED · Mix-Up Prevented",
+      summary: evaluated.isolationAudit.bleedCheckPassed
+        ? `Draft prepared for your approval. Privacy check passed — nothing sent yet.`
+        : `Flagged a possible mix-up with another job (${evaluated.isolationAudit.flaggedTokens.join(", ")}).`,
+      timestamp: now,
+    },
+  ];
+
   return {
     mode: routed.engine,
     result: evaluated.normalized,
     telemetry,
+    activitySteps,
   };
 }

@@ -5,6 +5,7 @@ import {
   recordExecutionReceipt,
 } from "@/lib/store/execution-log";
 import {
+  ActivityStep,
   BlockedWorkspaceRef,
   ExecutionReceipt,
   Workspace,
@@ -55,11 +56,28 @@ export async function POST(req: NextRequest) {
     );
     const audit = verifyNoContextBleed(`${title}\n${finalContent}`, manifest);
 
+    const now = new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+
     if (!audit.bleedCheckPassed) {
+      const blockedSteps: ActivityStep[] = [
+        {
+          id: `step_blocked_${Date.now()}`,
+          actor: "BACKEND",
+          actionType: "BLOCKED",
+          badge: "BLOCKED · Mix-Up Prevented",
+          summary: `Stopped sending! Caught a reference to another job (${audit.flaggedTokens.join(", ")}) inside your ${workspace.name} draft.`,
+          timestamp: now,
+        },
+      ];
       return NextResponse.json(
         {
           error: `Blocked write execution: found reference to another job (${audit.flaggedTokens.join(", ")}).`,
           flaggedTokens: audit.flaggedTokens,
+          activitySteps: blockedSteps,
         },
         { status: 409 }
       );
@@ -83,9 +101,29 @@ export async function POST(req: NextRequest) {
 
     recordExecutionReceipt(receipt);
 
+    const sentSteps: ActivityStep[] = [
+      {
+        id: `step_lock_final_${Date.now()}`,
+        actor: "BACKEND",
+        actionType: "LOCK",
+        badge: "LOCK · Privacy Shield",
+        summary: `Final mix-up check passed — zero references to your other jobs.`,
+        timestamp: now,
+      },
+      {
+        id: `step_sent_${Date.now() + 1}`,
+        actor: "BACKEND",
+        actionType: "SENT",
+        badge: "SENT · Receipt Issued",
+        summary: receipt.summary,
+        timestamp: now,
+      },
+    ];
+
     return NextResponse.json({
       ok: true,
       receipt,
+      activitySteps: sentSteps,
     });
   } catch {
     return NextResponse.json(
