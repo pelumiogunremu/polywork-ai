@@ -31,60 +31,112 @@ interface IntegrationApp {
   name: string;
   description: string;
   protocol: "OAuth" | "MCP" | "Zapier" | "Zapier / MCP";
+  liveNow?: boolean;
 }
 
-const DEFAULT_INTEGRATION_APPS: IntegrationApp[] = [
-  {
+const APP_CATALOG: Record<string, IntegrationApp> = {
+  Slack: {
     name: "Slack",
     description: "Read team updates & threads",
     protocol: "OAuth",
   },
-  {
+  Linear: {
     name: "Linear",
     description: "Pull sprint tickets & status",
     protocol: "OAuth",
   },
-  {
+  "Work Email": {
     name: "Work Email",
     description: "Send & verify job emails",
     protocol: "OAuth",
   },
-  {
+  Calendar: {
     name: "Calendar",
     description: "Guard calls & check deadlines",
     protocol: "OAuth",
   },
-  {
-    name: "GitHub",
-    description: "Verify commits & pull requests",
-    protocol: "MCP",
-  },
-  {
+  "Google Sheets": {
     name: "Google Sheets",
     description: "Sync trackers & weekly numbers",
     protocol: "Zapier",
   },
-  {
+  WhatsApp: {
     name: "WhatsApp",
     description: "Review client messages safely",
     protocol: "MCP",
   },
-  {
+  Buffer: {
     name: "Buffer",
     description: "Audit scheduled posts & dates",
     protocol: "Zapier",
   },
-  {
+  Figma: {
     name: "Figma",
     description: "Check design handoffs & specs",
     protocol: "MCP",
   },
-  {
+  "Google Classroom": {
     name: "Google Classroom",
     description: "Grade labs & check uploads",
     protocol: "OAuth",
   },
+};
+
+const LIVE_NOW_APPS: IntegrationApp[] = [
+  {
+    name: "GitHub",
+    description: "Pull real commits & open issues",
+    protocol: "MCP",
+    liveNow: true,
+  },
+  {
+    name: "Zapier MCP",
+    description: "Connect 7,000+ apps via MCP",
+    protocol: "MCP",
+    liveNow: true,
+  },
+  {
+    name: "Slack / Webhook",
+    description: "Deliver approved drafts live",
+    protocol: "Zapier",
+    liveNow: true,
+  },
 ];
+
+function getTailoredRoleApps(
+  workMode: WorkMode,
+  roleName: string,
+  orgName: string
+): IntegrationApp[] {
+  const combined = `${roleName} ${orgName}`.toLowerCase();
+  let names: string[];
+
+  if (
+    /teach|instruct|cohort|academy|student|faculty|curriculum|tutor/.test(
+      combined
+    )
+  ) {
+    names = ["Google Classroom", "Google Sheets", "Work Email", "Calendar"];
+  } else if (
+    /market|growth|media|content|social|brand|campaign|crm/.test(combined)
+  ) {
+    names = ["Buffer", "Google Sheets", "Work Email", "Calendar"];
+  } else if (
+    /design|figma|freelance|client|studio|product|frontend|build|dev/.test(
+      combined
+    )
+  ) {
+    names = ["Figma", "WhatsApp", "Work Email", "Linear"];
+  } else if (workMode === "Execute") {
+    names = ["Figma", "WhatsApp", "Work Email", "Linear"];
+  } else if (workMode === "Hybrid") {
+    names = ["Google Classroom", "Google Sheets", "Work Email", "Calendar"];
+  } else {
+    names = ["Slack", "Linear", "Work Email", "Calendar"];
+  }
+
+  return names.map((n) => APP_CATALOG[n]).filter(Boolean);
+}
 
 const MODE_PRESETS: Record<
   WorkMode,
@@ -167,7 +219,16 @@ export function NewUserOnboarding({
     MODE_PRESETS.Manage.redLines
   );
 
-  const allIntegrationApps = [...DEFAULT_INTEGRATION_APPS, ...customApps];
+  const tailoredRoleApps = getTailoredRoleApps(workMode, roleName, orgName);
+  const allIntegrationApps = [
+    ...LIVE_NOW_APPS,
+    ...tailoredRoleApps,
+    ...customApps.filter(
+      (c) =>
+        !LIVE_NOW_APPS.some((l) => l.name.toLowerCase() === c.name.toLowerCase()) &&
+        !tailoredRoleApps.some((r) => r.name.toLowerCase() === c.name.toLowerCase())
+    ),
+  ];
 
   const applyModePreset = (mode: WorkMode) => {
     setWorkMode(mode);
@@ -260,6 +321,17 @@ export function NewUserOnboarding({
       ),
     ]);
     setSlide(2);
+  };
+
+  const handleSkipApps = () => {
+    onLogSteps([
+      createFrontendStep(
+        "READ",
+        "READ · Skipped App Setup",
+        `Skipped connecting apps for ${orgName.trim() || "this job"} — you can connect any app later from the Command Bar.`
+      ),
+    ]);
+    setSlide(3);
   };
 
   const handleSlide2Next = () => {
@@ -555,9 +627,16 @@ export function NewUserOnboarding({
                         <p className="truncate text-[13px] font-semibold text-[#171717]">
                           {app.name}
                         </p>
-                        <span className="shrink-0 rounded bg-[#EDF1F7] px-1.5 py-0.5 text-[10px] font-medium text-[#64748B]">
-                          {app.protocol}
-                        </span>
+                        {app.liveNow ? (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#E6F6EE] px-1.5 py-0.5 text-[10px] font-semibold text-[#147A4B]">
+                            <span className="h-1 w-1 rounded-full bg-[#147A4B]" />
+                            Live
+                          </span>
+                        ) : (
+                          <span className="shrink-0 rounded bg-[#EDF1F7] px-1.5 py-0.5 text-[10px] font-medium text-[#64748B]">
+                            {app.protocol}
+                          </span>
+                        )}
                       </div>
                       <p className="truncate text-[11.5px] text-[#64748B]">
                         {app.description}
@@ -627,7 +706,7 @@ export function NewUserOnboarding({
             </div>
           </div>
 
-          <div className="flex items-center justify-between border-t border-[#E6ECF4] pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E6ECF4] pt-4">
             <button
               type="button"
               onClick={() => setSlide(1)}
@@ -637,14 +716,24 @@ export function NewUserOnboarding({
               Back
             </button>
 
-            <button
-              type="button"
-              onClick={handleSlide2Next}
-              className="inline-flex items-center gap-2 rounded-[8px] bg-[#171717] px-5 py-2.5 text-[13px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98]"
-            >
-              Next: Set Rules
-              <ArrowRight className="h-4 w-4" />
-            </button>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleSkipApps}
+                className="rounded-[8px] px-3 py-2 text-[13px] font-medium text-[#64748B] transition hover:bg-[#EDF1F7] hover:text-[#171717]"
+              >
+                Skip for now
+              </button>
+
+              <button
+                type="button"
+                onClick={handleSlide2Next}
+                className="inline-flex items-center gap-2 rounded-[8px] bg-[#171717] px-5 py-2.5 text-[13px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98]"
+              >
+                Next: Set Rules
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         </div>
       )}

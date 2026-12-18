@@ -1,10 +1,13 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
+  ArrowRight,
+  Check,
   ChevronDown,
   ChevronUp,
   CornerDownLeft,
+  Globe,
   Loader2,
   Play,
   Plus,
@@ -28,6 +31,63 @@ import { cleanPlainEnglish, createFrontendStep } from "./ui-helpers";
 
 type ApprovalFilter = "waiting" | "sent" | "all";
 type RoutineCadenceChoice = "Daily" | "Weekly" | "On Demand";
+
+interface WorkspaceTodo {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+const DEMO_STARTER_TODOS: Record<string, WorkspaceTodo[]> = {
+  ops: [
+    {
+      id: "todo-ops-1",
+      text: "Check ENG-214 status on Linear before tomorrow's 10 AM client demo",
+      done: false,
+    },
+    {
+      id: "todo-ops-2",
+      text: "Confirm RetailFlow Portal 50% deposit proof before Monday kickoff",
+      done: false,
+    },
+  ],
+  marketing: [
+    {
+      id: "todo-mkt-1",
+      text: "Fix Monday Buffer post event date from Dec 29 to Dec 19 and add UTM link",
+      done: false,
+    },
+    {
+      id: "todo-mkt-2",
+      text: "Split LinkedIn impressions and Instagram views in the weekly scorecard",
+      done: false,
+    },
+  ],
+  instructor: [
+    {
+      id: "todo-inst-1",
+      text: "Send TR-04 quick feedback on data leakage before train_test_split",
+      done: false,
+    },
+    {
+      id: "todo-inst-2",
+      text: "Prompt TR-11 to re-upload the Day 4 notebook with no penalty",
+      done: false,
+    },
+  ],
+  freelance: [
+    {
+      id: "todo-dev-1",
+      text: "Reply to KoraFresh founder with clear Phase 1 launch vs. Phase 2 quote",
+      done: false,
+    },
+    {
+      id: "todo-dev-2",
+      text: "Audit https://kwarapulseai.lovable.app for quick UX conversion wins",
+      done: false,
+    },
+  ],
+};
 
 const DETECTABLE_APPS: { name: string; keywords: string[] }[] = [
   { name: "Linear", keywords: ["linear"] },
@@ -75,7 +135,6 @@ function detectLiveTarget(text: string):
   | { type: "github"; repo: string }
   | { type: "url"; url: string }
   | null {
-  // 1. Explicit github.com URL
   const ghUrlMatch = text.match(
     /https?:\/\/(?:www\.)?github\.com\/([a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+)/i
   );
@@ -86,7 +145,6 @@ function detectLiveTarget(text: string):
     };
   }
 
-  // 2. Any other live https:// website URL
   const urlMatch = text.match(/https?:\/\/[^\s"'<>]+/i);
   if (urlMatch) {
     return {
@@ -95,7 +153,6 @@ function detectLiveTarget(text: string):
     };
   }
 
-  // 3. Standalone owner/repo slug (require letters so dates/fractions like 12/19 don't trigger)
   const slugMatch = text.match(
     /(?:^|\s)([a-zA-Z][a-zA-Z0-9-]{1,38}\/[a-zA-Z0-9][a-zA-Z0-9_.-]{1,64})(?=\s|[.,;!?)]|$)/
   );
@@ -148,16 +205,56 @@ export function WorkDesk({
   const [routineCadence, setRoutineCadence] =
     useState<RoutineCadenceChoice>("Daily");
 
+  // Built-In Browser Drawer state
+  const [browserOpen, setBrowserOpen] = useState(false);
+  const [browserAddress, setBrowserAddress] = useState(
+    "https://kwarapulseai.lovable.app"
+  );
+  const [iframeSrc, setIframeSrc] = useState(
+    "https://kwarapulseai.lovable.app"
+  );
+  const [isAnalyzingBrowser, setIsAnalyzingBrowser] = useState(false);
+
+  // Per-Job Today's To-Dos state (persisted in localStorage per workspace)
+  const [todos, setTodos] = useState<WorkspaceTodo[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const raw = localStorage.getItem(`polywork_todos_${workspace.id}`);
+        if (raw) {
+          const parsed = JSON.parse(raw) as WorkspaceTodo[];
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+    return DEMO_STARTER_TODOS[workspace.id] || [];
+  });
+  const [newTodoText, setNewTodoText] = useState("");
+  const [executingTodoId, setExecutingTodoId] = useState<string | null>(null);
+
   const [runningRoutineId, setRunningRoutineId] = useState<string | null>(null);
   const [approvalFilter, setApprovalFilter] = useState<ApprovalFilter>("all");
   const [profileOpen, setProfileOpen] = useState(false);
   const [deskError, setDeskError] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        `polywork_todos_${workspace.id}`,
+        JSON.stringify(todos)
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [workspace.id, todos]);
 
   const missingApp = useMemo(
     () => detectMissingApp(commandInput, workspace.connectedTools),
     [commandInput, workspace.connectedTools]
   );
 
+  const openTodosCount = todos.filter((t) => !t.done).length;
   const waitingItems = items.filter((i) => i.status !== "approved");
   const sentItems = items.filter((i) => i.status === "approved");
 
@@ -179,12 +276,15 @@ export function WorkDesk({
     ]);
   };
 
-  const handleRunCommand = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const trimmed = commandInput.trim();
+  const executeTextInstruction = async (
+    rawText: string,
+    opts?: { fromTodoId?: string }
+  ) => {
+    const trimmed = rawText.trim();
     if (!trimmed || isRunningCommand) return;
 
     setIsRunningCommand(true);
+    if (opts?.fromTodoId) setExecutingTodoId(opts.fromTodoId);
     setDeskError(null);
 
     const liveTarget = detectLiveTarget(trimmed);
@@ -196,7 +296,9 @@ export function WorkDesk({
           ? `READ · Live GitHub (${liveTarget.repo})`
           : liveTarget?.type === "url"
             ? "READ · Live Website URL"
-            : "READ · Command Received",
+            : opts?.fromTodoId
+              ? "READ · To-Do Executed"
+              : "READ · Command Received",
         liveTarget?.type === "github"
           ? `Detected GitHub repo (${liveTarget.repo}) — pulling live commits & issues for ${workspace.org}.`
           : liveTarget?.type === "url"
@@ -267,7 +369,9 @@ export function WorkDesk({
             ? `Live GitHub · ${data.repo || liveTarget.repo}`
             : liveTarget?.type === "url"
               ? "Live Website Audit"
-              : "Command Bar",
+              : opts?.fromTodoId
+                ? "Today's To-Do"
+                : "Command Bar",
         priority: data.result.priority,
         status: "pending",
         createdAt: "Just now",
@@ -288,12 +392,128 @@ export function WorkDesk({
 
       onAddReviewItem(newItem);
       setLastCommand(trimmed);
-      setCommandInput("");
+      if (!opts?.fromTodoId) setCommandInput("");
       if (approvalFilter === "sent") setApprovalFilter("all");
     } catch {
       setDeskError("Network issue while running command. Please try again.");
     } finally {
       setIsRunningCommand(false);
+      setExecutingTodoId(null);
+    }
+  };
+
+  const handleRunCommand = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    await executeTextInstruction(commandInput);
+  };
+
+  const handleAddTodo = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = newTodoText.trim();
+    if (!clean) return;
+    setTodos((prev) => [
+      { id: `todo_${Date.now()}`, text: clean, done: false },
+      ...prev,
+    ]);
+    setNewTodoText("");
+  };
+
+  const handleToggleTodo = (id: string) => {
+    setTodos((prev) =>
+      prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t))
+    );
+  };
+
+  const handleExecuteTodo = async (todo: WorkspaceTodo) => {
+    const missing = detectMissingApp(todo.text, workspace.connectedTools);
+    if (missing) {
+      setCommandInput(todo.text);
+      return;
+    }
+    await executeTextInstruction(todo.text, { fromTodoId: todo.id });
+  };
+
+  const handleBrowserGo = (e: React.FormEvent) => {
+    e.preventDefault();
+    const raw = browserAddress.trim();
+    if (!raw) return;
+    const normalized = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+    setBrowserAddress(normalized);
+    setIframeSrc(normalized);
+  };
+
+  const handleAnalyzeBrowserPage = async () => {
+    const raw = browserAddress.trim();
+    if (!raw || isAnalyzingBrowser) return;
+    const targetUrl = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+    setBrowserAddress(targetUrl);
+    setIframeSrc(targetUrl);
+    setIsAnalyzingBrowser(true);
+    setDeskError(null);
+
+    onLogSteps([
+      createFrontendStep(
+        "READ",
+        "READ · Built-In Browser",
+        `Reading live page ${targetUrl} inside ${workspace.org}'s Workspace Browser.`
+      ),
+    ]);
+
+    try {
+      const res = await fetch("/api/integrations/live", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: "url",
+          workspace,
+          siblingWorkspaces,
+          url: targetUrl,
+          instruction: `Inspect and analyze ${targetUrl} through my ${workspace.role} lens at ${workspace.org}.`,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (Array.isArray(data.activitySteps) && data.activitySteps.length > 0) {
+        onLogSteps(data.activitySteps);
+      }
+
+      if (!res.ok || !data.result) {
+        setDeskError(
+          data.error || "Could not read that website right now. Please try again."
+        );
+        return;
+      }
+
+      const newItem: ReviewItem = {
+        id: `rev_browser_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        workspaceId: workspace.id,
+        title: data.result.title,
+        routineTrigger: "Workspace Browser Analysis",
+        priority: data.result.priority,
+        status: "pending",
+        createdAt: "Just now",
+        confidence: data.result.confidence,
+        draftContent: data.result.draftContent,
+        dispatchTarget: {
+          app: workspace.connectedTools[0] || "Work Email",
+          recipient: workspace.people.reportsTo || "Team",
+          accountUsed: workspace.accountIdentity,
+        },
+        reasoning: {
+          sopApplied: data.result.sopApplied || [],
+          evidenceChecked: data.result.evidenceChecked || [],
+          riskFlag: data.result.riskFlag,
+          timeSavedMins: data.result.timeSavedMins || 20,
+        },
+      };
+
+      onAddReviewItem(newItem);
+      if (approvalFilter === "sent") setApprovalFilter("all");
+    } catch {
+      setDeskError("Network issue while reading website. Please try again.");
+    } finally {
+      setIsAnalyzingBrowser(false);
     }
   };
 
@@ -400,28 +620,46 @@ export function WorkDesk({
     }
   };
 
+  const habitsCount = workspace.learnedPatterns.length;
+
   return (
     <div className="space-y-8">
-      {/* 1. Prominent Top Command Bar */}
+      {/* 1. Prominent Top Command Bar + Built-In Browser Toggle */}
       <section className="space-y-2.5">
         <form
           onSubmit={handleRunCommand}
           className="flex items-center gap-2 rounded-xl border border-[#DCE3ED] bg-white p-1.5 pl-4 transition focus-within:border-[#171717] focus-within:ring-2 focus-within:ring-[#171717]/10"
         >
+          <Sparkles className="h-4 w-4 shrink-0 text-[#6B3FC2]" />
           <input
             type="text"
             value={commandInput}
             onChange={(e) => setCommandInput(e.target.value)}
             disabled={isRunningCommand}
-            placeholder={`What do you want to do for ${workspace.org} right now?`}
+            placeholder={`What do you want to do for ${workspace.org} right now? (e.g., Audit https://... or owner/repo)`}
             className="h-[38px] min-w-0 flex-1 bg-transparent text-[13.5px] text-[#171717] placeholder:text-[#94A3B8] focus:outline-none disabled:opacity-60"
           />
+
+          <button
+            type="button"
+            onClick={() => setBrowserOpen((prev) => !prev)}
+            className={`inline-flex h-[36px] shrink-0 items-center gap-1.5 rounded-[8px] border px-3 text-[12.5px] font-medium transition active:scale-[0.98] ${
+              browserOpen
+                ? "border-[#171717] bg-[#EDF1F7] text-[#171717]"
+                : "border-[#CBD5E1] bg-white text-[#475569] hover:bg-[#F6F8FB] hover:text-[#171717]"
+            }`}
+            title="Toggle Built-In Workspace Browser"
+          >
+            <Globe className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Browser</span>
+          </button>
+
           <button
             type="submit"
             disabled={isRunningCommand || !commandInput.trim()}
             className="inline-flex h-[36px] shrink-0 items-center gap-1.5 rounded-[8px] bg-[#171717] px-4 text-[13px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
           >
-            {isRunningCommand ? (
+            {isRunningCommand && !executingTodoId ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 Running
@@ -434,6 +672,64 @@ export function WorkDesk({
             )}
           </button>
         </form>
+
+        {/* Sleek Built-In Browser Drawer */}
+        {browserOpen && (
+          <div className="animate-slide-fade overflow-hidden rounded-xl border border-[#DCE3ED] bg-white">
+            <form
+              onSubmit={handleBrowserGo}
+              className="flex flex-wrap items-center gap-2 border-b border-[#E6ECF4] bg-[#F6F8FB] px-3.5 py-2.5"
+            >
+              <Globe className="h-4 w-4 shrink-0 text-[#64748B]" />
+              <input
+                type="text"
+                value={browserAddress}
+                onChange={(e) => setBrowserAddress(e.target.value)}
+                placeholder="https://..."
+                className="min-w-0 flex-1 rounded-[8px] border border-[#DCE3ED] bg-white px-3 py-1.5 text-[12.5px] text-[#171717] focus:border-[#94A3B8] focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="inline-flex shrink-0 items-center rounded-[8px] border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12px] font-medium text-[#171717] transition hover:bg-[#EDF1F7] active:scale-[0.98]"
+              >
+                Go
+              </button>
+              <button
+                type="button"
+                onClick={handleAnalyzeBrowserPage}
+                disabled={isAnalyzingBrowser || !browserAddress.trim()}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-[8px] bg-[#171717] px-3 py-1.5 text-[12px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98] disabled:opacity-50"
+              >
+                {isAnalyzingBrowser ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Reading...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-3.5 w-3.5" />
+                    Read &amp; Analyze Page
+                  </>
+                )}
+              </button>
+            </form>
+
+            <iframe
+              src={iframeSrc}
+              title={`${workspace.org} Workspace Browser`}
+              sandbox="allow-scripts allow-same-origin allow-forms"
+              className="h-[340px] w-full bg-white"
+            />
+
+            <p className="border-t border-[#E6ECF4] bg-[#F6F8FB] px-3.5 py-2 text-[11.5px] text-[#64748B]">
+              Some sites block embedded previews — click{" "}
+              <strong className="font-medium text-[#171717]">
+                Read &amp; Analyze Page
+              </strong>{" "}
+              to inspect any live URL directly with your workspace assistant.
+            </p>
+          </div>
+        )}
 
         {/* Smart Connector Check Notice */}
         {missingApp && (
@@ -517,7 +813,108 @@ export function WorkDesk({
         </div>
       )}
 
-      {/* 2. Today's Routines — Single Grouped Hairline Card (or Calm Empty State) */}
+      {/* 2. Per-Job Today's To-Dos Notebook */}
+      <section>
+        <div className="mb-3 flex items-baseline justify-between gap-3">
+          <h2 className="font-serif text-[20px] font-medium tracking-[-0.02em] text-[#171717] sm:text-[22px]">
+            Today&apos;s To-Dos
+          </h2>
+          <span className="tabular-nums text-[12px] text-[#64748B]">
+            {openTodosCount} open
+          </span>
+        </div>
+
+        <div className="overflow-hidden rounded-xl border border-[#DCE3ED] bg-white divide-y divide-[#E6ECF4]">
+          {/* Inline Add To-Do Row */}
+          <form
+            onSubmit={handleAddTodo}
+            className="flex items-center gap-2 px-4 py-2.5 sm:px-5"
+          >
+            <Plus className="h-4 w-4 shrink-0 text-[#94A3B8]" />
+            <input
+              type="text"
+              value={newTodoText}
+              onChange={(e) => setNewTodoText(e.target.value)}
+              placeholder={`Add a to-do for ${workspace.org}...`}
+              className="min-w-0 flex-1 bg-transparent py-1 text-[13.5px] text-[#171717] placeholder:text-[#94A3B8] focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={!newTodoText.trim()}
+              className="inline-flex shrink-0 items-center rounded-[8px] border border-[#CBD5E1] bg-white px-3 py-1 text-[12px] font-medium text-[#171717] transition hover:bg-[#F6F8FB] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Add
+            </button>
+          </form>
+
+          {todos.length === 0 ? (
+            <div className="px-5 py-5 text-[12.5px] text-[#64748B]">
+              Jot down your daily to-dos for {workspace.org} above — then click{" "}
+              <strong className="font-medium text-[#171717]">Execute →</strong>{" "}
+              on any item to have your assistant handle it.
+            </div>
+          ) : (
+            todos.map((todo) => {
+              const isExecuting = executingTodoId === todo.id;
+              return (
+                <div
+                  key={todo.id}
+                  className="flex items-center justify-between gap-3 px-4 py-3 transition hover:bg-[#F6F8FB]/60 sm:px-5"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleTodo(todo.id)}
+                      aria-label={
+                        todo.done ? "Mark to-do open" : "Mark to-do done"
+                      }
+                      className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border transition ${
+                        todo.done
+                          ? "border-[#171717] bg-[#171717] text-white"
+                          : "border-[#CBD5E1] bg-white hover:border-[#64748B]"
+                      }`}
+                    >
+                      {todo.done && <Check className="h-3 w-3 stroke-[2.5]" />}
+                    </button>
+                    <span
+                      className={`truncate text-[13.5px] transition ${
+                        todo.done
+                          ? "text-[#94A3B8] line-through"
+                          : "text-[#171717]"
+                      }`}
+                    >
+                      {todo.text}
+                    </span>
+                  </div>
+
+                  {!todo.done && (
+                    <button
+                      type="button"
+                      onClick={() => handleExecuteTodo(todo)}
+                      disabled={isRunningCommand}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-[8px] border border-[#CBD5E1] bg-white px-3 py-1 text-[12px] font-medium text-[#171717] transition hover:bg-[#F6F8FB] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {isExecuting ? (
+                        <>
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                          Running...
+                        </>
+                      ) : (
+                        <>
+                          Execute
+                          <ArrowRight className="h-3 w-3" />
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      </section>
+
+      {/* 3. Today's Routines — Single Grouped Hairline Card (or Calm Empty State) */}
       <section>
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <h2 className="font-serif text-[20px] font-medium tracking-[-0.02em] text-[#171717] sm:text-[22px]">
@@ -580,7 +977,7 @@ export function WorkDesk({
         )}
       </section>
 
-      {/* 3. Ready to Approve — Pill Filter Chips + Review Cards */}
+      {/* 4. Ready to Approve — Pill Filter Chips + Review Cards */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-serif text-[20px] font-medium tracking-[-0.02em] text-[#171717] sm:text-[22px]">
@@ -666,10 +1063,10 @@ export function WorkDesk({
         )}
       </section>
 
-      {/* 4. Job Rules & What It Learned About You — Collapsible Hairline Card */}
+      {/* 5. Rules & Memory — Shortened Clean Collapsible Hairline Card */}
       <section>
         <h2 className="mb-3 font-serif text-[20px] font-medium tracking-[-0.02em] text-[#171717] sm:text-[22px]">
-          Job Rules &amp; Memory
+          Rules &amp; Memory
         </h2>
 
         <div className="overflow-hidden rounded-xl border border-[#DCE3ED] bg-white">
@@ -681,10 +1078,10 @@ export function WorkDesk({
             <div className="flex flex-wrap items-center gap-2.5">
               <ShieldCheck className="h-4 w-4 text-[#147A4B]" />
               <span className="text-[13.5px] font-medium text-[#171717]">
-                Your Rules, Red Lines &amp; What It Learned About You
+                Rules &amp; Habits
               </span>
               <span className="tabular-nums rounded-full bg-[#EDF1F7] px-2 py-0.5 text-[11.5px] font-medium text-[#475569]">
-                {workspace.learnedPatterns.length} saved habits
+                {habitsCount} saved {habitsCount === 1 ? "habit" : "habits"}
               </span>
             </div>
             {profileOpen ? (

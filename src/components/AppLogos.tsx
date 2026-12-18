@@ -186,6 +186,8 @@ export function CustomAppLogo() {
 export function AppBrandLogo({ appName }: { appName: string }) {
   switch (appName) {
     case "Slack":
+    case "Slack / Webhook":
+    case "Slack Webhook":
       return <SlackLogo />;
     case "Linear":
       return <LinearLogo />;
