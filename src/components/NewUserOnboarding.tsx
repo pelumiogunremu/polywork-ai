@@ -5,28 +5,19 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  CheckCircle2,
-  Loader2,
   Plus,
-  Send,
   ShieldBan,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import {
   AccentColor,
   ActivityStep,
-  ExecutionReceipt,
   ReviewItem,
   WorkMode,
   Workspace,
 } from "@/types/polywork";
 import { AppBrandLogo } from "./AppLogos";
-import {
-  cleanPlainEnglish,
-  createFrontendStep,
-  getSiblingWorkspaces,
-} from "./ui-helpers";
+import { createFrontendStep } from "./ui-helpers";
 
 interface NewUserOnboardingProps {
   initialStep?: 1 | 2;
@@ -104,9 +95,6 @@ const MODE_PRESETS: Record<
     defaultApps: string[];
     rules: string;
     redLines: string;
-    routineName: string;
-    routineDesc: string;
-    signals: string[];
   }
 > = {
   Manage: {
@@ -119,14 +107,6 @@ const MODE_PRESETS: Record<
       "Always verify team 'Done' claims against live tickets before reporting.\nKeep leadership updates short, clear, and action-focused.\nEscalate urgent blockers before client demos.",
     redLines:
       "Never mark a task Done based on chat alone.\nNever mix data from any other job into Northstar Studio.",
-    routineName: "Daily Status & Blocker Check",
-    routineDesc:
-      "Cross-check team updates against live tickets and prepare a crisp summary.",
-    signals: [
-      "Team chat: Backend developer says Checkout Fix (TASK-104) is complete.",
-      "Linear board: TASK-104 is still 'In Review' with no QA approval yet.",
-      "Calendar: Client preview is tomorrow morning at 10:00 AM.",
-    ],
   },
   Execute: {
     subtitle: "Deliver client work, ship builds, protect scope & margins",
@@ -138,13 +118,6 @@ const MODE_PRESETS: Record<
       "Compare every new client request against the signed scope before coding.\nGive clients 2 clear options (Phase 1 launch vs. Phase 2 add-on).\nKeep updates visual and jargon-free.",
     redLines:
       "Never build extra unquoted features for free.\nNever mention another client's name or rates.",
-    routineName: "Client Request & Scope Check",
-    routineDesc:
-      "Review new client messages against agreed scope and draft a polite reply.",
-    signals: [
-      "Signed Milestone ($500): Redesign homepage + mobile checkout button by Friday.",
-      "Client message: 'Looks awesome! Can we also add a full admin analytics dashboard before Friday for the same price?'",
-    ],
   },
   Hybrid: {
     subtitle: "Teach, advise, or split time between hands-on work & people",
@@ -156,13 +129,6 @@ const MODE_PRESETS: Record<
       "Grade work on real understanding, not just whether code runs.\nPrompt students to re-upload wrong files instead of giving an automatic 0.\nKeep feedback warm and practical.",
     redLines:
       "Never attach answer keys to student assignments.\nNever include test accounts in class averages.",
-    routineName: "Evening Submission & Feedback Sweep",
-    routineDesc:
-      "Check turned-in assignments, catch misplaced files, and draft warm feedback.",
-    signals: [
-      "Student #4 submitted Lab 3 with high accuracy but forgot to split training and test data.",
-      "Student #9 uploaded last week's file into this week's folder by mistake.",
-    ],
   },
 };
 
@@ -172,10 +138,12 @@ export function NewUserOnboarding({
   initialStep: _initialStep = 1,
   onLogSteps,
   onWorkspaceCreated,
-  onSwitchToDemo,
+  onSwitchToDemo: _onSwitchToDemo,
 }: NewUserOnboardingProps) {
   void _initialStep;
-  const [slide, setSlide] = useState<1 | 2 | 3 | 4>(1);
+  void _onSwitchToDemo;
+
+  const [slide, setSlide] = useState<1 | 2 | 3>(1);
 
   // Slide 1 — Job Info
   const [workMode, setWorkMode] = useState<WorkMode>("Manage");
@@ -190,23 +158,12 @@ export function NewUserOnboarding({
   const [customApps, setCustomApps] = useState<IntegrationApp[]>([]);
   const [customAppInput, setCustomAppInput] = useState("");
 
-  // Slide 3 — Set Rules
+  // Slide 3 — Responsibilities (Optional) + Set Rules
+  const [workflowNote, setWorkflowNote] = useState("");
   const [rulesText, setRulesText] = useState(MODE_PRESETS.Manage.rules);
   const [redLinesText, setRedLinesText] = useState(
     MODE_PRESETS.Manage.redLines
   );
-
-  // Slide 4 — Auto-Sync + Approve & Receipt
-  const [createdWorkspaces, setCreatedWorkspaces] = useState<Workspace[]>([]);
-  const [activeWorkspace, setActiveWorkspace] = useState<Workspace | null>(
-    null
-  );
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [draftItem, setDraftItem] = useState<ReviewItem | null>(null);
-  const [draftText, setDraftText] = useState("");
-  const [isSending, setIsSending] = useState(false);
-  const [receipt, setReceipt] = useState<ExecutionReceipt | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const allIntegrationApps = [...DEFAULT_INTEGRATION_APPS, ...customApps];
 
@@ -289,83 +246,6 @@ export function NewUserOnboarding({
     setSlide(3);
   };
 
-  const runInitialSyncForWorkspace = async (
-    ws: Workspace,
-    allCreated: Workspace[]
-  ) => {
-    const routine = ws.routines[0];
-    if (!routine) return;
-
-    setIsSyncing(true);
-    setErrorMsg(null);
-
-    onLogSteps([
-      createFrontendStep(
-        "READ",
-        `READ · ${routine.name}`,
-        `Auto-syncing ${ws.org} across ${ws.connectedTools.join(", ")} to prepare your first draft.`
-      ),
-    ]);
-
-    try {
-      const siblingWorkspaces = getSiblingWorkspaces(allCreated, ws.id);
-
-      const res = await fetch("/api/routines/run", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          workspace: ws,
-          siblingWorkspaces,
-          routineId: routine.id,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (Array.isArray(data.activitySteps) && data.activitySteps.length > 0) {
-        onLogSteps(data.activitySteps);
-      }
-
-      if (!res.ok || !data.result) {
-        setErrorMsg(
-          data.error || "Could not sync your apps right now. Please try again."
-        );
-        return;
-      }
-
-      const generated: ReviewItem = {
-        id: `rev_onboard_${Date.now()}`,
-        workspaceId: ws.id,
-        title: data.result.title,
-        routineTrigger: `${routine.name} (First Sync)`,
-        priority: data.result.priority,
-        status: "pending",
-        createdAt: "Just now",
-        confidence: data.result.confidence,
-        draftContent: data.result.draftContent,
-        dispatchTarget: data.dispatchTarget || {
-          app: routine.targetApp,
-          recipient: routine.recipient,
-          accountUsed: ws.accountIdentity,
-        },
-        reasoning: {
-          sopApplied: data.result.sopApplied || [],
-          evidenceChecked: data.result.evidenceChecked || [],
-          riskFlag: data.result.riskFlag,
-          timeSavedMins: data.result.timeSavedMins || 25,
-        },
-      };
-
-      setDraftItem(generated);
-      setDraftText(generated.draftContent);
-      onWorkspaceCreated(ws, generated);
-    } catch {
-      setErrorMsg("Network issue while syncing. Please try again.");
-    } finally {
-      setIsSyncing(false);
-    }
-  };
-
   const handleCreateWorkspace = (e: React.FormEvent) => {
     e.preventDefault();
     const cleanOrg = orgName.trim() || "My Company";
@@ -380,7 +260,7 @@ export function NewUserOnboarding({
       .split("\n")
       .map((r) => r.trim())
       .filter(Boolean);
-    const preset = MODE_PRESETS[workMode];
+    const cleanWorkflow = workflowNote.trim();
 
     const newWs: Workspace = {
       id: `job_${Date.now()}`,
@@ -389,11 +269,13 @@ export function NewUserOnboarding({
       role: cleanRole,
       workMode,
       accountIdentity: cleanEmail,
-      accent: ACCENT_ROTATION[createdWorkspaces.length % ACCENT_ROTATION.length],
+      accent: ACCENT_ROTATION[Math.floor(Math.random() * ACCENT_ROTATION.length)],
       monthlyValue: "$1,000 / mo",
-      routineCadence: "Daily Check-In",
+      routineCadence: "On Demand",
       mandate: {
-        outcomeX: `Keep ${cleanOrg} running smoothly with zero missed details.`,
+        outcomeX: cleanWorkflow
+          ? cleanWorkflow
+          : `Keep ${cleanOrg} running smoothly with zero missed details.`,
         measuredByY: "Verified updates & zero cross-job mix-ups",
       },
       people: {
@@ -417,135 +299,33 @@ export function NewUserOnboarding({
           ? redLines
           : [`Never mix data from any other job into ${cleanOrg}.`],
       learnedPatterns: ["Keep drafts concise, friendly, and easy to scan."],
-      routines: [
-        {
-          id: `routine_${Date.now()}`,
-          name: preset.routineName,
-          cadence: "Daily Check",
-          primitive:
-            workMode === "Execute"
-              ? "scope_guard"
-              : workMode === "Hybrid"
-                ? "exception_loop"
-                : "truth_vs_claims",
-          description: preset.routineDesc,
-          targetApp: apps.slice(0, 2).join(" + "),
-          recipient: `${cleanOrg} Team`,
-          sampleSignals: preset.signals,
-        },
-      ],
-      sampleInput: preset.signals.join(" "),
-      agentPersona: `Helpful, careful ${cleanRole} assistant for ${cleanOrg}.`,
+      routines: [],
+      sampleInput: "",
+      agentPersona: cleanWorkflow
+        ? `Helpful, careful ${cleanRole} assistant for ${cleanOrg}. Core responsibilities: ${cleanWorkflow}`
+        : `Helpful, careful ${cleanRole} assistant for ${cleanOrg}.`,
     };
-
-    const nextCreated = [...createdWorkspaces, newWs];
-    setCreatedWorkspaces(nextCreated);
-    setActiveWorkspace(newWs);
-    setDraftItem(null);
-    setReceipt(null);
-    setErrorMsg(null);
 
     onLogSteps([
       createFrontendStep(
         "LOCK",
         "LOCK · Privacy Shield",
-        `Created private desk for ${newWs.org} (${newWs.accountIdentity}) with ${apps.length} connected apps and ${newWs.sopRules.length} rules.`
+        `Created private desk for ${newWs.org} (${newWs.accountIdentity}) with ${apps.length} connected app${apps.length === 1 ? "" : "s"} and ${newWs.sopRules.length} rules.`
       ),
     ]);
 
-    setSlide(4);
-    void runInitialSyncForWorkspace(newWs, nextCreated);
-  };
-
-  const handleApproveFirstDraft = async () => {
-    if (!activeWorkspace || !draftItem || isSending) return;
-
-    setIsSending(true);
-    setErrorMsg(null);
-
-    const targetApp =
-      draftItem.dispatchTarget?.app || activeWorkspace.connectedTools[0];
-    const recipient =
-      draftItem.dispatchTarget?.recipient || activeWorkspace.people.reportsTo;
-
-    onLogSteps([
-      createFrontendStep(
-        "WRITE",
-        "WRITE · Approved by You",
-        `Clicked Approve & Send for "${draftItem.title}" via ${targetApp} (${activeWorkspace.accountIdentity}).`
-      ),
-    ]);
-
-    try {
-      const siblingWorkspaces = getSiblingWorkspaces(
-        createdWorkspaces,
-        activeWorkspace.id
-      );
-
-      const res = await fetch("/api/actions/dispatch", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          workspace: activeWorkspace,
-          siblingWorkspaces,
-          reviewItemId: draftItem.id,
-          title: draftItem.title,
-          finalContent: draftText,
-          targetApp,
-          recipient,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (Array.isArray(data.activitySteps) && data.activitySteps.length > 0) {
-        onLogSteps(data.activitySteps);
-      }
-
-      if (!res.ok || !data.receipt) {
-        setErrorMsg(data.error || "Could not send right now. Please try again.");
-        return;
-      }
-
-      setReceipt(data.receipt as ExecutionReceipt);
-    } catch {
-      setErrorMsg("Network issue while sending. Please try again.");
-    } finally {
-      setIsSending(false);
-    }
-  };
-
-  const handleAddAnotherJob = () => {
-    const nextMode: WorkMode =
-      workMode === "Manage"
-        ? "Execute"
-        : workMode === "Execute"
-          ? "Hybrid"
-          : "Manage";
-    applyModePreset(nextMode);
-    setDraftItem(null);
-    setReceipt(null);
-    setErrorMsg(null);
-    onLogSteps([
-      createFrontendStep(
-        "READ",
-        "READ · Add Another Job",
-        `Starting setup for job #${createdWorkspaces.length + 1}. Your previous job stays completely separate.`
-      ),
-    ]);
-    setSlide(1);
+    onWorkspaceCreated(newWs, undefined);
   };
 
   const progressSteps = [
     { num: 1 as const, label: "Job Info" },
     { num: 2 as const, label: "Connect Apps" },
     { num: 3 as const, label: "Set Rules" },
-    { num: 4 as const, label: "Approve" },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Crisp 4-Step Progress Bar */}
+      {/* Crisp 3-Step Progress Bar */}
       <div className="rounded-xl border border-[#DCE3ED] bg-white px-4 py-3.5">
         <div className="flex items-center justify-between gap-2">
           {progressSteps.map((s, idx) => {
@@ -836,7 +616,7 @@ export function NewUserOnboarding({
         </div>
       )}
 
-      {/* SLIDE 3 — Set Rules */}
+      {/* SLIDE 3 — Set Rules (Optional Workflow Context + Rules & Red Lines) */}
       {slide === 3 && (
         <form
           key="slide-3"
@@ -849,10 +629,31 @@ export function NewUserOnboarding({
                 Set your rules &amp; red lines
               </h2>
               <p className="mt-1 text-[13px] text-[#64748B]">
-                Your assistant follows these rules every time it checks{" "}
+                Your assistant follows these rules every time you work on{" "}
                 <strong className="font-medium text-[#171717]">{orgName}</strong>{" "}
                 — and never crosses your red lines.
               </p>
+            </div>
+
+            {/* Optional Responsibilities / Workflow Context */}
+            <div className="rounded-[10px] border border-[#DCE3ED] bg-[#F6F8FB]/60 p-4">
+              <label
+                htmlFor="onboard-workflow"
+                className="block text-[13px] font-semibold text-[#171717]"
+              >
+                What do you usually do here?{" "}
+                <span className="font-normal text-[#64748B]">
+                  (Optional — paste your responsibilities or workflow)
+                </span>
+              </label>
+              <textarea
+                id="onboard-workflow"
+                rows={2}
+                value={workflowNote}
+                onChange={(e) => setWorkflowNote(e.target.value)}
+                placeholder={`e.g. Weekly sprint check-ins, reviewing pull requests, and sending Friday summaries to the ${orgName} founder...`}
+                className="mt-2 w-full rounded-[8px] border border-[#DCE3ED] bg-white px-3.5 py-2.5 text-[13px] leading-relaxed text-[#171717] placeholder:text-[#94A3B8] focus:border-[#94A3B8] focus:outline-none"
+              />
             </div>
 
             <div className="grid gap-4 lg:grid-cols-2">
@@ -919,173 +720,6 @@ export function NewUserOnboarding({
             </div>
           </div>
         </form>
-      )}
-
-      {/* SLIDE 4 — Auto-Sync & Approve */}
-      {slide === 4 && activeWorkspace && (
-        <div
-          key="slide-4"
-          className="animate-slide-fade rounded-xl border border-[#DCE3ED] bg-white p-6 space-y-5"
-        >
-          {!draftItem ? (
-            <div className="flex flex-col items-center justify-center py-10 text-center">
-              {isSyncing ? (
-                <>
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#EDF1F7] text-[#171717]">
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                  </div>
-                  <h2 className="mt-4 font-serif text-[21px] font-medium tracking-[-0.02em] text-[#171717]">
-                    Syncing your connected apps &amp; preparing your first
-                    draft…
-                  </h2>
-                  <p className="mt-1.5 max-w-md text-[13px] text-[#64748B]">
-                    Checking{" "}
-                    <strong className="font-medium text-[#171717]">
-                      {activeWorkspace.connectedTools.join(", ")}
-                    </strong>{" "}
-                    strictly inside {activeWorkspace.org} (
-                    {activeWorkspace.accountIdentity}).
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="text-[13.5px] font-medium text-[#B91C1C]">
-                    {errorMsg || "Sync paused before finishing."}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void runInitialSyncForWorkspace(
-                        activeWorkspace,
-                        createdWorkspaces
-                      )
-                    }
-                    className="mt-4 inline-flex items-center gap-2 rounded-[8px] bg-[#171717] px-4 py-2 text-[13px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98]"
-                  >
-                    Retry Sync
-                  </button>
-                </>
-              )}
-            </div>
-          ) : (
-            <div className="animate-slide-fade space-y-5">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F1ECFD] px-2.5 py-0.5 text-[12px] font-medium text-[#6B3FC2]">
-                    <Sparkles className="h-3.5 w-3.5" />
-                    Draft Ready for Your Click
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F6EE] px-2.5 py-0.5 text-[11.5px] font-medium text-[#147A4B]">
-                    <ShieldCheck className="h-3 w-3" />
-                    Kept Separate · {activeWorkspace.accountIdentity}
-                  </span>
-                </div>
-                <h2 className="mt-2.5 font-serif text-[22px] font-medium tracking-[-0.02em] text-[#171717]">
-                  {draftItem.title}
-                </h2>
-                <p className="mt-0.5 text-[12.5px] text-[#64748B]">
-                  Nothing leaves PolyWork until you click Approve &amp; Send.
-                </p>
-              </div>
-
-              <div className="rounded-[10px] border border-[#E6ECF4] bg-[#F6F8FB] p-3.5 text-[12.5px]">
-                <p className="font-semibold text-[#334155]">
-                  Why Your Assistant Wrote This
-                </p>
-                <ul className="mt-1.5 space-y-1 text-[#475569]">
-                  {draftItem.reasoning.sopApplied.map((rule, idx) => (
-                    <li key={idx} className="flex items-start gap-1.5">
-                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#147A4B]" />
-                      <span>{cleanPlainEnglish(rule)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div>
-                <label className="block text-[12px] font-semibold text-[#334155]">
-                  Review &amp; Edit Before Sending
-                </label>
-                <textarea
-                  rows={5}
-                  value={draftText}
-                  disabled={Boolean(receipt) || isSending}
-                  onChange={(e) => setDraftText(e.target.value)}
-                  className="mt-1.5 w-full rounded-[10px] border border-[#DCE3ED] bg-white px-3.5 py-3 text-[13.5px] leading-relaxed text-[#171717] focus:border-[#94A3B8] focus:outline-none disabled:bg-[#F6F8FB]"
-                />
-              </div>
-
-              {errorMsg && (
-                <p className="rounded-[8px] bg-[#FEECEC] px-3.5 py-2 text-[12px] text-[#B91C1C]">
-                  {errorMsg}
-                </p>
-              )}
-
-              {receipt ? (
-                <div className="animate-slide-fade space-y-4">
-                  <div className="rounded-[10px] bg-[#E6F6EE] p-4">
-                    <div className="flex items-start gap-3">
-                      <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#147A4B]" />
-                      <div>
-                        <p className="text-[13px] font-semibold text-[#147A4B]">
-                          Send Receipt
-                        </p>
-                        <p className="mt-1 text-[12.5px] leading-relaxed text-[#14532D]">
-                          {receipt.summary}
-                        </p>
-                        <p className="mt-1.5 text-[11.5px] text-[#166534]">
-                          Privacy Shield Passed · Sent from{" "}
-                          {receipt.accountUsed}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E6ECF4] pt-4">
-                    <button
-                      type="button"
-                      onClick={handleAddAnotherJob}
-                      className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#CBD5E1] bg-white px-4 py-2 text-[13px] font-medium text-[#171717] transition hover:bg-[#F6F8FB] active:scale-[0.98]"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      Add Another Job
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={onSwitchToDemo}
-                      className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#171717] px-4 py-2 text-[13px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98]"
-                    >
-                      Open Work Desk
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex items-center justify-end border-t border-[#E6ECF4] pt-4">
-                  <button
-                    type="button"
-                    onClick={handleApproveFirstDraft}
-                    disabled={isSending || !draftText.trim()}
-                    className="inline-flex items-center gap-2 rounded-[8px] bg-[#171717] px-5 py-2.5 text-[13px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98] disabled:opacity-50"
-                  >
-                    {isSending ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Checking Privacy &amp; Sending...
-                      </>
-                    ) : (
-                      <>
-                        <Send className="h-4 w-4" />
-                        Approve &amp; Send
-                      </>
-                    )}
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
       )}
     </div>
   );

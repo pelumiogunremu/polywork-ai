@@ -8,6 +8,7 @@ import {
   GigOpportunity,
   ReviewItem,
   Workspace,
+  WorkspaceRoutine,
 } from "@/types/polywork";
 import {
   INITIAL_GIGS,
@@ -312,6 +313,27 @@ export default function HomePage() {
     if (initialItem) {
       setReviewItems((prev) => [initialItem, ...prev]);
     }
+    setActiveSection("desk");
+  };
+
+  const handleConnectApp = (appName: string) => {
+    if (!activeWorkspace) return;
+    const alreadyConnected = activeWorkspace.connectedTools.some(
+      (tool) => tool.toLowerCase() === appName.toLowerCase()
+    );
+    if (alreadyConnected) return;
+    handleUpdateWorkspace({
+      ...activeWorkspace,
+      connectedTools: [...activeWorkspace.connectedTools, appName],
+    });
+  };
+
+  const handleSaveRoutine = (routine: WorkspaceRoutine) => {
+    if (!activeWorkspace) return;
+    handleUpdateWorkspace({
+      ...activeWorkspace,
+      routines: [routine, ...activeWorkspace.routines],
+    });
   };
 
   const handleAddReviewItem = (item: ReviewItem) => {
@@ -519,11 +541,14 @@ export default function HomePage() {
           {/* Active Canvas Content */}
           {activeSection === "desk" && activeWorkspace && (
             <WorkDesk
+              key={activeWorkspace.id}
               workspace={activeWorkspace}
               siblingWorkspaces={siblingWorkspaces}
               items={workspaceItems}
               onLogSteps={appendSteps}
               onAddReviewItem={handleAddReviewItem}
+              onConnectApp={handleConnectApp}
+              onSaveRoutine={handleSaveRoutine}
               onItemApproved={handleItemApproved}
               onItemRevised={handleItemRevised}
             />
