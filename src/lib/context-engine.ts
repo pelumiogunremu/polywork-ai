@@ -8,7 +8,8 @@ import {
 
 /**
  * Builds an immutable Context Isolation Manifest for a single workspace,
- * indexing SOP rules and learned patterns while explicitly blocking sibling workspaces.
+ * indexing SOP rules, red-line boundaries, and learned patterns while explicitly
+ * blocking all sibling workspaces.
  */
 export function buildIsolationManifest(
   active: Workspace,
@@ -41,6 +42,8 @@ export function buildIsolationManifest(
       name: active.name,
       org: active.org,
       role: active.role,
+      workMode: active.workMode,
+      accountIdentity: active.accountIdentity,
       agentPersona: active.agentPersona,
       routineCadence: active.routineCadence,
       connectedTools: active.connectedTools,
@@ -48,6 +51,7 @@ export function buildIsolationManifest(
         id: `SOP-${String(idx + 1).padStart(2, "0")}`,
         text,
       })),
+      neverDoRules: active.neverDoRules ?? [],
       learnedPatterns: active.learnedPatterns.map((pattern, idx) => ({
         id: `MEM-${String(idx + 1).padStart(2, "0")}`,
         pattern,
@@ -62,7 +66,8 @@ export function buildIsolationManifest(
 }
 
 /**
- * Compiles an XML-bounded prompt separating trusted workspace policy from untrusted input.
+ * Compiles an XML-bounded prompt separating trusted workspace policy,
+ * account scope, and red-line boundaries from untrusted input.
  */
 export function buildStructuredPrompt(
   manifest: ContextIsolationManifest,
@@ -78,13 +83,14 @@ export function buildStructuredPrompt(
   <identity>
     <name>${loaded.name}</name>
     <org>${loaded.org}</org>
-    <role>${loaded.role}</role>
+    <role>${loaded.role} (${loaded.workMode} Mode)</role>
+    <account_scope>${loaded.accountIdentity}</account_scope>
     <persona>${loaded.agentPersona}</persona>
     <cadence>${loaded.routineCadence}</cadence>
     <connected_tools>${loaded.connectedTools.join(", ")}</connected_tools>
   </identity>
   <anti_bleed_guard>
-    STRICT ISOLATION: Operate ONLY for "${loaded.name}" (${loaded.org}).
+    STRICT ISOLATION: Operate ONLY for "${loaded.name}" (${loaded.org}) under account ${loaded.accountIdentity}.
     BLOCKED WORKSPACES (NEVER reference, leak, or infer from):
 ${blockedWorkspaces.length > 0 ? blockedWorkspaces.map((b) => `    - ${b.name} (${b.org}) [${b.id}]`).join("\n") : "    - None"}
     FORBIDDEN TERMS: ${antiBleedPolicy.forbiddenTerms.join(" | ") || "None"}
@@ -95,6 +101,10 @@ ${blockedWorkspaces.length > 0 ? blockedWorkspaces.map((b) => `    - ${b.name} (
 ${loaded.sopRules.map((r) => `  <rule id="${r.id}">${r.text}</rule>`).join("\n")}
 </sop_guardrails>`;
 
+  const redLinesBlock = `<red_line_boundaries>
+${loaded.neverDoRules.length > 0 ? loaded.neverDoRules.map((r, i) => `  <never id="RED-${i + 1}">${r}</never>`).join("\n") : "  <never id=\"RED-1\">Never mix data or names from another job.</never>"}
+</red_line_boundaries>`;
+
   const memoryBlock = `<routine_memory>
 ${loaded.learnedPatterns.map((m) => `  <memory id="${m.id}">${m.pattern}</memory>`).join("\n")}
 </routine_memory>`;
@@ -104,11 +114,11 @@ ${loaded.learnedPatterns.map((m) => `  <memory id="${m.id}">${m.pattern}</memory
   <original_input>${params.input}</original_input>
   <previous_draft>${params.previousDraft ?? ""}</previous_draft>
   <human_feedback>${params.revisionNote}</human_feedback>
-  <instruction>Revise previous_draft to satisfy human_feedback while obeying all sop_guardrails.</instruction>
+  <instruction>Revise previous_draft to satisfy human_feedback while obeying all sop_guardrails and red_line_boundaries.</instruction>
 </task_input>`
     : `<task_input mode="initial_execution">
   <raw_input>${params.input}</raw_input>
-  <instruction>Analyze raw_input strictly through the ${loaded.role} lens, enforce SOPs, and draft the deliverable.</instruction>
+  <instruction>Analyze raw_input strictly through the ${loaded.role} lens, enforce SOPs and red-line boundaries, and draft a crisp, plain-English deliverable ready for human approval.</instruction>
 </task_input>`;
 
   const outputContract = `<output_contract>
@@ -117,17 +127,22 @@ Respond ONLY with valid JSON (no markdown fences):
   "title": "concise 6-10 word deliverable title",
   "priority": "P0 | P1 | Standard",
   "confidence": 85,
-  "draftContent": "ready-to-execute deliverable following the SOPs",
-  "sopApplied": ["[SOP-01] exact rule applied"],
-  "evidenceChecked": ["specific detail checked from input or tools"],
-  "riskFlag": "optional short warning if SLA/leak/blocker risk exists, else empty string",
+  "draftContent": "clear, ready-to-send or ready-to-execute deliverable in plain English",
+  "sopApplied": ["plain-English rule applied"],
+  "evidenceChecked": ["specific detail checked from input or connected tools"],
+  "riskFlag": "optional short plain-English warning if a blocker, leak, or boundary violation exists, else empty string",
   "timeSavedMins": 30
 }
 </output_contract>`;
 
-  return [boundaryBlock, sopBlock, memoryBlock, taskBlock, outputContract].join(
-    "\n\n"
-  );
+  return [
+    boundaryBlock,
+    sopBlock,
+    redLinesBlock,
+    memoryBlock,
+    taskBlock,
+    outputContract,
+  ].join("\n\n");
 }
 
 /**

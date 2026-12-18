@@ -2,6 +2,7 @@ import {
   BlockedWorkspaceRef,
   ExecutionMode,
   PipelineTrace,
+  PipelineTriggerType,
   Workspace,
 } from "@/types/polywork";
 import { processLayer1Input } from "./layer1-input";
@@ -15,12 +16,14 @@ export async function runIsolatedAgentPipeline(params: {
   input: string;
   revisionNote?: string;
   previousDraft?: string;
+  triggerOverride?: PipelineTriggerType;
 }) {
   // Layer 1: Input & Context Boundary
   const layer1 = processLayer1Input({
     workspaceId: params.workspace.id,
     rawInput: params.input,
     hasRevisionNote: Boolean(params.revisionNote?.trim()),
+    triggerOverride: params.triggerOverride,
   });
 
   const executionMode: ExecutionMode = params.revisionNote?.trim()
@@ -34,7 +37,7 @@ export async function runIsolatedAgentPipeline(params: {
     mode: executionMode,
   });
 
-  // Layer 2B: Prompt Compiler & Router (Gemini 2.5 Flash or Deterministic Fallback)
+  // Layer 2B: Prompt Compiler & Router (DeepSeek -> Gemini -> Deterministic Fallback)
   const routed = await routeAgentExecution({
     workspace: params.workspace,
     manifest,

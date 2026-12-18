@@ -16,6 +16,7 @@ export function processLayer1Input(params: {
   workspaceId: string;
   rawInput: string;
   hasRevisionNote: boolean;
+  triggerOverride?: PipelineTriggerType;
 }): NormalizedLayer1Input {
   const rawInputChars = params.rawInput.length;
   const cleaned = params.rawInput
@@ -25,9 +26,9 @@ export function processLayer1Input(params: {
     .trim()
     .slice(0, MAX_INPUT_CHARS);
 
-  const triggerType: PipelineTriggerType = params.hasRevisionNote
-    ? "human_revision"
-    : "live_runner";
+  const triggerType: PipelineTriggerType =
+    params.triggerOverride ??
+    (params.hasRevisionNote ? "human_revision" : "live_runner");
 
   const traceId = `tr_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 

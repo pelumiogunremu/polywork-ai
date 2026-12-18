@@ -352,17 +352,51 @@ export default function PolyWorkDashboard() {
       name: newWsName.trim(),
       org: newWsOrg.trim() || "Client Account",
       role: newWsRole.trim(),
+      workMode: "Hybrid",
+      accountIdentity: `${newWsName.trim().toLowerCase().replace(/[^a-z0-9]+/g, "")}@workspace.example`,
       accent: accents[workspaces.length % accents.length],
       monthlyValue: newWsValue.trim() || "$600 / mo",
       routineCadence: "Daily Check-In · Weekly Summary",
+      mandate: {
+        outcomeX: `Deliver reliable outcomes for ${newWsOrg.trim() || newWsName.trim()}.`,
+        measuredByY: "100% on-time deliverables · 0 client mix-ups",
+      },
+      people: {
+        reportsTo: "Client / Lead",
+        collaboratesWith: ["Core Team"],
+      },
       connectedTools: ["Email", "Docs", "Tasks"],
+      gates: [
+        {
+          id: `gate-${Date.now()}`,
+          name: "Pre-Delivery Check",
+          rule: "Verify deliverable meets client scope before sending.",
+        },
+      ],
       sopRules: newWsSop.trim()
         ? newWsSop
             .split("\n")
             .map((s) => s.trim())
             .filter(Boolean)
         : ["Check every draft against client goals before sending."],
+      neverDoRules: [
+        "Never mix data or names from any other job into this workspace.",
+      ],
       learnedPatterns: ["New workspace — learning your review preferences."],
+      routines: [
+        {
+          id: `routine-${Date.now()}`,
+          name: "Daily Progress Check",
+          cadence: "Daily · 5:00 PM",
+          primitive: "truth_vs_claims",
+          description: "Review open updates and draft a concise status brief.",
+          targetApp: "Email",
+          recipient: "Client / Lead",
+          sampleSignals: [
+            `Status update for ${newWsName.trim()}: 2 tasks completed, 1 item awaiting client feedback.`,
+          ],
+        },
+      ],
       sampleInput: `Update for ${newWsName.trim()}: Client asked for a quick progress summary and next steps before 5 PM today.`,
       agentPersona: `Dedicated ${newWsRole.trim()} assistant for ${newWsOrg.trim() || newWsName.trim()}.`,
     };

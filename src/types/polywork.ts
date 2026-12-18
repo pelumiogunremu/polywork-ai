@@ -2,6 +2,14 @@ export type AccentColor = "blue" | "emerald" | "amber" | "violet" | "rose";
 
 export type PriorityLevel = "P0" | "P1" | "Standard";
 
+export type WorkMode = "Manage" | "Execute" | "Hybrid";
+
+export type RoutinePrimitive =
+  | "pre_flight_gate"
+  | "truth_vs_claims"
+  | "exception_loop"
+  | "scope_guard";
+
 export type ReviewStatus =
   | "pending"
   | "approved"
@@ -13,19 +21,52 @@ export type ExecutionMode =
   | "revision_loop"
   | "gig_radar_pitch";
 
-export type PipelineTriggerType = "live_runner" | "human_revision";
+export type PipelineTriggerType =
+  | "live_runner"
+  | "scheduled_routine"
+  | "human_revision";
+
+export interface WorkspaceGate {
+  id: string;
+  name: string;
+  rule: string;
+}
+
+export interface WorkspaceRoutine {
+  id: string;
+  name: string;
+  cadence: string;
+  primitive: RoutinePrimitive;
+  description: string;
+  targetApp: string;
+  recipient: string;
+  sampleSignals: string[];
+}
 
 export interface Workspace {
   id: string;
   name: string;
   org: string;
   role: string;
+  workMode: WorkMode;
+  accountIdentity: string;
   accent: AccentColor;
   monthlyValue: string;
   routineCadence: string;
+  mandate: {
+    outcomeX: string;
+    measuredByY: string;
+  };
+  people: {
+    reportsTo: string;
+    collaboratesWith: string[];
+  };
   connectedTools: string[];
+  gates: WorkspaceGate[];
   sopRules: string[];
+  neverDoRules: string[];
   learnedPatterns: string[];
+  routines: WorkspaceRoutine[];
   sampleInput: string;
   agentPersona: string;
 }
@@ -70,10 +111,13 @@ export interface ContextIsolationManifest {
     name: string;
     org: string;
     role: string;
+    workMode: WorkMode;
+    accountIdentity: string;
     agentPersona: string;
     routineCadence: string;
     connectedTools: string[];
     sopRules: IndexedRule[];
+    neverDoRules: string[];
     learnedPatterns: IndexedMemory[];
   };
   blockedWorkspaces: BlockedWorkspaceRef[];
@@ -135,6 +179,25 @@ export interface PipelineTrace {
   layer3: Layer3Trace;
 }
 
+export interface DispatchTarget {
+  app: string;
+  recipient: string;
+  accountUsed: string;
+}
+
+export interface ExecutionReceipt {
+  receiptId: string;
+  workspaceId: string;
+  reviewItemId: string;
+  targetApp: string;
+  recipient: string;
+  accountUsed: string;
+  dispatchedAt: string;
+  status: "executed";
+  summary: string;
+  privacyVerified: boolean;
+}
+
 export interface ReviewItem {
   id: string;
   workspaceId: string;
@@ -147,6 +210,8 @@ export interface ReviewItem {
   draftContent: string;
   reasoning: AgentReasoning;
   revisionNote?: string;
+  dispatchTarget?: DispatchTarget;
+  executionReceipt?: ExecutionReceipt;
   telemetry?: PipelineTrace;
 }
 
