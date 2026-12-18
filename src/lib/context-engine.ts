@@ -1,0 +1,152 @@
+import {
+  BlockedWorkspaceRef,
+  ContextIsolationManifest,
+  ExecutionMode,
+  IsolationAudit,
+  Workspace,
+} from "@/types/polywork";
+
+/**
+ * Builds an immutable Context Isolation Manifest for a single workspace,
+ * indexing SOP rules and learned patterns while explicitly blocking sibling workspaces.
+ */
+export function buildIsolationManifest(
+  active: Workspace,
+  siblingWorkspaces: BlockedWorkspaceRef[],
+  mode: ExecutionMode
+): ContextIsolationManifest {
+  const createdAt = new Date().toISOString();
+  const manifestId = `iso_${active.id}_${Date.now()}`;
+
+  const blockedWorkspaces = siblingWorkspaces.filter((w) => w.id !== active.id);
+  const activeLower = `${active.name} ${active.org}`.toLowerCase();
+
+  const forbiddenTermsSet = new Set<string>();
+  for (const bw of blockedWorkspaces) {
+    const candidates = [bw.org, bw.name];
+    for (const phrase of candidates) {
+      const cleaned = phrase.trim();
+      if (cleaned.length >= 4 && !activeLower.includes(cleaned.toLowerCase())) {
+        forbiddenTermsSet.add(cleaned);
+      }
+    }
+  }
+
+  return {
+    manifestId,
+    createdAt,
+    mode,
+    loadedContext: {
+      workspaceId: active.id,
+      name: active.name,
+      org: active.org,
+      role: active.role,
+      agentPersona: active.agentPersona,
+      routineCadence: active.routineCadence,
+      connectedTools: active.connectedTools,
+      sopRules: active.sopRules.map((text, idx) => ({
+        id: `SOP-${String(idx + 1).padStart(2, "0")}`,
+        text,
+      })),
+      learnedPatterns: active.learnedPatterns.map((pattern, idx) => ({
+        id: `MEM-${String(idx + 1).padStart(2, "0")}`,
+        pattern,
+      })),
+    },
+    blockedWorkspaces,
+    antiBleedPolicy: {
+      forbiddenTerms: Array.from(forbiddenTermsSet),
+      enforceZeroCrossWorkspaceRefs: true,
+    },
+  };
+}
+
+/**
+ * Compiles an XML-bounded prompt separating trusted workspace policy from untrusted input.
+ */
+export function buildStructuredPrompt(
+  manifest: ContextIsolationManifest,
+  params: {
+    input: string;
+    revisionNote?: string;
+    previousDraft?: string;
+  }
+): string {
+  const { loadedContext: loaded, blockedWorkspaces, antiBleedPolicy } = manifest;
+
+  const boundaryBlock = `<workspace_boundary id="${loaded.workspaceId}" manifest="${manifest.manifestId}">
+  <identity>
+    <name>${loaded.name}</name>
+    <org>${loaded.org}</org>
+    <role>${loaded.role}</role>
+    <persona>${loaded.agentPersona}</persona>
+    <cadence>${loaded.routineCadence}</cadence>
+    <connected_tools>${loaded.connectedTools.join(", ")}</connected_tools>
+  </identity>
+  <anti_bleed_guard>
+    STRICT ISOLATION: Operate ONLY for "${loaded.name}" (${loaded.org}).
+    BLOCKED WORKSPACES (NEVER reference, leak, or infer from):
+${blockedWorkspaces.length > 0 ? blockedWorkspaces.map((b) => `    - ${b.name} (${b.org}) [${b.id}]`).join("\n") : "    - None"}
+    FORBIDDEN TERMS: ${antiBleedPolicy.forbiddenTerms.join(" | ") || "None"}
+  </anti_bleed_guard>
+</workspace_boundary>`;
+
+  const sopBlock = `<sop_guardrails>
+${loaded.sopRules.map((r) => `  <rule id="${r.id}">${r.text}</rule>`).join("\n")}
+</sop_guardrails>`;
+
+  const memoryBlock = `<routine_memory>
+${loaded.learnedPatterns.map((m) => `  <memory id="${m.id}">${m.pattern}</memory>`).join("\n")}
+</routine_memory>`;
+
+  const taskBlock = params.revisionNote
+    ? `<task_input mode="revision_loop">
+  <original_input>${params.input}</original_input>
+  <previous_draft>${params.previousDraft ?? ""}</previous_draft>
+  <human_feedback>${params.revisionNote}</human_feedback>
+  <instruction>Revise previous_draft to satisfy human_feedback while obeying all sop_guardrails.</instruction>
+</task_input>`
+    : `<task_input mode="initial_execution">
+  <raw_input>${params.input}</raw_input>
+  <instruction>Analyze raw_input strictly through the ${loaded.role} lens, enforce SOPs, and draft the deliverable.</instruction>
+</task_input>`;
+
+  const outputContract = `<output_contract>
+Respond ONLY with valid JSON (no markdown fences):
+{
+  "title": "concise 6-10 word deliverable title",
+  "priority": "P0 | P1 | Standard",
+  "confidence": 85,
+  "draftContent": "ready-to-execute deliverable following the SOPs",
+  "sopApplied": ["[SOP-01] exact rule applied"],
+  "evidenceChecked": ["specific detail checked from input or tools"],
+  "riskFlag": "optional short warning if SLA/leak/blocker risk exists, else empty string",
+  "timeSavedMins": 30
+}
+</output_contract>`;
+
+  return [boundaryBlock, sopBlock, memoryBlock, taskBlock, outputContract].join(
+    "\n\n"
+  );
+}
+
+/**
+ * Deterministic post-generation audit verifying zero cross-workspace context bleed.
+ */
+export function verifyNoContextBleed(
+  outputText: string,
+  manifest: ContextIsolationManifest
+): IsolationAudit {
+  const lower = outputText.toLowerCase();
+  const flaggedTokens = manifest.antiBleedPolicy.forbiddenTerms.filter((term) =>
+    lower.includes(term.toLowerCase())
+  );
+
+  return {
+    manifestId: manifest.manifestId,
+    activeWorkspaceId: manifest.loadedContext.workspaceId,
+    blockedWorkspaceIds: manifest.blockedWorkspaces.map((b) => b.id),
+    bleedCheckPassed: flaggedTokens.length === 0,
+    flaggedTokens,
+  };
+}

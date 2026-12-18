@@ -8,6 +8,13 @@ export type ReviewStatus =
   | "revision_requested"
   | "rejected";
 
+export type ExecutionMode =
+  | "initial_execution"
+  | "revision_loop"
+  | "gig_radar_pitch";
+
+export type PipelineTriggerType = "live_runner" | "human_revision";
+
 export interface Workspace {
   id: string;
   name: string;
@@ -30,6 +37,104 @@ export interface AgentReasoning {
   timeSavedMins: number;
 }
 
+export interface IndexedRule {
+  id: string;
+  text: string;
+}
+
+export interface IndexedMemory {
+  id: string;
+  pattern: string;
+}
+
+export interface BlockedWorkspaceRef {
+  id: string;
+  name: string;
+  org: string;
+}
+
+export interface IsolationAudit {
+  manifestId: string;
+  activeWorkspaceId: string;
+  blockedWorkspaceIds: string[];
+  bleedCheckPassed: boolean;
+  flaggedTokens: string[];
+}
+
+export interface ContextIsolationManifest {
+  manifestId: string;
+  createdAt: string;
+  mode: ExecutionMode;
+  loadedContext: {
+    workspaceId: string;
+    name: string;
+    org: string;
+    role: string;
+    agentPersona: string;
+    routineCadence: string;
+    connectedTools: string[];
+    sopRules: IndexedRule[];
+    learnedPatterns: IndexedMemory[];
+  };
+  blockedWorkspaces: BlockedWorkspaceRef[];
+  antiBleedPolicy: {
+    forbiddenTerms: string[];
+    enforceZeroCrossWorkspaceRefs: true;
+  };
+}
+
+export interface Layer1Trace {
+  traceId: string;
+  receivedAt: string;
+  workspaceId: string;
+  triggerType: PipelineTriggerType;
+  rawInputChars: number;
+  normalizedInputChars: number;
+  normalizedPreview: string;
+}
+
+export interface Layer2Trace {
+  isolationGate: {
+    manifestId: string;
+    loadedWorkspaceId: string;
+    loadedWorkspaceName: string;
+    sopRulesLoaded: number;
+    learnedPatternsLoaded: number;
+    blockedWorkspaces: BlockedWorkspaceRef[];
+    bleedCheckPassed: boolean;
+    flaggedTokens: string[];
+  };
+  router: {
+    engine: "gemini-2.5-flash" | "deterministic-sop-engine";
+    mode: "llm" | "fallback";
+    fallbackReason?: string;
+    latencyMs: number;
+    promptChars: number;
+    estimatedPromptTokens: number;
+    budgetMaxTokens: number;
+  };
+  evaluator: {
+    schemaValid: boolean;
+    sopMatchCount: number;
+    riskLevel: PriorityLevel;
+    riskDetected: boolean;
+    riskReason?: string;
+  };
+}
+
+export interface Layer3Trace {
+  gateStatus: ReviewStatus;
+  reviewedAt?: string;
+  humanEdited: boolean;
+  memoryDelta?: string;
+}
+
+export interface PipelineTrace {
+  layer1: Layer1Trace;
+  layer2: Layer2Trace;
+  layer3: Layer3Trace;
+}
+
 export interface ReviewItem {
   id: string;
   workspaceId: string;
@@ -42,6 +147,7 @@ export interface ReviewItem {
   draftContent: string;
   reasoning: AgentReasoning;
   revisionNote?: string;
+  telemetry?: PipelineTrace;
 }
 
 export interface GigOpportunity {
