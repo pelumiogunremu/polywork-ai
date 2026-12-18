@@ -29,6 +29,7 @@ import {
 } from "./ui-helpers";
 
 interface NewUserOnboardingProps {
+  initialStep?: 1 | 2;
   onLogSteps: (steps: ActivityStep[]) => void;
   onWorkspaceCreated: (workspace: Workspace, initialItem?: ReviewItem) => void;
   onSwitchToDemo: () => void;
@@ -122,11 +123,12 @@ const MODE_PRESETS: Record<
 const ACCENT_ROTATION: AccentColor[] = ["blue", "emerald", "amber", "violet"];
 
 export function NewUserOnboarding({
+  initialStep = 1,
   onLogSteps,
   onWorkspaceCreated,
   onSwitchToDemo,
 }: NewUserOnboardingProps) {
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(initialStep);
 
   const [userName, setUserName] = useState("Alex Morgan");
   const [userEmail, setUserEmail] = useState("alex@polywork.example");

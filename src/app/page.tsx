@@ -64,6 +64,7 @@ export default function PolyWorkPage() {
     INITIAL_ACTIVITY_STEPS
   );
   const [resetKey, setResetKey] = useState(0);
+  const [onboardingStartStep, setOnboardingStartStep] = useState<1 | 2>(1);
 
   const activeWorkspace =
     workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
@@ -93,14 +94,18 @@ export default function PolyWorkPage() {
   };
 
   const handleSelectSection = (section: NavSection) => {
-    if (section === activeSection) return;
+    if (section === activeSection && !(section === "onboarding" && onboardingStartStep !== 1)) {
+      return;
+    }
     setActiveSection(section);
     if (section === "onboarding") {
+      setOnboardingStartStep(1);
+      setResetKey((k) => k + 1);
       appendSteps([
         createFrontendStep(
           "READ",
-          "READ · Guided Setup Started",
-          "Opened the 4-step New User onboarding flow."
+          "READ · New User Flow Started",
+          "Opened the 4-step New User onboarding from Step 1 (Sign In)."
         ),
       ]);
     } else if (section === "gigs") {
@@ -141,13 +146,14 @@ export default function PolyWorkPage() {
   };
 
   const handleAddJobClick = () => {
+    setOnboardingStartStep(2);
     setActiveSection("onboarding");
     setResetKey((k) => k + 1);
     appendSteps([
       createFrontendStep(
         "READ",
-        "READ · New Job Setup",
-        "Opened guided setup to add a new private job desk."
+        "READ · Add Another Job",
+        "Skipped sign-in and opened Quick Job Setup to add a new private workspace."
       ),
     ]);
   };
@@ -300,14 +306,18 @@ export default function PolyWorkPage() {
       ? activeWorkspace.name
       : activeSection === "gigs"
         ? "Find Next Gig"
-        : "New User Setup";
+        : onboardingStartStep === 2
+          ? "Add Another Job"
+          : "New User Setup";
 
   const headerSubtitle =
     activeSection === "desk"
       ? `${activeWorkspace.org} · ${activeWorkspace.accountIdentity} · Kept Separate`
       : activeSection === "gigs"
         ? `Matched across your ${workspaces.length} active jobs · Zero cross-job leaks`
-        : "Set up a private job desk in 4 quick steps · Zero copy-pasting";
+        : onboardingStartStep === 2
+          ? "Create a new private job desk — kept separate from your other jobs"
+          : "Experience the full 4-step new user onboarding from scratch";
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F6F8FB] text-[#171717] lg:flex-row">
@@ -402,7 +412,8 @@ export default function PolyWorkPage() {
 
           {activeSection === "onboarding" && (
             <NewUserOnboarding
-              key={resetKey}
+              key={`${resetKey}-${onboardingStartStep}`}
+              initialStep={onboardingStartStep}
               onLogSteps={appendSteps}
               onWorkspaceCreated={handleAddWorkspace}
               onSwitchToDemo={() => handleSelectSection("desk")}
