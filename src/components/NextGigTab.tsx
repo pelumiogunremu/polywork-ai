@@ -11,7 +11,12 @@ import {
   Sparkles,
 } from "lucide-react";
 import { ActivityStep, GigOpportunity, Workspace } from "@/types/polywork";
-import { ACCENT_STYLES, cleanPlainEnglish, createFrontendStep } from "./ui-helpers";
+import {
+  ACCENT_DOT,
+  ACCENT_PILL,
+  cleanPlainEnglish,
+  createFrontendStep,
+} from "./ui-helpers";
 
 interface NextGigTabProps {
   workspaces: Workspace[];
@@ -107,16 +112,18 @@ export function NextGigTab({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Paste Any Gig to Check Fit */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5">
+      <section className="rounded-xl border border-[#DCE3ED] bg-white p-5">
         <div className="flex items-center gap-2">
-          <Search className="h-4 w-4 text-indigo-500" />
-          <h2 className="text-sm font-semibold text-slate-900">
+          <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#F1ECFD] text-[#6B3FC2]">
+            <Search className="h-3.5 w-3.5" />
+          </span>
+          <h2 className="font-serif text-[20px] font-medium tracking-[-0.02em] text-[#171717]">
             Paste Any Gig to Check Fit
           </h2>
         </div>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-[13px] text-[#64748B]">
           Paste a job post or client brief. PolyWork matches it to your best job
           profile and prepares a tailored application.
         </p>
@@ -126,18 +133,18 @@ export function NextGigTab({
           value={gigText}
           onChange={(e) => setGigText(e.target.value)}
           placeholder="Paste a LinkedIn post, remote contract brief, or client message..."
-          className="mt-3 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-400 focus:bg-white focus:outline-none"
+          className="mt-3.5 w-full rounded-[10px] border border-[#DCE3ED] bg-[#F6F8FB]/60 px-3.5 py-2.5 text-[13.5px] text-[#171717] placeholder:text-[#94A3B8] focus:border-[#94A3B8] focus:bg-white focus:outline-none"
         />
 
         {errorMsg && (
-          <p className="mt-2 text-xs text-rose-600">{errorMsg}</p>
+          <p className="mt-2 text-[12px] text-[#B91C1C]">{errorMsg}</p>
         )}
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => setGigText(SAMPLE_GIG_TEXT)}
-            className="text-xs font-medium text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-slate-800"
+            className="text-[12.5px] font-medium text-[#64748B] underline decoration-[#CBD5E1] underline-offset-2 transition hover:text-[#171717]"
           >
             Try sample gig
           </button>
@@ -146,7 +153,7 @@ export function NextGigTab({
             type="button"
             onClick={handleCheckFit}
             disabled={isChecking || !gigText.trim()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#171717] px-4 py-2 text-[13px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isChecking ? (
               <>
@@ -163,71 +170,69 @@ export function NextGigTab({
         </div>
       </section>
 
-      {/* Matched Gigs List */}
-      <section className="space-y-3.5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-900">
+      {/* Matched Opportunities — Grouped Hairline Container */}
+      <section>
+        <div className="mb-3 flex items-baseline justify-between gap-3">
+          <h2 className="font-serif text-[20px] font-medium tracking-[-0.02em] text-[#171717] sm:text-[22px]">
             Matched Opportunities
           </h2>
-          <span className="text-xs text-slate-500">
-            {gigs.length} opportunities matched to your jobs
+          <span className="tabular-nums text-[12px] text-[#64748B]">
+            {gigs.length} matched
           </span>
         </div>
 
-        <div className="space-y-3.5">
+        <div className="overflow-hidden rounded-xl border border-[#DCE3ED] bg-white divide-y divide-[#E6ECF4]">
           {gigs.map((gig) => {
             const matchedWs =
               workspaces.find((w) => w.id === gig.matchedWorkspaceId) ||
               workspaces[0];
-            const accent =
-              ACCENT_STYLES[matchedWs?.accent || "blue"] || ACCENT_STYLES.blue;
+            const dotClass =
+              ACCENT_DOT[matchedWs?.accent || "blue"] || ACCENT_DOT.blue;
+            const pillClass =
+              ACCENT_PILL[matchedWs?.accent || "blue"] || ACCENT_PILL.blue;
 
             return (
               <article
                 key={gig.id}
-                className="rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-slate-300"
+                className="p-5 transition hover:bg-[#F6F8FB]/50"
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-                        {gig.fitScore}% Match
-                      </span>
-                      {matchedWs && (
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${accent.softBg} ${accent.softText}`}
-                        >
-                          <span className={`h-1.5 w-1.5 rounded-full ${accent.dot}`} />
-                          Best for {matchedWs.name}
-                        </span>
-                      )}
-                      <span className="text-xs text-slate-400">
-                        {gig.postedAgo}
-                      </span>
-                    </div>
-
-                    <h3 className="mt-2 text-base font-semibold text-slate-900">
-                      {gig.title}
-                    </h3>
-
-                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-                      <span className="inline-flex items-center gap-1 font-medium text-slate-700">
-                        <Briefcase className="h-3.5 w-3.5 text-slate-400" />
-                        {gig.client}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                        {gig.location}
-                      </span>
-                      <span className="font-semibold text-slate-800">
-                        {gig.compensation}
-                      </span>
-                    </div>
-                  </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="tabular-nums inline-flex items-center rounded-md bg-[#E6F6EE] px-2 py-0.5 text-[11.5px] font-semibold text-[#147A4B]">
+                    {gig.fitScore}% Match
+                  </span>
+                  {matchedWs && (
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11.5px] font-medium ${pillClass}`}
+                    >
+                      <span className={`h-1.5 w-1.5 rounded-full ${dotClass}`} />
+                      Best for {matchedWs.name}
+                    </span>
+                  )}
+                  <span className="text-[12px] text-[#94A3B8]">
+                    {gig.postedAgo}
+                  </span>
                 </div>
 
-                <p className="mt-3 rounded-xl border border-slate-100 bg-slate-50/80 px-3.5 py-2.5 text-xs leading-relaxed text-slate-600">
-                  <strong className="font-semibold text-slate-800">
+                <h3 className="mt-2 text-[15px] font-semibold text-[#171717]">
+                  {gig.title}
+                </h3>
+
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-[#64748B]">
+                  <span className="inline-flex items-center gap-1 font-medium text-[#334155]">
+                    <Briefcase className="h-3.5 w-3.5 text-[#94A3B8]" />
+                    {gig.client}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-3.5 w-3.5 text-[#94A3B8]" />
+                    {gig.location}
+                  </span>
+                  <span className="font-semibold text-[#171717]">
+                    {gig.compensation}
+                  </span>
+                </div>
+
+                <p className="mt-3 rounded-[8px] border border-[#E6ECF4] bg-[#F6F8FB] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-[#475569]">
+                  <strong className="font-semibold text-[#171717]">
                     Why it fits:{" "}
                   </strong>
                   {cleanPlainEnglish(gig.whyItFits)}
@@ -238,7 +243,7 @@ export function NextGigTab({
                     {gig.skills.map((skill) => (
                       <span
                         key={skill}
-                        className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] text-slate-600"
+                        className="rounded-md border border-[#DCE3ED] bg-white px-2.5 py-0.5 text-[11.5px] text-[#475569]"
                       >
                         {cleanPlainEnglish(skill)}
                       </span>
@@ -246,7 +251,7 @@ export function NextGigTab({
                   </div>
 
                   {gig.pitched ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700">
+                    <span className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#E6F6EE] px-3.5 py-1.5 text-[12.5px] font-medium text-[#147A4B]">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       Draft Added to Work Desk
                     </span>
@@ -256,7 +261,7 @@ export function NextGigTab({
                       onClick={() =>
                         onWriteApplication(gig, savedPitches[gig.id])
                       }
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
+                      className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-[12.5px] font-medium text-[#171717] transition hover:bg-[#171717] hover:border-[#171717] hover:text-white active:scale-[0.98]"
                     >
                       Write Application
                       <ArrowRight className="h-3.5 w-3.5" />

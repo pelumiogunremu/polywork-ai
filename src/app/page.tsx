@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Columns2, Maximize2, RotateCcw, ShieldCheck } from "lucide-react";
+import { Columns2, Maximize2 } from "lucide-react";
 import {
   INITIAL_GIGS,
   INITIAL_REVIEW_ITEMS,
@@ -9,13 +9,24 @@ import {
 } from "@/data/seed";
 import {
   ActivityStep,
+  ExecutionReceipt,
   GigOpportunity,
   ReviewItem,
   Workspace,
 } from "@/types/polywork";
-import { MiniApp, UserFlowMode } from "@/components/MiniApp";
+import {
+  applyMemoryDeltaToWorkspace,
+  deriveMemoryDelta,
+} from "@/lib/memory/routine-learner";
+import { NavSection, Sidebar } from "@/components/Sidebar";
+import { WorkDesk } from "@/components/WorkDesk";
+import { NextGigTab } from "@/components/NextGigTab";
+import { NewUserOnboarding } from "@/components/NewUserOnboarding";
 import { LiveStepMapper } from "@/components/LiveStepMapper";
-import { createFrontendStep } from "@/components/ui-helpers";
+import {
+  createFrontendStep,
+  getSiblingWorkspaces,
+} from "@/components/ui-helpers";
 
 const INITIAL_ACTIVITY_STEPS: ActivityStep[] = [
   {
@@ -24,8 +35,8 @@ const INITIAL_ACTIVITY_STEPS: ActivityStep[] = [
     actionType: "READ",
     badge: "READ · 4 Jobs Loaded",
     summary:
-      "Opened PolyWork AI with 4 separate jobs ready: Ops & Engineering, Marketing & Growth, Data & ML Instructor, and Freelance Dev & Design.",
-    timestamp: "Ready",
+      "Opened PolyWork with 4 separate jobs ready: Ops & Engineering, Marketing & Growth, Data & ML Instructor, and Freelance Dev & Design.",
+    timestamp: "09:00:00",
   },
   {
     id: "welcome-2",
@@ -34,13 +45,14 @@ const INITIAL_ACTIVITY_STEPS: ActivityStep[] = [
     badge: "LOCK · Privacy Shield",
     summary:
       "Privacy Shield is active on Ops & Engineering (ops@novastack.example). Your other 3 jobs are kept completely separate.",
-    timestamp: "Ready",
+    timestamp: "09:00:01",
   },
 ];
 
 export default function PolyWorkPage() {
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
-  const [flowMode, setFlowMode] = useState<UserFlowMode>("existing");
+  const [activeSection, setActiveSection] = useState<NavSection>("desk");
   const [workspaces, setWorkspaces] = useState<Workspace[]>(INITIAL_WORKSPACES);
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>(
     INITIAL_WORKSPACES[0].id
@@ -53,9 +65,91 @@ export default function PolyWorkPage() {
   );
   const [resetKey, setResetKey] = useState(0);
 
+  const activeWorkspace =
+    workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
+  const siblingWorkspaces = getSiblingWorkspaces(workspaces, activeWorkspace.id);
+  const workspaceItems = reviewItems.filter(
+    (item) => item.workspaceId === activeWorkspace.id
+  );
+
   const appendSteps = (newSteps: ActivityStep[]) => {
     if (!newSteps || newSteps.length === 0) return;
     setActivitySteps((prev) => [...prev, ...newSteps]);
+  };
+
+  // Log outside React state updater to avoid duplicate StrictMode logs
+  const handleSetFullScreen = (next: boolean) => {
+    if (next === isFullScreen) return;
+    setIsFullScreen(next);
+    appendSteps([
+      createFrontendStep(
+        "READ",
+        next ? "READ · Full Screen View" : "READ · Split View",
+        next
+          ? "Expanded the Work Desk to full width."
+          : "Restored Split View with Live Activity beside your Work Desk."
+      ),
+    ]);
+  };
+
+  const handleSelectSection = (section: NavSection) => {
+    if (section === activeSection) return;
+    setActiveSection(section);
+    if (section === "onboarding") {
+      appendSteps([
+        createFrontendStep(
+          "READ",
+          "READ · Guided Setup Started",
+          "Opened the 4-step New User onboarding flow."
+        ),
+      ]);
+    } else if (section === "gigs") {
+      appendSteps([
+        createFrontendStep(
+          "READ",
+          "READ · Next Gig Opened",
+          `Viewing ${gigs.length} opportunities matched across your ${workspaces.length} jobs.`
+        ),
+      ]);
+    } else {
+      appendSteps([
+        createFrontendStep(
+          "READ",
+          "READ · Work Desk Opened",
+          `Viewing ${activeWorkspace.name} (${activeWorkspace.accountIdentity}).`
+        ),
+      ]);
+    }
+  };
+
+  const handleSelectWorkspace = (ws: Workspace) => {
+    const changedJob = ws.id !== activeWorkspaceId;
+    setActiveWorkspaceId(ws.id);
+    setActiveSection("desk");
+    if (changedJob) {
+      const otherCount = Math.max(0, workspaces.length - 1);
+      appendSteps([
+        createFrontendStep(
+          "LOCK",
+          "LOCK · Privacy Shield",
+          `Switched to ${ws.name} (${ws.accountIdentity}). Kept ${otherCount} other ${
+            otherCount === 1 ? "job" : "jobs"
+          } completely separate.`
+        ),
+      ]);
+    }
+  };
+
+  const handleAddJobClick = () => {
+    setActiveSection("onboarding");
+    setResetKey((k) => k + 1);
+    appendSteps([
+      createFrontendStep(
+        "READ",
+        "READ · New Job Setup",
+        "Opened guided setup to add a new private job desk."
+      ),
+    ]);
   };
 
   const handleResetDemo = () => {
@@ -63,7 +157,7 @@ export default function PolyWorkPage() {
     setActiveWorkspaceId(INITIAL_WORKSPACES[0].id);
     setReviewItems(INITIAL_REVIEW_ITEMS);
     setGigs(INITIAL_GIGS);
-    setFlowMode("existing");
+    setActiveSection("desk");
     setResetKey((k) => k + 1);
     setActivitySteps([
       ...INITIAL_ACTIVITY_STEPS,
@@ -73,22 +167,6 @@ export default function PolyWorkPage() {
         "Reset all 4 jobs, drafts, and receipts back to a fresh starting state."
       ),
     ]);
-  };
-
-  const handleToggleFullScreen = () => {
-    setIsFullScreen((prev) => {
-      const next = !prev;
-      appendSteps([
-        createFrontendStep(
-          "READ",
-          next ? "READ · Full Screen View" : "READ · Split View",
-          next
-            ? "Expanded the Work Desk to full width."
-            : "Restored Split View with the Live Step Mapper beside your Work Desk."
-        ),
-      ]);
-      return next;
-    });
   };
 
   const handleUpdateWorkspace = (updated: Workspace) => {
@@ -110,117 +188,238 @@ export default function PolyWorkPage() {
     setReviewItems((prev) => [item, ...prev]);
   };
 
-  const handleUpdateReviewItem = (id: string, patch: Partial<ReviewItem>) => {
+  const handleItemApproved = (
+    itemId: string,
+    finalContent: string,
+    receipt: ExecutionReceipt
+  ) => {
+    const item = reviewItems.find((i) => i.id === itemId);
     setReviewItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, ...patch } : item))
+      prev.map((i) =>
+        i.id === itemId
+          ? {
+              ...i,
+              status: "approved",
+              draftContent: finalContent,
+              executionReceipt: receipt,
+            }
+          : i
+      )
     );
+
+    if (item) {
+      const delta = deriveMemoryDelta("approve", item, finalContent);
+      if (delta) {
+        const updatedWs = applyMemoryDeltaToWorkspace(activeWorkspace, delta);
+        handleUpdateWorkspace(updatedWs);
+      }
+    }
+  };
+
+  const handleItemRevised = (
+    itemId: string,
+    updated: Partial<ReviewItem>,
+    revisionNote: string
+  ) => {
+    const item = reviewItems.find((i) => i.id === itemId);
+    setReviewItems((prev) =>
+      prev.map((i) => (i.id === itemId ? { ...i, ...updated } : i))
+    );
+
+    if (item) {
+      const delta = deriveMemoryDelta("revise", item, undefined, revisionNote);
+      if (delta) {
+        const updatedWs = applyMemoryDeltaToWorkspace(activeWorkspace, delta);
+        handleUpdateWorkspace(updatedWs);
+      }
+    }
   };
 
   const handleAddGig = (gig: GigOpportunity) => {
     setGigs((prev) => [gig, ...prev]);
   };
 
-  const handleMarkGigPitched = (gigId: string) => {
+  const handleWriteApplication = (
+    gig: GigOpportunity,
+    customPitch?: string
+  ) => {
+    const targetWs =
+      workspaces.find((w) => w.id === gig.matchedWorkspaceId) || activeWorkspace;
+
+    const pitchContent =
+      customPitch ||
+      `Hi ${gig.client} Team,\n\nI saw your opening for ${gig.title} and it lines up directly with my ${targetWs.role} work (${targetWs.routineCadence}). I run clear checklists, keep weekly updates verified, and can plug in smoothly from day one.\n\nHappy to share a quick 2-minute overview of how I'd approach week one.\n\nBest regards,\n${targetWs.role}`;
+
+    const newItem: ReviewItem = {
+      id: `rev_gig_${Date.now()}`,
+      workspaceId: targetWs.id,
+      title: `Application Draft: ${gig.title} (${gig.client})`,
+      routineTrigger: `Next Gig · ${gig.fitScore}% Match`,
+      priority: "Standard",
+      status: "pending",
+      createdAt: "Just now",
+      confidence: gig.fitScore,
+      draftContent: pitchContent,
+      dispatchTarget: {
+        app: "Work Email",
+        recipient: gig.client,
+        accountUsed: targetWs.accountIdentity,
+      },
+      reasoning: {
+        sopApplied: [
+          `Matched to your ${targetWs.name} profile (${gig.fitScore}% fit)`,
+          "Kept pitch concise, practical, and free of other clients' private data",
+        ],
+        evidenceChecked: [
+          `Gig brief: ${gig.title} (${gig.compensation})`,
+          `Active job routine: ${targetWs.name}`,
+        ],
+        timeSavedMins: 20,
+      },
+    };
+
+    setReviewItems((prev) => [newItem, ...prev]);
     setGigs((prev) =>
-      prev.map((g) => (g.id === gigId ? { ...g, pitched: true } : g))
+      prev.map((g) => (g.id === gig.id ? { ...g, pitched: true } : g))
     );
+    setActiveWorkspaceId(targetWs.id);
+    setActiveSection("desk");
+
+    appendSteps([
+      createFrontendStep(
+        "WRITE",
+        "WRITE · Application Drafted",
+        `Prepared application for "${gig.title}" inside your ${targetWs.name} Work Desk. Review & approve before sending.`
+      ),
+    ]);
   };
 
+  // Consistent Kipsy Header copy per section
+  const headerTitle =
+    activeSection === "desk"
+      ? activeWorkspace.name
+      : activeSection === "gigs"
+        ? "Find Next Gig"
+        : "New User Setup";
+
+  const headerSubtitle =
+    activeSection === "desk"
+      ? `${activeWorkspace.org} · ${activeWorkspace.accountIdentity} · Kept Separate`
+      : activeSection === "gigs"
+        ? `Matched across your ${workspaces.length} active jobs · Zero cross-job leaks`
+        : "Set up a private job desk in 4 quick steps · Zero copy-pasting";
+
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
-      {/* Slim Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs">
-              <ShieldCheck className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="text-sm font-semibold tracking-tight text-slate-900 sm:text-base">
-                  PolyWork AI
-                </h1>
-                <span className="hidden rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 sm:inline-flex">
-                  Privacy Shield On
-                </span>
-              </div>
-              <p className="truncate text-xs text-slate-500">
-                One desk for all your jobs. Zero mix-ups.
-              </p>
-            </div>
-          </div>
+    <div className="flex min-h-screen flex-col bg-[#F6F8FB] text-[#171717] lg:flex-row">
+      {/* Zone 1: Collapsible Kipsy-Style Left Sidebar */}
+      <Sidebar
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        activeSection={activeSection}
+        onSelectSection={handleSelectSection}
+        workspaces={workspaces}
+        activeWorkspaceId={activeWorkspace.id}
+        onSelectWorkspace={handleSelectWorkspace}
+        reviewItems={reviewItems}
+        gigsCount={gigs.length}
+        onAddJobClick={handleAddJobClick}
+        onResetDemo={handleResetDemo}
+      />
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleToggleFullScreen}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
-            >
-              {isFullScreen ? (
-                <>
-                  <Columns2 className="h-3.5 w-3.5" />
-                  Split View
-                </>
-              ) : (
-                <>
-                  <Maximize2 className="h-3.5 w-3.5" />
-                  Expand to Full Screen
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleResetDemo}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-500 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-800"
-              title="Reset demo state"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Reset Demo</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Expandable 2-Panel Shell */}
-      <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-5 px-4 py-5 sm:px-6 lg:flex-row lg:items-start">
-        {/* Left Panel: Interactive Mini-App (60% in Split View, 100% in Full Screen) */}
-        <section
-          className={`transition-all duration-300 ease-out ${
-            isFullScreen
-              ? "w-full mx-auto max-w-5xl"
-              : "w-full lg:w-[60%]"
+      {/* Zone 2: Spacious Cool-Paper Main Canvas */}
+      <main className="min-w-0 flex-1 bg-[#F6F8FB] px-6 py-7 lg:px-9">
+        <div
+          className={`mx-auto w-full transition-all duration-200 ${
+            isFullScreen ? "max-w-[920px]" : "max-w-[820px]"
           }`}
         >
-          <MiniApp
-            key={resetKey}
-            flowMode={flowMode}
-            onFlowModeChange={setFlowMode}
-            workspaces={workspaces}
-            activeWorkspaceId={activeWorkspaceId}
-            onSelectWorkspace={setActiveWorkspaceId}
-            reviewItems={reviewItems}
-            gigs={gigs}
-            onUpdateWorkspace={handleUpdateWorkspace}
-            onAddWorkspace={handleAddWorkspace}
-            onAddReviewItem={handleAddReviewItem}
-            onUpdateReviewItem={handleUpdateReviewItem}
-            onAddGig={handleAddGig}
-            onMarkGigPitched={handleMarkGigPitched}
-            onLogSteps={appendSteps}
-          />
-        </section>
+          {/* Consistent Kipsy Header Rhythm */}
+          <header className="mb-7 flex flex-wrap items-start justify-between gap-4 border-b border-[#DCE3ED] pb-5">
+            <div className="min-w-0">
+              <h1 className="font-serif text-[28px] font-medium leading-tight tracking-[-0.02em] text-[#171717] sm:text-[32px]">
+                {headerTitle}
+              </h1>
+              <p className="mt-1 text-[13.5px] text-[#64748B]">
+                {headerSubtitle}
+              </p>
+            </div>
 
-        {/* Right Panel: Live Step Mapper (40% in Split View, hidden in Full Screen) */}
-        {!isFullScreen && (
-          <section className="w-full lg:sticky lg:top-[73px] lg:h-[calc(100vh-96px)] lg:w-[40%]">
-            <LiveStepMapper
-              steps={activitySteps}
-              onClear={() => setActivitySteps([])}
+            {/* Compact #E3E9F2 Segmented Pill Toggle: Split View | Full Screen */}
+            <div
+              role="group"
+              aria-label="Layout Mode"
+              className="inline-flex shrink-0 items-center rounded-full bg-[#E3E9F2] p-1"
+            >
+              <button
+                type="button"
+                onClick={() => handleSetFullScreen(false)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium transition active:scale-[0.98] ${
+                  !isFullScreen
+                    ? "bg-[#171717] text-white"
+                    : "text-[#475569] hover:text-[#171717]"
+                }`}
+              >
+                <Columns2 className="h-3.5 w-3.5" />
+                Split View
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSetFullScreen(true)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium transition active:scale-[0.98] ${
+                  isFullScreen
+                    ? "bg-[#171717] text-white"
+                    : "text-[#475569] hover:text-[#171717]"
+                }`}
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+                Full Screen
+              </button>
+            </div>
+          </header>
+
+          {/* Active Canvas Content */}
+          {activeSection === "desk" && (
+            <WorkDesk
+              workspace={activeWorkspace}
+              siblingWorkspaces={siblingWorkspaces}
+              items={workspaceItems}
+              onLogSteps={appendSteps}
+              onAddReviewItem={handleAddReviewItem}
+              onItemApproved={handleItemApproved}
+              onItemRevised={handleItemRevised}
             />
-          </section>
-        )}
+          )}
+
+          {activeSection === "gigs" && (
+            <NextGigTab
+              workspaces={workspaces}
+              gigs={gigs}
+              onLogSteps={appendSteps}
+              onAddGig={(gig) => handleAddGig(gig)}
+              onWriteApplication={handleWriteApplication}
+            />
+          )}
+
+          {activeSection === "onboarding" && (
+            <NewUserOnboarding
+              key={resetKey}
+              onLogSteps={appendSteps}
+              onWorkspaceCreated={handleAddWorkspace}
+              onSwitchToDemo={() => handleSelectSection("desk")}
+            />
+          )}
+        </div>
       </main>
+
+      {/* Zone 3: Sticky Right Inspector (360px–380px in Split View, hidden in Full Screen) */}
+      {!isFullScreen && (
+        <div className="w-full shrink-0 border-t border-[#DCE3ED] lg:sticky lg:top-0 lg:h-screen lg:w-[360px] lg:border-l lg:border-t-0 xl:w-[380px]">
+          <LiveStepMapper
+            steps={activitySteps}
+            onClear={() => setActivitySteps([])}
+          />
+        </div>
+      )}
     </div>
   );
 }

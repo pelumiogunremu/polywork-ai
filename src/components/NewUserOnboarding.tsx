@@ -128,11 +128,9 @@ export function NewUserOnboarding({
 }: NewUserOnboardingProps) {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
 
-  // Step 1
   const [userName, setUserName] = useState("Alex Morgan");
   const [userEmail, setUserEmail] = useState("alex@polywork.example");
 
-  // Step 2
   const [workMode, setWorkMode] = useState<WorkMode>("Manage");
   const [jobName, setJobName] = useState(MODE_PRESETS.Manage.defaultJobName);
   const [orgName, setOrgName] = useState(MODE_PRESETS.Manage.defaultOrg);
@@ -145,13 +143,11 @@ export function NewUserOnboarding({
     MODE_PRESETS.Manage.redLines
   );
 
-  // Created jobs in this onboarding session
   const [createdWorkspaces, setCreatedWorkspaces] = useState<Workspace[]>([]);
   const [activeWorkspace, setActiveWorkspace] = useState<Workspace | null>(
     null
   );
 
-  // Step 3 & 4
   const [isSyncing, setIsSyncing] = useState(false);
   const [draftItem, setDraftItem] = useState<ReviewItem | null>(null);
   const [draftText, setDraftText] = useState("");
@@ -448,7 +444,7 @@ export function NewUserOnboarding({
   return (
     <div className="space-y-6">
       {/* Calm Step Indicator */}
-      <div className="flex items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3">
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-[#DCE3ED] bg-white px-4 py-3">
         {stepsMeta.map((s, idx) => {
           const isDone = step > s.num;
           const isCurrent = step === s.num;
@@ -456,30 +452,30 @@ export function NewUserOnboarding({
             <React.Fragment key={s.num}>
               <div className="flex items-center gap-2">
                 <span
-                  className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
+                  className={`tabular-nums flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-semibold ${
                     isDone
-                      ? "bg-emerald-500 text-white"
+                      ? "bg-[#147A4B] text-white"
                       : isCurrent
-                        ? "bg-slate-900 text-white"
-                        : "bg-slate-100 text-slate-400"
+                        ? "bg-[#171717] text-white"
+                        : "bg-[#EDF1F7] text-[#64748B]"
                   }`}
                 >
                   {isDone ? <Check className="h-3.5 w-3.5" /> : s.num}
                 </span>
                 <span
-                  className={`hidden text-xs font-medium sm:inline ${
+                  className={`hidden text-[12.5px] font-medium sm:inline ${
                     isCurrent
-                      ? "text-slate-900"
+                      ? "text-[#171717]"
                       : isDone
-                        ? "text-emerald-700"
-                        : "text-slate-400"
+                        ? "text-[#147A4B]"
+                        : "text-[#64748B]"
                   }`}
                 >
                   {s.label}
                 </span>
               </div>
               {idx < stepsMeta.length - 1 && (
-                <div className="h-px flex-1 bg-slate-200" />
+                <div className="h-px flex-1 bg-[#DCE3ED]" />
               )}
             </React.Fragment>
           );
@@ -490,17 +486,17 @@ export function NewUserOnboarding({
       {step === 1 && (
         <form
           onSubmit={handleContinueStep1}
-          className="rounded-2xl border border-slate-200 bg-white p-6 space-y-5"
+          className="rounded-xl border border-[#DCE3ED] bg-white p-6 space-y-5"
         >
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F6EE] px-2.5 py-0.5 text-[12px] font-medium text-[#147A4B]">
               <ShieldCheck className="h-3.5 w-3.5" />
               Private by design
             </span>
-            <h2 className="mt-3 text-xl font-semibold text-slate-900">
-              Welcome to PolyWork AI
+            <h2 className="mt-3 font-serif text-[22px] font-medium tracking-[-0.02em] text-[#171717]">
+              Welcome to PolyWork
             </h2>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-[13.5px] text-[#64748B]">
               Set up your first job desk in under 60 seconds. Every job gets its
               own rules, apps, and Privacy Shield.
             </p>
@@ -508,33 +504,33 @@ export function NewUserOnboarding({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-[12px] font-semibold text-[#334155]">
                 Your Name
               </label>
               <div className="relative mt-1.5">
-                <User className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <User className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#94A3B8]" />
                 <input
                   type="text"
                   required
                   value={userName}
                   onChange={(e) => setUserName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
+                  className="w-full rounded-[8px] border border-[#DCE3ED] bg-white py-2 pl-9 pr-3 text-[13.5px] text-[#171717] focus:border-[#94A3B8] focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-[12px] font-semibold text-[#334155]">
                 Your Email
               </label>
               <div className="relative mt-1.5">
-                <Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#94A3B8]" />
                 <input
                   type="email"
                   required
                   value={userEmail}
                   onChange={(e) => setUserEmail(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
+                  className="w-full rounded-[8px] border border-[#DCE3ED] bg-white py-2 pl-9 pr-3 text-[13.5px] text-[#171717] focus:border-[#94A3B8] focus:outline-none"
                 />
               </div>
             </div>
@@ -544,13 +540,13 @@ export function NewUserOnboarding({
             <button
               type="button"
               onClick={onSwitchToDemo}
-              className="text-xs font-medium text-slate-500 hover:text-slate-800"
+              className="text-[12.5px] font-medium text-[#64748B] transition hover:text-[#171717]"
             >
-              Or explore the 4-job demo first
+              Or explore the 4-job Work Desk first
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+              className="inline-flex items-center gap-2 rounded-[8px] bg-[#171717] px-5 py-2.5 text-[13px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98]"
             >
               Continue
               <ArrowRight className="h-4 w-4" />
@@ -563,15 +559,15 @@ export function NewUserOnboarding({
       {step === 2 && (
         <form
           onSubmit={handleCreateJob}
-          className="rounded-2xl border border-slate-200 bg-white p-6 space-y-5"
+          className="rounded-xl border border-[#DCE3ED] bg-white p-6 space-y-5"
         >
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">
+            <h2 className="font-serif text-[22px] font-medium tracking-[-0.02em] text-[#171717]">
               {createdWorkspaces.length === 0
                 ? "Set Up Your First Job"
                 : `Add Job #${createdWorkspaces.length + 1} (Kept Separate)`}
             </h2>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-[13px] text-[#64748B]">
               Pick how you work in this role — we pre-fill smart starter rules
               that you can edit anytime.
             </p>
@@ -579,7 +575,7 @@ export function NewUserOnboarding({
 
           {/* Manage | Execute | Hybrid Selector */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700">
+            <label className="block text-[12px] font-semibold text-[#334155]">
               How do you work in this job?
             </label>
             <div className="mt-2 grid gap-2.5 sm:grid-cols-3">
@@ -590,16 +586,16 @@ export function NewUserOnboarding({
                     key={mode}
                     type="button"
                     onClick={() => applyModePreset(mode)}
-                    className={`rounded-xl border p-3 text-left transition ${
+                    className={`rounded-[10px] border p-3 text-left transition active:scale-[0.99] ${
                       active
-                        ? "border-slate-900 bg-slate-900 text-white"
-                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                        ? "border-[#171717] bg-[#171717] text-white"
+                        : "border-[#DCE3ED] bg-white text-[#171717] hover:bg-[#F6F8FB]"
                     }`}
                   >
-                    <p className="text-xs font-semibold">{mode}</p>
+                    <p className="text-[13px] font-semibold">{mode}</p>
                     <p
-                      className={`mt-1 text-[11px] leading-snug ${
-                        active ? "text-slate-300" : "text-slate-500"
+                      className={`mt-1 text-[11.5px] leading-snug ${
+                        active ? "text-white/75" : "text-[#64748B]"
                       }`}
                     >
                       {MODE_PRESETS[mode].subtitle}
@@ -613,7 +609,7 @@ export function NewUserOnboarding({
           {/* Job Name, Company, Work Email */}
           <div className="grid gap-3.5 sm:grid-cols-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-[12px] font-semibold text-[#334155]">
                 Job Name
               </label>
               <input
@@ -621,11 +617,11 @@ export function NewUserOnboarding({
                 required
                 value={jobName}
                 onChange={(e) => setJobName(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
+                className="mt-1.5 w-full rounded-[8px] border border-[#DCE3ED] bg-white px-3 py-2 text-[13.5px] text-[#171717] focus:border-[#94A3B8] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-[12px] font-semibold text-[#334155]">
                 Company / Client
               </label>
               <input
@@ -633,11 +629,11 @@ export function NewUserOnboarding({
                 required
                 value={orgName}
                 onChange={(e) => setOrgName(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
+                className="mt-1.5 w-full rounded-[8px] border border-[#DCE3ED] bg-white px-3 py-2 text-[13.5px] text-[#171717] focus:border-[#94A3B8] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-[12px] font-semibold text-[#334155]">
                 Work Email for This Job
               </label>
               <input
@@ -645,14 +641,14 @@ export function NewUserOnboarding({
                 required
                 value={workEmail}
                 onChange={(e) => setWorkEmail(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-400 focus:outline-none"
+                className="mt-1.5 w-full rounded-[8px] border border-[#DCE3ED] bg-white px-3 py-2 text-[13.5px] text-[#171717] focus:border-[#94A3B8] focus:outline-none"
               />
             </div>
           </div>
 
           {/* Clickable Connected Apps Chips */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700">
+            <label className="block text-[12px] font-semibold text-[#334155]">
               Connected Apps for This Job
             </label>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -663,10 +659,10 @@ export function NewUserOnboarding({
                     key={app}
                     type="button"
                     onClick={() => toggleApp(app)}
-                    className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium transition ${
+                    className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[12px] font-medium transition active:scale-[0.98] ${
                       selected
-                        ? "border-blue-300 bg-blue-50 text-blue-800"
-                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                        ? "bg-[#171717] text-white"
+                        : "bg-[#E3E9F2] text-[#334155] hover:bg-[#DCE3ED]"
                     }`}
                   >
                     {selected && <Check className="h-3 w-3" />}
@@ -680,26 +676,26 @@ export function NewUserOnboarding({
           {/* Pre-filled Editable Rules & Red Lines */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
+              <label className="block text-[12px] font-semibold text-[#334155]">
                 Your Rules (1 per line)
               </label>
               <textarea
                 rows={3}
                 value={rulesText}
                 onChange={(e) => setRulesText(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs leading-relaxed text-slate-800 focus:border-slate-400 focus:bg-white focus:outline-none"
+                className="mt-1.5 w-full rounded-[10px] border border-[#DCE3ED] bg-[#F6F8FB]/60 px-3 py-2 text-[12.5px] leading-relaxed text-[#171717] focus:border-[#94A3B8] focus:bg-white focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-rose-700">
+              <label className="block text-[12px] font-semibold text-[#B91C1C]">
                 Red Lines — Never Do (1 per line)
               </label>
               <textarea
                 rows={3}
                 value={redLinesText}
                 onChange={(e) => setRedLinesText(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-rose-200 bg-rose-50/30 px-3 py-2 text-xs leading-relaxed text-slate-800 focus:border-rose-300 focus:bg-white focus:outline-none"
+                className="mt-1.5 w-full rounded-[10px] border border-[#FCA5A5]/70 bg-[#FEECEC]/40 px-3 py-2 text-[12.5px] leading-relaxed text-[#171717] focus:border-[#FCA5A5] focus:bg-white focus:outline-none"
               />
             </div>
           </div>
@@ -707,7 +703,7 @@ export function NewUserOnboarding({
           <div className="flex items-center justify-end gap-3 pt-1">
             <button
               type="submit"
-              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+              className="inline-flex items-center gap-2 rounded-[8px] bg-[#171717] px-5 py-2.5 text-[13px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98]"
             >
               Create Private Job Desk
               <ArrowRight className="h-4 w-4" />
@@ -718,41 +714,39 @@ export function NewUserOnboarding({
 
       {/* Screen 3: First 1-Click Routine Sync */}
       {step === 3 && activeWorkspace && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Kept Separate · {activeWorkspace.accountIdentity}
-              </span>
-              <h2 className="mt-2.5 text-lg font-semibold text-slate-900">
-                Ready for Your First 1-Click Check
-              </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                No copy-pasting needed. Your assistant will read updates from
-                your connected {activeWorkspace.name} apps and prepare your
-                first draft.
-              </p>
-            </div>
+        <div className="rounded-xl border border-[#DCE3ED] bg-white p-6 space-y-5">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F6EE] px-2.5 py-0.5 text-[12px] font-medium text-[#147A4B]">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Kept Separate · {activeWorkspace.accountIdentity}
+            </span>
+            <h2 className="mt-2.5 font-serif text-[22px] font-medium tracking-[-0.02em] text-[#171717]">
+              Ready for Your First 1-Click Check
+            </h2>
+            <p className="mt-1 text-[13px] text-[#64748B]">
+              No copy-pasting needed. Your assistant will read updates from your
+              connected {activeWorkspace.name} apps and prepare your first
+              draft.
+            </p>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+          <div className="rounded-[10px] border border-[#E6ECF4] bg-[#F6F8FB] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-semibold text-slate-900">
+              <p className="text-[14px] font-semibold text-[#171717]">
                 {activeWorkspace.routines[0]?.name}
               </p>
-              <span className="rounded-full bg-white border border-slate-200 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
+              <span className="rounded-md border border-[#DCE3ED] bg-white px-2.5 py-0.5 text-[11.5px] font-medium text-[#475569]">
                 {activeWorkspace.workMode} Mode
               </span>
             </div>
-            <p className="text-xs text-slate-600">
+            <p className="text-[12.5px] text-[#475569]">
               {activeWorkspace.routines[0]?.description}
             </p>
             <div className="flex flex-wrap gap-1.5 pt-1">
               {activeWorkspace.connectedTools.map((tool) => (
                 <span
                   key={tool}
-                  className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-700"
+                  className="rounded-md border border-[#DCE3ED] bg-white px-2.5 py-0.5 text-[11.5px] font-medium text-[#334155]"
                 >
                   {tool}
                 </span>
@@ -761,7 +755,7 @@ export function NewUserOnboarding({
           </div>
 
           {errorMsg && (
-            <p className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs text-rose-700">
+            <p className="rounded-[8px] bg-[#FEECEC] px-3.5 py-2 text-[12px] text-[#B91C1C]">
               {errorMsg}
             </p>
           )}
@@ -771,7 +765,7 @@ export function NewUserOnboarding({
               type="button"
               onClick={handleRunFirstCheck}
               disabled={isSyncing}
-              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-[8px] bg-[#171717] px-5 py-2.5 text-[13px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98] disabled:opacity-50"
             >
               {isSyncing ? (
                 <>
@@ -791,29 +785,28 @@ export function NewUserOnboarding({
 
       {/* Screen 4: Approve & Send + First Receipt */}
       {step === 4 && activeWorkspace && draftItem && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-5">
+        <div className="rounded-xl border border-[#DCE3ED] bg-white p-6 space-y-5">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F1ECFD] px-2.5 py-0.5 text-[12px] font-medium text-[#6B3FC2]">
               <Sparkles className="h-3.5 w-3.5" />
               Draft Ready for Your Click
             </span>
-            <h2 className="mt-2 text-lg font-semibold text-slate-900">
+            <h2 className="mt-2 font-serif text-[22px] font-medium tracking-[-0.02em] text-[#171717]">
               {draftItem.title}
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-[12.5px] text-[#64748B]">
               Nothing leaves PolyWork until you click Approve &amp; Send.
             </p>
           </div>
 
-          {/* Why Your Assistant Wrote This */}
-          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs">
-            <p className="font-semibold text-slate-700">
+          <div className="rounded-[10px] border border-[#E6ECF4] bg-[#F6F8FB] p-3.5 text-[12.5px]">
+            <p className="font-semibold text-[#334155]">
               Why Your Assistant Wrote This
             </p>
-            <ul className="mt-1.5 space-y-1 text-slate-600">
+            <ul className="mt-1.5 space-y-1 text-[#475569]">
               {draftItem.reasoning.sopApplied.map((rule, idx) => (
                 <li key={idx} className="flex items-start gap-1.5">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#147A4B]" />
                   <span>{cleanPlainEnglish(rule)}</span>
                 </li>
               ))}
@@ -821,7 +814,7 @@ export function NewUserOnboarding({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700">
+            <label className="block text-[12px] font-semibold text-[#334155]">
               Review &amp; Edit Before Sending
             </label>
             <textarea
@@ -829,29 +822,29 @@ export function NewUserOnboarding({
               value={draftText}
               disabled={Boolean(receipt) || isSending}
               onChange={(e) => setDraftText(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm leading-relaxed text-slate-800 focus:border-slate-400 focus:outline-none disabled:bg-slate-50"
+              className="mt-1.5 w-full rounded-[10px] border border-[#DCE3ED] bg-white px-3.5 py-3 text-[13.5px] leading-relaxed text-[#171717] focus:border-[#94A3B8] focus:outline-none disabled:bg-[#F6F8FB]"
             />
           </div>
 
           {errorMsg && (
-            <p className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs text-rose-700">
+            <p className="rounded-[8px] bg-[#FEECEC] px-3.5 py-2 text-[12px] text-[#B91C1C]">
               {errorMsg}
             </p>
           )}
 
           {receipt ? (
             <div className="space-y-4">
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+              <div className="rounded-[10px] bg-[#E6F6EE] p-4">
                 <div className="flex items-start gap-3">
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#147A4B]" />
                   <div>
-                    <p className="text-sm font-semibold text-emerald-900">
+                    <p className="text-[13px] font-semibold text-[#147A4B]">
                       Send Receipt
                     </p>
-                    <p className="mt-1 text-xs leading-relaxed text-emerald-800">
+                    <p className="mt-1 text-[12.5px] leading-relaxed text-[#14532D]">
                       {receipt.summary}
                     </p>
-                    <p className="mt-1.5 text-[11px] text-emerald-700">
+                    <p className="mt-1.5 text-[11.5px] text-[#166534]">
                       Privacy Shield Passed · Sent from {receipt.accountUsed}
                     </p>
                   </div>
@@ -862,7 +855,7 @@ export function NewUserOnboarding({
                 <button
                   type="button"
                   onClick={handleAddAnotherJob}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                  className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#CBD5E1] bg-white px-4 py-2 text-[13px] font-medium text-[#171717] transition hover:bg-[#F6F8FB] active:scale-[0.98]"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add Another Job
@@ -871,9 +864,9 @@ export function NewUserOnboarding({
                 <button
                   type="button"
                   onClick={onSwitchToDemo}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
+                  className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#171717] px-4 py-2 text-[13px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98]"
                 >
-                  Switch to 4-Job Demo
+                  Open 4-Job Work Desk
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -884,7 +877,7 @@ export function NewUserOnboarding({
                 type="button"
                 onClick={handleApproveFirstDraft}
                 disabled={isSending || !draftText.trim()}
-                className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-[8px] bg-[#171717] px-5 py-2.5 text-[13px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98] disabled:opacity-50"
               >
                 {isSending ? (
                   <>
