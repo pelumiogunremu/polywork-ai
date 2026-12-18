@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AccentColor, ReviewItem, Workspace } from "@/types/polywork";
+import { PipelineTelemetryInspector } from "@/components/PipelineTelemetryInspector";
 import {
   AlertTriangle,
   Check,
@@ -227,6 +228,8 @@ export function ReviewQueue({
                     </div>
                   )}
                 </div>
+
+                <PipelineTelemetryInspector trace={item.telemetry} />
 
                 {item.status === "pending" ? (
                   <div className="mt-3.5 space-y-2.5">

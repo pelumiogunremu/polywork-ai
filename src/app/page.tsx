@@ -9,9 +9,14 @@ import {
 import {
   AccentColor,
   GigOpportunity,
+  PipelineTrace,
   ReviewItem,
   Workspace,
 } from "@/types/polywork";
+import {
+  applyMemoryDeltaToWorkspace,
+  deriveMemoryDelta,
+} from "@/lib/memory/routine-learner";
 import { WorkspaceSidebar } from "@/components/WorkspaceSidebar";
 import { ReviewQueue } from "@/components/ReviewQueue";
 import { LiveRunner } from "@/components/LiveRunner";
@@ -98,19 +103,67 @@ export default function PolyWorkDashboard() {
   };
 
   const handleApprove = (id: string, editedContent: string) => {
+    const target = reviewItems.find((i) => i.id === id);
+    const delta = target
+      ? deriveMemoryDelta("approve", target, editedContent)
+      : undefined;
+    const humanEdited = target
+      ? editedContent.trim() !== target.draftContent.trim()
+      : false;
+
     setReviewItems((prev) =>
       prev.map((item) =>
         item.id === id
-          ? { ...item, status: "approved", draftContent: editedContent }
+          ? {
+              ...item,
+              status: "approved",
+              draftContent: editedContent,
+              telemetry: item.telemetry
+                ? {
+                    ...item.telemetry,
+                    layer3: {
+                      gateStatus: "approved",
+                      reviewedAt: new Date().toISOString(),
+                      humanEdited,
+                      memoryDelta: delta,
+                    },
+                  }
+                : undefined,
+            }
           : item
       )
     );
+
+    if (target && delta) {
+      setWorkspaces((prev) =>
+        prev.map((ws) =>
+          ws.id === target.workspaceId
+            ? applyMemoryDeltaToWorkspace(ws, delta)
+            : ws
+        )
+      );
+    }
   };
 
   const handleReject = (id: string) => {
     setReviewItems((prev) =>
       prev.map((item) =>
-        item.id === id ? { ...item, status: "rejected" } : item
+        item.id === id
+          ? {
+              ...item,
+              status: "rejected",
+              telemetry: item.telemetry
+                ? {
+                    ...item.telemetry,
+                    layer3: {
+                      ...item.telemetry.layer3,
+                      gateStatus: "rejected",
+                      reviewedAt: new Date().toISOString(),
+                    },
+                  }
+                : undefined,
+            }
+          : item
       )
     );
   };
@@ -120,12 +173,19 @@ export default function PolyWorkDashboard() {
     if (!target) return;
     const ws =
       workspaces.find((w) => w.id === target.workspaceId) || workspaces[0];
+    const delta = deriveMemoryDelta("revise", target, undefined, note);
+    const updatedWs = applyMemoryDeltaToWorkspace(ws, delta);
+
+    const siblingWorkspaces = workspaces
+      .filter((w) => w.id !== ws.id)
+      .map((w) => ({ id: w.id, name: w.name, org: w.org }));
 
     const res = await fetch("/api/agent", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        workspace: ws,
+        workspace: updatedWs,
+        siblingWorkspaces,
         input: target.title,
         revisionNote: note,
         previousDraft: target.draftContent,
@@ -135,6 +195,13 @@ export default function PolyWorkDashboard() {
     if (!res.ok) return;
     const data = await res.json();
     const out = data.result;
+    const trace = data.telemetry as PipelineTrace | undefined;
+
+    if (delta) {
+      setWorkspaces((prev) =>
+        prev.map((w) => (w.id === ws.id ? updatedWs : w))
+      );
+    }
 
     setReviewItems((prev) =>
       prev.map((item) =>
@@ -152,6 +219,16 @@ export default function PolyWorkDashboard() {
                 riskFlag: out.riskFlag,
                 timeSavedMins: out.timeSavedMins,
               },
+              telemetry: trace
+                ? {
+                    ...trace,
+                    layer3: {
+                      gateStatus: "pending",
+                      humanEdited: true,
+                      memoryDelta: delta,
+                    },
+                  }
+                : undefined,
             }
           : item
       )
@@ -159,14 +236,19 @@ export default function PolyWorkDashboard() {
   };
 
   const handleRunAgent = async (workspace: Workspace, input: string) => {
+    const siblingWorkspaces = workspaces
+      .filter((w) => w.id !== workspace.id)
+      .map((w) => ({ id: w.id, name: w.name, org: w.org }));
+
     const res = await fetch("/api/agent", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ workspace, input }),
+      body: JSON.stringify({ workspace, siblingWorkspaces, input }),
     });
 
     const data = await res.json();
     const out = data.result;
+    const trace = data.telemetry as PipelineTrace | undefined;
 
     const newItem: ReviewItem = {
       id: `rev-${Date.now()}`,
@@ -184,12 +266,13 @@ export default function PolyWorkDashboard() {
         riskFlag: out.riskFlag,
         timeSavedMins: out.timeSavedMins,
       },
+      telemetry: trace,
     };
 
     setReviewItems((prev) => [newItem, ...prev]);
     setSelectedWorkspaceId(workspace.id);
     setActiveTab("queue");
-    return { mode: data.mode };
+    return { mode: data.mode, telemetry: trace };
   };
 
   const handleDraftPitch = (gig: GigOpportunity) => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Workspace } from "@/types/polywork";
+import { PipelineTrace, Workspace } from "@/types/polywork";
 import { Brain, Cpu, Loader2, Play, Shield, Wrench } from "lucide-react";
 
 interface LiveRunnerProps {
@@ -9,20 +9,20 @@ interface LiveRunnerProps {
   onRunAgent: (
     workspace: Workspace,
     input: string
-  ) => Promise<{ mode: string }>;
+  ) => Promise<{ mode: string; telemetry?: PipelineTrace }>;
 }
 
 export function LiveRunner({ workspace, onRunAgent }: LiveRunnerProps) {
   const [input, setInput] = useState(workspace.sampleInput);
   const [isRunning, setIsRunning] = useState(false);
-  const [lastMode, setLastMode] = useState<string | null>(null);
+  const [lastTrace, setLastTrace] = useState<PipelineTrace | null>(null);
 
   const handleRun = async () => {
     if (!input.trim()) return;
     setIsRunning(true);
     try {
       const res = await onRunAgent(workspace, input.trim());
-      setLastMode(res.mode);
+      if (res.telemetry) setLastTrace(res.telemetry);
     } finally {
       setIsRunning(false);
     }
@@ -66,11 +66,15 @@ export function LiveRunner({ workspace, onRunAgent }: LiveRunnerProps) {
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs text-slate-400">
-              {lastMode && (
+              {lastTrace && (
                 <span>
-                  Last run engine:{" "}
-                  <span className="text-emerald-400 font-mono">{lastMode}</span>{" "}
-                  — pushed to Review Queue
+                  Last run:{" "}
+                  <span className="text-emerald-400 font-mono">
+                    {lastTrace.layer2.router.engine}
+                  </span>{" "}
+                  ({lastTrace.layer2.router.latencyMs}ms ·{" "}
+                  {lastTrace.layer2.isolationGate.blockedWorkspaces.length}{" "}
+                  siblings blocked)
                 </span>
               )}
             </div>
