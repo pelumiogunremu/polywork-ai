@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PolyWork AI — Multi-Agentic Workspace for Multi-Gig Talent",
+  title: "PolyWork AI — One desk for all your jobs. Zero mix-ups.",
   description:
-    "Isolated AI-agent workspaces, human-on-the-loop review queue, and proactive Gig Radar for multi-gig talent.",
+    "Keep every job separate with its own rules, apps, and assistant. Review drafts in one calm desk before anything is sent.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
