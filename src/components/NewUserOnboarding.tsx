@@ -15,6 +15,7 @@ import {
   ReviewItem,
   WorkMode,
   Workspace,
+  WorkspaceConnectors,
 } from "@/types/polywork";
 import { AppBrandLogo } from "./AppLogos";
 import { createFrontendStep } from "./ui-helpers";
@@ -151,12 +152,13 @@ export function NewUserOnboarding({
   const [roleName, setRoleName] = useState(MODE_PRESETS.Manage.defaultRole);
   const [workEmail, setWorkEmail] = useState(MODE_PRESETS.Manage.defaultEmail);
 
-  // Slide 2 — Connect Apps + Custom Apps
+  // Slide 2 — Connect Apps + Custom Apps / Live URLs
   const [selectedApps, setSelectedApps] = useState<string[]>(
     MODE_PRESETS.Manage.defaultApps
   );
   const [customApps, setCustomApps] = useState<IntegrationApp[]>([]);
   const [customAppInput, setCustomAppInput] = useState("");
+  const [connectors, setConnectors] = useState<WorkspaceConnectors>({});
 
   // Slide 3 — Responsibilities (Optional) + Set Rules
   const [workflowNote, setWorkflowNote] = useState("");
@@ -190,33 +192,59 @@ export function NewUserOnboarding({
     const clean = customAppInput.trim();
     if (!clean) return;
 
+    const isUrl = /^https?:\/\//i.test(clean);
+    const isZapierMcp = isUrl && /mcp\.zapier\.com|\/mcp\b/i.test(clean);
+    const isWebhook = isUrl && !isZapierMcp;
+
+    let displayName = clean;
+    let description = "Connected via Zapier / MCP";
+    let protocol: IntegrationApp["protocol"] = "Zapier / MCP";
+
+    if (isZapierMcp) {
+      displayName = "Zapier MCP";
+      description = "Live MCP server (7,000+ apps)";
+      protocol = "MCP";
+      setConnectors((prev) => ({ ...prev, zapierMcpUrl: clean }));
+    } else if (isWebhook) {
+      displayName = /slack\.com/i.test(clean)
+        ? "Slack Webhook"
+        : "Outbound Webhook";
+      description = "Live delivery on Approve & Send";
+      protocol = "Zapier";
+      setConnectors((prev) => ({ ...prev, webhookUrl: clean }));
+    }
+
     const alreadyListed = allIntegrationApps.some(
-      (a) => a.name.toLowerCase() === clean.toLowerCase()
+      (a) => a.name.toLowerCase() === displayName.toLowerCase()
     );
 
     if (!alreadyListed) {
       setCustomApps((prev) => [
         ...prev,
         {
-          name: clean,
-          description: "Connected via Zapier / MCP",
-          protocol: "Zapier / MCP",
+          name: displayName,
+          description,
+          protocol,
         },
       ]);
     }
 
     setSelectedApps((prev) =>
-      prev.some((a) => a.toLowerCase() === clean.toLowerCase())
+      prev.some((a) => a.toLowerCase() === displayName.toLowerCase())
         ? prev
-        : [...prev, clean]
+        : [...prev, displayName]
     );
     setCustomAppInput("");
 
     onLogSteps([
       createFrontendStep(
-        "READ",
-        `READ · ${clean} Connected`,
-        `Linked custom app ${clean} (Zapier / MCP) strictly to ${orgName || "this job"}.`
+        isUrl ? "LOCK" : "READ",
+        isUrl ? `LOCK · ${displayName} Linked` : `READ · ${displayName} Connected`,
+        isZapierMcp
+          ? `Linked live Zapier MCP Server URL strictly to ${orgName || "this job"}.`
+          : isWebhook
+            ? `Saved live outbound webhook strictly for ${orgName || "this job"}.`
+            : `Linked custom app ${displayName} (Zapier / MCP) strictly to ${orgName || "this job"}.`
       ),
     ]);
   };
@@ -283,6 +311,10 @@ export function NewUserOnboarding({
         collaboratesWith: ["Core Team"],
       },
       connectedTools: apps,
+      connectors:
+        connectors.zapierMcpUrl || connectors.webhookUrl
+          ? connectors
+          : undefined,
       gates: [
         {
           id: `gate_${Date.now()}`,
@@ -561,10 +593,11 @@ export function NewUserOnboarding({
             <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <p className="text-[12.5px] font-medium text-[#334155]">
-                  Using another app (e.g. Notion, Attio, Paystack, Trello)?
+                  Using another app (Notion, Attio, Paystack) or a live URL?
                 </p>
                 <p className="text-[11px] text-[#64748B]">
-                  Connect any tool via Zapier / MCP
+                  Paste an app name, Zapier MCP URL (https://mcp.zapier.com/...),
+                  or Slack/Zapier Webhook URL
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -578,8 +611,8 @@ export function NewUserOnboarding({
                       handleAddCustomApp();
                     }
                   }}
-                  placeholder="App name..."
-                  className="w-full rounded-[8px] border border-[#DCE3ED] bg-white px-3 py-1.5 text-[12.5px] text-[#171717] placeholder:text-[#94A3B8] focus:border-[#94A3B8] focus:outline-none sm:w-44"
+                  placeholder="App name or https://..."
+                  className="w-full rounded-[8px] border border-[#DCE3ED] bg-white px-3 py-1.5 text-[12.5px] text-[#171717] placeholder:text-[#94A3B8] focus:border-[#94A3B8] focus:outline-none sm:w-52"
                 />
                 <button
                   type="button"
