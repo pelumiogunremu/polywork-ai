@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { ArrowRight, Loader2, Lock, Mail, Sparkles } from "lucide-react";
+import { ArrowRight, Loader2, Mail, Sparkles } from "lucide-react";
 import { ActivityStep } from "@/types/polywork";
 import { AuthUser, DEMO_EMAIL } from "@/lib/store/auth-store";
 
@@ -53,10 +53,6 @@ export function AuthScreen({ onSignedIn }: AuthScreenProps) {
     <div className="flex min-h-screen items-center justify-center bg-[#F6F8FB] px-4 py-12 text-[#171717]">
       <div className="w-full max-w-[440px] space-y-6">
         <div className="text-center">
-          <div className="mx-auto mb-3 inline-flex items-center gap-1.5 rounded-full border border-[#DCE3ED] bg-white px-3 py-1 text-[11.5px] font-medium text-[#147A4B]">
-            <Lock className="h-3 w-3" />
-            Private Multi-Job Workspace
-          </div>
           <h1 className="font-serif text-[34px] font-medium tracking-[-0.02em] text-[#171717]">
             PolyWork
           </h1>
@@ -130,7 +126,7 @@ export function AuthScreen({ onSignedIn }: AuthScreenProps) {
             className="inline-flex h-[42px] w-full items-center justify-center gap-2 rounded-[10px] border border-[#CBD5E1] bg-white px-4 text-[13px] font-medium text-[#171717] transition hover:bg-[#F6F8FB] active:scale-[0.98] disabled:opacity-50"
           >
             <Sparkles className="h-3.5 w-3.5 text-[#6B3FC2]" />
-            Sign in to 4-Job Demo ({DEMO_EMAIL})
+            Sign in to Demo
           </button>
         </div>
       </div>
