@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Columns2, Loader2, Maximize2 } from "lucide-react";
+import { Check, Columns2, Loader2, Maximize2, Pencil } from "lucide-react";
 import {
   ActivityStep,
   ExecutionReceipt,
@@ -33,6 +33,7 @@ import {
 } from "@/components/ui-helpers";
 
 interface StoredUserState {
+  displayName?: string;
   workspaces: Workspace[];
   reviewItems: ReviewItem[];
   gigs: GigOpportunity[];
@@ -42,17 +43,18 @@ function storageKeyFor(email: string): string {
   return `polywork_user_v2_${email.toLowerCase()}`;
 }
 
-function buildHomeGreeting(email: string, jobCount: number): {
-  title: string;
-  subtitle: string;
-} {
+function deriveDefaultName(email: string): string {
   const localPart = (email.split("@")[0] || "").trim();
   const rawFirst = localPart.split(/[._+-]/)[0] || "";
-  const firstName =
-    !rawFirst || rawFirst.toLowerCase() === "demo"
-      ? "Alex"
-      : rawFirst.charAt(0).toUpperCase() + rawFirst.slice(1).toLowerCase();
+  if (!rawFirst || rawFirst.toLowerCase() === "demo") return "Alex";
+  return rawFirst.charAt(0).toUpperCase() + rawFirst.slice(1).toLowerCase();
+}
 
+function buildHomeGreeting(displayName: string): {
+  salutation: string;
+  name: string;
+  subtitle: string;
+} {
   const now = new Date();
   const hour = now.getHours();
   const salutation =
@@ -72,10 +74,9 @@ function buildHomeGreeting(email: string, jobCount: number): {
   });
 
   return {
-    title: `${salutation}, ${firstName}`,
-    subtitle: `${dateLabel} · ${timeZone} · ${jobCount} active ${
-      jobCount === 1 ? "job" : "jobs"
-    } kept separate`,
+    salutation,
+    name: displayName || "there",
+    subtitle: `${dateLabel} · ${timeZone}`,
   };
 }
 
@@ -93,6 +94,9 @@ export default function HomePage() {
   const [gigs, setGigs] = useState<GigOpportunity[]>(INITIAL_GIGS);
   const [activitySteps, setActivitySteps] = useState<ActivityStep[]>([]);
   const [resetKey, setResetKey] = useState(0);
+  const [displayName, setDisplayName] = useState("");
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState("");
 
   const hydrateUserWorkspace = (
     user: AuthUser,
@@ -103,6 +107,7 @@ export default function HomePage() {
       const raw = localStorage.getItem(storageKeyFor(user.email));
       if (raw) {
         const parsed = JSON.parse(raw) as StoredUserState;
+        setDisplayName(parsed.displayName || deriveDefaultName(user.email));
         if (Array.isArray(parsed.workspaces) && parsed.workspaces.length > 0) {
           setWorkspaces(parsed.workspaces);
           setActiveWorkspaceId(parsed.workspaces[0].id);
@@ -125,6 +130,7 @@ export default function HomePage() {
     }
 
     if (user.isDemo) {
+      setDisplayName("Alex");
       setWorkspaces(INITIAL_WORKSPACES);
       setActiveWorkspaceId(INITIAL_WORKSPACES[0].id);
       setReviewItems(INITIAL_REVIEW_ITEMS);
@@ -140,6 +146,7 @@ export default function HomePage() {
       ]);
     } else {
       // Brand new user — start clean on Add Your First Job (Step 2, no repeat sign-in!)
+      setDisplayName((prev) => prev || deriveDefaultName(user.email));
       setWorkspaces([]);
       setActiveWorkspaceId("");
       setReviewItems([]);
@@ -186,11 +193,16 @@ export default function HomePage() {
     };
   }, []);
 
-  // Persist user's workspaces & items keyed by their email
+  // Persist user's displayName, workspaces & items keyed by their email
   useEffect(() => {
     if (!currentUser) return;
     try {
-      const payload: StoredUserState = { workspaces, reviewItems, gigs };
+      const payload: StoredUserState = {
+        displayName,
+        workspaces,
+        reviewItems,
+        gigs,
+      };
       localStorage.setItem(
         storageKeyFor(currentUser.email),
         JSON.stringify(payload)
@@ -198,7 +210,7 @@ export default function HomePage() {
     } catch {
       // Ignore storage errors
     }
-  }, [currentUser, workspaces, reviewItems, gigs]);
+  }, [currentUser, displayName, workspaces, reviewItems, gigs]);
 
   const appendSteps = (newSteps: ActivityStep[]) => {
     if (!newSteps || newSteps.length === 0) return;
@@ -497,11 +509,22 @@ export default function HomePage() {
   };
 
   // Timezone-aligned greeting for Home, company-first header for Work Desk
-  const homeGreeting = buildHomeGreeting(currentUser.email, workspaces.length);
+  const homeGreeting = buildHomeGreeting(
+    displayName || deriveDefaultName(currentUser.email)
+  );
+
+  const handleSaveName = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = nameDraft.trim();
+    if (cleaned) {
+      setDisplayName(cleaned);
+    }
+    setEditingName(false);
+  };
 
   const headerTitle =
     activeSection === "home"
-      ? homeGreeting.title
+      ? `${homeGreeting.salutation}, ${homeGreeting.name}`
       : activeSection === "desk" && activeWorkspace
         ? activeWorkspace.org
         : activeSection === "gigs"
@@ -549,9 +572,50 @@ export default function HomePage() {
           {/* Consistent Kipsy Header Rhythm */}
           <header className="mb-7 flex flex-wrap items-start justify-between gap-4 border-b border-[#DCE3ED] pb-5">
             <div className="min-w-0">
-              <h1 className="font-serif text-[28px] font-medium leading-tight tracking-[-0.02em] text-[#171717] sm:text-[32px]">
-                {headerTitle}
-              </h1>
+              {activeSection === "home" && editingName ? (
+                <form
+                  onSubmit={handleSaveName}
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  <span className="font-serif text-[28px] font-medium leading-tight tracking-[-0.02em] text-[#171717] sm:text-[32px]">
+                    {homeGreeting.salutation},
+                  </span>
+                  <input
+                    autoFocus
+                    type="text"
+                    value={nameDraft}
+                    onChange={(e) => setNameDraft(e.target.value)}
+                    placeholder="Your name"
+                    className="w-44 rounded-[8px] border border-[#171717] bg-white px-2.5 py-1 font-serif text-[24px] font-medium text-[#171717] focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="inline-flex h-8 items-center gap-1 rounded-[8px] bg-[#171717] px-3 text-[12px] font-medium text-white hover:bg-[#292929]"
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                    Save
+                  </button>
+                </form>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <h1 className="font-serif text-[28px] font-medium leading-tight tracking-[-0.02em] text-[#171717] sm:text-[32px]">
+                    {headerTitle}
+                  </h1>
+                  {activeSection === "home" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNameDraft(homeGreeting.name);
+                        setEditingName(true);
+                      }}
+                      title="Edit your display name"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-[8px] text-[#94A3B8] transition hover:bg-[#E3E9F2] hover:text-[#171717]"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              )}
               <p className="mt-1 text-[13.5px] text-[#64748B]">
                 {headerSubtitle}
               </p>
@@ -595,6 +659,7 @@ export default function HomePage() {
             <HomeOverview
               workspaces={workspaces}
               reviewItems={reviewItems}
+              isDemoUser={currentUser.isDemo}
               onQuickOpenJob={handleSelectWorkspace}
             />
           )}

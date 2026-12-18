@@ -12,6 +12,7 @@ import {
 interface HomeOverviewProps {
   workspaces: Workspace[];
   reviewItems: ReviewItem[];
+  isDemoUser: boolean;
   onQuickOpenJob: (ws: Workspace) => void;
 }
 
@@ -34,22 +35,26 @@ function levelColor(count: number): string {
 export function HomeOverview({
   workspaces,
   reviewItems,
+  isDemoUser,
   onQuickOpenJob,
 }: HomeOverviewProps) {
   const pendingItems = reviewItems.filter((i) => i.status !== "approved");
   const completedItems = reviewItems.filter((i) => i.status === "approved");
 
-  // Live streak increments when user completes an approval today
-  const baseStreak = 12;
-  const currentStreak = completedItems.length > 0 ? baseStreak + 1 : baseStreak;
+  // Truthful streak: demo user has established history; new user starts at 0 and earns Day 1 live
+  const baseStreak = isDemoUser ? 12 : 0;
+  const currentStreak =
+    completedItems.length > 0 ? baseStreak + 1 : baseStreak;
 
-  // 16 weeks x 7 days = 112 cells, deterministic past 111 days + live today cell
+  // 36 weeks x 7 days = 252 cells filling the card cleanly like GitHub
+  const WEEK_COUNT = 36;
   const { weeks, totalActions } = useMemo(() => {
     const today = new Date();
+    const totalDays = WEEK_COUNT * 7;
     const days: { dateLabel: string; count: number; isToday: boolean }[] = [];
     let sum = 0;
 
-    for (let offset = 111; offset >= 0; offset--) {
+    for (let offset = totalDays - 1; offset >= 0; offset--) {
       const d = new Date(today);
       d.setDate(today.getDate() - offset);
       const dateLabel = d.toLocaleDateString("en-US", {
@@ -59,15 +64,14 @@ export function HomeOverview({
 
       let count = 0;
       if (offset === 0) {
-        // Today's cell dynamically reflects live approved items
         count = completedItems.length;
-      } else if (offset <= baseStreak) {
-        // Guarantee an unbroken 12-day streak leading up to today
-        count = ((offset * 7 + 3) % 3) + 1;
-      } else {
-        // Calm realistic distribution for earlier weeks
-        const hash = (offset * 31 + 17) % 11;
-        count = hash < 3 ? 0 : hash < 6 ? 1 : hash < 8 ? 2 : hash < 10 ? 3 : 4;
+      } else if (isDemoUser) {
+        if (offset <= baseStreak) {
+          count = ((offset * 7 + 3) % 3) + 1;
+        } else {
+          const hash = (offset * 31 + 17) % 11;
+          count = hash < 3 ? 0 : hash < 6 ? 1 : hash < 8 ? 2 : hash < 10 ? 3 : 4;
+        }
       }
 
       sum += count;
@@ -75,12 +79,12 @@ export function HomeOverview({
     }
 
     const groupedWeeks: (typeof days)[] = [];
-    for (let w = 0; w < 16; w++) {
+    for (let w = 0; w < WEEK_COUNT; w++) {
       groupedWeeks.push(days.slice(w * 7, w * 7 + 7));
     }
 
     return { weeks: groupedWeeks, totalActions: sum };
-  }, [completedItems.length]);
+  }, [completedItems.length, isDemoUser, baseStreak]);
 
   // Aggregate all routines across all workspaces
   const allRoutines = useMemo(() => {
@@ -150,17 +154,26 @@ export function HomeOverview({
           </span>
         </div>
 
-        {/* 16-week x 7-day grid */}
+        {/* Full-width 36-week x 7-day GitHub-style grid */}
         <div className="mt-4 overflow-x-auto pb-1">
-          <div className="inline-flex items-start gap-[5px]">
+          <div className="flex w-full items-start justify-between gap-[4px] min-w-[540px]">
+            <div className="mr-1.5 flex flex-col justify-between gap-[4px] pt-[1px] text-[10px] leading-[12px] text-[#94A3B8] select-none">
+              <span className="h-[12px]">Mon</span>
+              <span className="h-[12px]" />
+              <span className="h-[12px]">Wed</span>
+              <span className="h-[12px]" />
+              <span className="h-[12px]">Fri</span>
+              <span className="h-[12px]" />
+              <span className="h-[12px]" />
+            </div>
             {weeks.map((week, wIdx) => (
-              <div key={wIdx} className="flex flex-col gap-[5px]">
+              <div key={wIdx} className="flex flex-1 flex-col gap-[4px]">
                 {week.map((day, dIdx) => (
                   <div
                     key={`${wIdx}-${dIdx}`}
                     title={`${day.dateLabel} · ${day.count} completed`}
                     style={{ backgroundColor: levelColor(day.count) }}
-                    className={`h-[11px] w-[11px] rounded-[3px] transition-transform duration-150 hover:scale-125 ${
+                    className={`aspect-square w-full max-w-[13px] min-w-[10px] rounded-[3px] transition-transform duration-150 hover:scale-125 ${
                       day.isToday ? "ring-1 ring-[#171717] ring-offset-1" : ""
                     }`}
                   />
@@ -171,7 +184,7 @@ export function HomeOverview({
         </div>
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#64748B]">
-          <span>Last 16 weeks across all isolated jobs</span>
+          <span>Last 36 weeks across all your jobs</span>
           <div className="flex items-center gap-1.5">
             <span>Less</span>
             {HEATMAP_COLORS.map((color) => (
