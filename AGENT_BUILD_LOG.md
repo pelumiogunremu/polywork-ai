@@ -1,0 +1,24 @@
+# PolyWork AI — Agent Build & Verification Log
+**Hackathon:** Kwara AI Summit 2.0 (Dec 18–19, 2026) · **Track:** Work  
+**Purpose:** Evidence trail for the *"Building with AI Agents (25%)"* judging criterion.
+
+---
+
+## 1. How I Directed the AI Agent
+1. **Product Framing & Macro Thesis:** Directed the agent to design around Nigerian multi-gig talent reality (juggling 4–5 roles due to inflation without context-bleed) rather than a generic single-chat assistant.
+2. **Modular Architecture Split:** Instructed the agent to scaffold a clean Next.js App Router + TypeScript + Tailwind application separated into:
+   - `src/types/polywork.ts` (strict TypeScript contracts)
+   - `src/data/seed.ts` (4 isolated sample workspaces with zero personal/client data)
+   - `src/app/api/agent/route.ts` & `src/app/api/gig-radar/route.ts` (server-side Gemini 2.5 Flash + deterministic fallback)
+   - `src/components/*` (`WorkspaceSidebar`, `ReviewQueue`, `LiveRunner`, `GigRadar`)
+
+## 2. What I Checked, Caught & Decided Myself
+- **Data Privacy Compliance:** Enforced 100% anonymized sample organizations (*NovaStack Digital*, *DeltaTech Academy*, *KoraFresh Mart*, *PayBridge Africa*) per hackathon rules.
+- **Zero-Crash Demo Resilience:** Required a deterministic SOP-grounded fallback in `/api/agent` and `/api/gig-radar` so live demos never break if `GEMINI_API_KEY` is missing or hall Wi-Fi drops.
+- **Glass-Box Trust:** Added an explicit **Glass-Box Agent Reasoning** drawer on every Review Card (`SOP Rules Enforced` + `Evidence Checked` + `Risk Flag`) and inline draft editing before human sign-off.
+- **State Reset for Judges:** Added `localStorage` persistence plus a 1-click **Reset Demo** button in the top command bar.
+
+## 3. Verification Checks Run
+- [x] `npx create-next-app` + `lucide-react` installation
+- [x] `npm run build` (TypeScript + Next.js production build — passed in 2.9s, 0 errors)
+- [ ] Live dev server UI & API verification (`Review Queue`, `Live Agent Runner`, `Gig Radar`, `+ Add Gig Workspace`)
