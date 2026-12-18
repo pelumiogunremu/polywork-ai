@@ -537,7 +537,7 @@ export default function HomePage() {
     activeSection === "home"
       ? homeGreeting.subtitle
       : activeSection === "desk" && activeWorkspace
-        ? `${activeWorkspace.role} · ${activeWorkspace.accountIdentity} · Kept Separate`
+        ? `${activeWorkspace.role} · ${activeWorkspace.accountIdentity}`
         : activeSection === "gigs"
           ? `Matched across your ${workspaces.length} active jobs · Zero cross-job leaks`
           : "Create a private company or client desk — kept completely separate from your other jobs";

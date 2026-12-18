@@ -408,13 +408,12 @@ export function WorkDesk({
           onSubmit={handleRunCommand}
           className="flex items-center gap-2 rounded-xl border border-[#DCE3ED] bg-white p-1.5 pl-4 transition focus-within:border-[#171717] focus-within:ring-2 focus-within:ring-[#171717]/10"
         >
-          <Sparkles className="h-4 w-4 shrink-0 text-[#6B3FC2]" />
           <input
             type="text"
             value={commandInput}
             onChange={(e) => setCommandInput(e.target.value)}
             disabled={isRunningCommand}
-            placeholder={`What do you want to do for ${workspace.org} right now? (e.g., Audit https://... or owner/repo)`}
+            placeholder={`What do you want to do for ${workspace.org} right now?`}
             className="h-[38px] min-w-0 flex-1 bg-transparent text-[13.5px] text-[#171717] placeholder:text-[#94A3B8] focus:outline-none disabled:opacity-60"
           />
           <button
