@@ -188,7 +188,7 @@ export function ReviewQueue({
                         [item.id]: e.target.value,
                       }))
                     }
-                    rows={6}
+                    rows={8}
                     className="w-full rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 text-xs sm:text-sm text-slate-800 leading-relaxed focus:bg-white focus:border-indigo-400 focus:outline-none disabled:opacity-75"
                   />
                 </div>

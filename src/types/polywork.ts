@@ -105,7 +105,7 @@ export interface Layer2Trace {
     flaggedTokens: string[];
   };
   router: {
-    engine: "gemini-2.5-flash" | "deterministic-sop-engine";
+    engine: "deepseek-chat" | "gemini-2.5-flash" | "deterministic-sop-engine";
     mode: "llm" | "fallback";
     fallbackReason?: string;
     latencyMs: number;

@@ -101,8 +101,8 @@ export function GigRadar({
                 <p className="text-xs text-slate-500 mt-0.5">{gig.client}</p>
 
                 <div className="mt-3 space-y-1 text-xs text-slate-600">
-                  <div className="flex items-center gap-1.5">
-                    <Briefcase className="w-3.5 h-3.5 text-emerald-600" />
+                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                    <Briefcase className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                     <span className="font-semibold text-emerald-700">
                       {gig.compensation}
                     </span>

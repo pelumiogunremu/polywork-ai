@@ -26,9 +26,11 @@ export function PipelineTelemetryInspector({
   const { layer1, layer2, layer3 } = trace;
   const blockedCount = layer2.isolationGate.blockedWorkspaces.length;
   const engineLabel =
-    layer2.router.engine === "gemini-2.5-flash"
-      ? "Smart AI (Gemini)"
-      : "Instant Rule Helper";
+    layer2.router.engine === "deepseek-chat"
+      ? "Smart AI (DeepSeek)"
+      : layer2.router.engine === "gemini-2.5-flash"
+        ? "Smart AI (Gemini)"
+        : "Instant Rule Helper";
 
   return (
     <div className="mt-3 rounded-xl border border-indigo-200/80 bg-indigo-50/40">

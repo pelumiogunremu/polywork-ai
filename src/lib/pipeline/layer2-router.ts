@@ -20,7 +20,7 @@ export interface RawAgentResult {
 
 export interface RouterOutput {
   rawResult: RawAgentResult;
-  engine: "gemini-2.5-flash" | "deterministic-sop-engine";
+  engine: "deepseek-chat" | "gemini-2.5-flash" | "deterministic-sop-engine";
   mode: "llm" | "fallback";
   fallbackReason?: string;
   latencyMs: number;
@@ -57,15 +57,24 @@ function buildDeterministicFallback(
     .map((r) => `[${r.id}] ${r.text}`);
 
   if (revisionNote && previousDraft) {
+    const wantsShort =
+      /short|brief|concise|bullet|3\s*bullet|2\s*bullet|under/i.test(
+        revisionNote
+      );
+
+    const revisedBody = wantsShort
+      ? `${workspace.name} (${workspace.org}) — Updated Summary:\n- Action: Enforce "${workspace.sopRules[0] ?? "Standard SOP"}" immediately.\n- Revision applied: ${revisionNote}\n- Next step: Confirm owner & sign off before deadline.`
+      : `${previousDraft}\n\nUpdated per your note ("${revisionNote}"):\n- Adjusted tone and focus while keeping ${workspace.org} rules intact.`;
+
     return {
-      title: `[Revised] ${workspace.name} Deliverable`,
+      title: `Updated: ${workspace.name} Deliverable`,
       priority,
       confidence: 95,
-      draftContent: `${previousDraft}\n\n---\nREVISED PER HUMAN REVIEW ("${revisionNote}"):\n- Applied your adjustment while preserving ${workspace.org} SOP compliance.\n- Ready for final sign-off.`,
+      draftContent: revisedBody,
       sopApplied: indexedSops.slice(0, 2),
       evidenceChecked: [
-        `Isolated Workspace: ${workspace.name} (${workspace.role})`,
-        `Human revision note: "${revisionNote}"`,
+        `Separate workspace: ${workspace.name} (${workspace.role})`,
+        `Your change request: "${revisionNote}"`,
       ],
       timeSavedMins: 18,
     };
@@ -75,7 +84,7 @@ function buildDeterministicFallback(
     title: `${workspace.name}: Actionable Draft from Live Input`,
     priority,
     confidence: 92,
-    draftContent: `WORKSPACE: ${workspace.name} (${workspace.org})\nROLE LENS: ${workspace.role}\n\nSUMMARY & ACTION PLAN:\n- Analyzed input against ${workspace.sopRules.length} isolated SOP rules.\n- Key observation: "${input.slice(0, 140)}${input.length > 140 ? "..." : ""}"\n- Next Step: Enforce "${workspace.sopRules[0] ?? "Standard SOP"}" and route for 1-click human sign-off.`,
+    draftContent: `WORKSPACE: ${workspace.name} (${workspace.org})\nROLE LENS: ${workspace.role}\n\nSUMMARY & ACTION PLAN:\n- Analyzed input against ${workspace.sopRules.length} isolated rules.\n- Key observation: "${input.slice(0, 140)}${input.length > 140 ? "..." : ""}"\n- Next Step: Enforce "${workspace.sopRules[0] ?? "Standard SOP"}" and route for 1-click sign-off.`,
     sopApplied: indexedSops,
     evidenceChecked: [
       `Normalized input (${input.length} chars)`,
@@ -91,8 +100,7 @@ function buildDeterministicFallback(
 
 /**
  * Layer 2B — Prompt Compiler & LLM / Deterministic Router:
- * Compiles the XML-bounded prompt, tracks token budget & latency,
- * and routes to Gemini 2.5 Flash or deterministic fallback.
+ * Priority: DeepSeek (deepseek-chat) -> Gemini (gemini-2.5-flash) -> Deterministic Fallback.
  */
 export async function routeAgentExecution(params: {
   workspace: Workspace;
@@ -111,112 +119,105 @@ export async function routeAgentExecution(params: {
   const estimatedPromptTokens = Math.ceil(promptChars / 4);
   const t0 = performance.now();
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    const rawResult = buildDeterministicFallback(
-      params.workspace,
-      params.manifest,
-      params.input,
-      params.revisionNote,
-      params.previousDraft
-    );
-    return {
-      rawResult,
-      engine: "deterministic-sop-engine",
-      mode: "fallback",
-      fallbackReason: "missing_api_key",
-      latencyMs: Math.max(1, Math.round(performance.now() - t0)),
-      promptChars,
-      estimatedPromptTokens,
-      budgetMaxTokens: BUDGET_MAX_TOKENS,
-    };
-  }
-
-  try {
-    const geminiRes = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
-      {
+  const deepseekKey = process.env.DEEPSEEK_API_KEY;
+  if (deepseekKey) {
+    try {
+      const dsRes = await fetch("https://api.deepseek.com/chat/completions", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${deepseekKey}`,
+        },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            temperature: 0.2,
-          },
+          model: "deepseek-chat",
+          temperature: 0.2,
+          response_format: { type: "json_object" },
+          messages: [
+            {
+              role: "system",
+              content:
+                "You are an isolated workspace assistant inside PolyWork AI. Always return strict valid JSON matching the <output_contract>.",
+            },
+            { role: "user", content: prompt },
+          ],
         }),
+      });
+
+      if (dsRes.ok) {
+        const data = await dsRes.json();
+        const rawText = data?.choices?.[0]?.message?.content;
+        if (rawText) {
+          const parsed = JSON.parse(rawText) as RawAgentResult;
+          return {
+            rawResult: parsed,
+            engine: "deepseek-chat",
+            mode: "llm",
+            latencyMs: Math.max(1, Math.round(performance.now() - t0)),
+            promptChars,
+            estimatedPromptTokens,
+            budgetMaxTokens: BUDGET_MAX_TOKENS,
+          };
+        }
       }
-    );
-
-    if (!geminiRes.ok) {
-      const rawResult = buildDeterministicFallback(
-        params.workspace,
-        params.manifest,
-        params.input,
-        params.revisionNote,
-        params.previousDraft
-      );
-      return {
-        rawResult,
-        engine: "deterministic-sop-engine",
-        mode: "fallback",
-        fallbackReason: `upstream_http_${geminiRes.status}`,
-        latencyMs: Math.max(1, Math.round(performance.now() - t0)),
-        promptChars,
-        estimatedPromptTokens,
-        budgetMaxTokens: BUDGET_MAX_TOKENS,
-      };
+    } catch {
+      // Fall through cleanly to secondary provider or deterministic fallback
     }
-
-    const data = await geminiRes.json();
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) {
-      const rawResult = buildDeterministicFallback(
-        params.workspace,
-        params.manifest,
-        params.input,
-        params.revisionNote,
-        params.previousDraft
-      );
-      return {
-        rawResult,
-        engine: "deterministic-sop-engine",
-        mode: "fallback",
-        fallbackReason: "empty_llm_payload",
-        latencyMs: Math.max(1, Math.round(performance.now() - t0)),
-        promptChars,
-        estimatedPromptTokens,
-        budgetMaxTokens: BUDGET_MAX_TOKENS,
-      };
-    }
-
-    const parsed = JSON.parse(rawText) as RawAgentResult;
-    return {
-      rawResult: parsed,
-      engine: "gemini-2.5-flash",
-      mode: "llm",
-      latencyMs: Math.max(1, Math.round(performance.now() - t0)),
-      promptChars,
-      estimatedPromptTokens,
-      budgetMaxTokens: BUDGET_MAX_TOKENS,
-    };
-  } catch {
-    const rawResult = buildDeterministicFallback(
-      params.workspace,
-      params.manifest,
-      params.input,
-      params.revisionNote,
-      params.previousDraft
-    );
-    return {
-      rawResult,
-      engine: "deterministic-sop-engine",
-      mode: "fallback",
-      fallbackReason: "network_or_parse_error",
-      latencyMs: Math.max(1, Math.round(performance.now() - t0)),
-      promptChars,
-      estimatedPromptTokens,
-      budgetMaxTokens: BUDGET_MAX_TOKENS,
-    };
   }
+
+  const geminiKey = process.env.GEMINI_API_KEY;
+  if (geminiKey) {
+    try {
+      const geminiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              responseMimeType: "application/json",
+              temperature: 0.2,
+            },
+          }),
+        }
+      );
+
+      if (geminiRes.ok) {
+        const data = await geminiRes.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (rawText) {
+          const parsed = JSON.parse(rawText) as RawAgentResult;
+          return {
+            rawResult: parsed,
+            engine: "gemini-2.5-flash",
+            mode: "llm",
+            latencyMs: Math.max(1, Math.round(performance.now() - t0)),
+            promptChars,
+            estimatedPromptTokens,
+            budgetMaxTokens: BUDGET_MAX_TOKENS,
+          };
+        }
+      }
+    } catch {
+      // Fall through cleanly to deterministic fallback
+    }
+  }
+
+  const rawResult = buildDeterministicFallback(
+    params.workspace,
+    params.manifest,
+    params.input,
+    params.revisionNote,
+    params.previousDraft
+  );
+  return {
+    rawResult,
+    engine: "deterministic-sop-engine",
+    mode: "fallback",
+    fallbackReason: deepseekKey || geminiKey ? "upstream_unavailable" : "missing_api_key",
+    latencyMs: Math.max(1, Math.round(performance.now() - t0)),
+    promptChars,
+    estimatedPromptTokens,
+    budgetMaxTokens: BUDGET_MAX_TOKENS,
+  };
 }
