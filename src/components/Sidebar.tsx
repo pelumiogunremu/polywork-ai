@@ -4,16 +4,16 @@ import React from "react";
 import {
   Briefcase,
   Compass,
+  LogOut,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
   RotateCcw,
-  UserPlus,
 } from "lucide-react";
 import { ReviewItem, Workspace } from "@/types/polywork";
 import { ACCENT_DOT } from "./ui-helpers";
 
-export type NavSection = "desk" | "gigs" | "onboarding";
+export type NavSection = "desk" | "gigs" | "add_job";
 
 interface SidebarProps {
   collapsed: boolean;
@@ -25,8 +25,11 @@ interface SidebarProps {
   onSelectWorkspace: (ws: Workspace) => void;
   reviewItems: ReviewItem[];
   gigsCount: number;
+  userEmail: string;
+  isDemoUser: boolean;
   onAddJobClick: () => void;
   onResetDemo: () => void;
+  onSignOut: () => void;
 }
 
 export function Sidebar({
@@ -39,11 +42,12 @@ export function Sidebar({
   onSelectWorkspace,
   reviewItems,
   gigsCount,
+  userEmail,
+  isDemoUser,
   onAddJobClick,
   onResetDemo,
+  onSignOut,
 }: SidebarProps) {
-  const activeWorkspace =
-    workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
   const totalPending = reviewItems.filter(
     (item) => item.status !== "approved"
   ).length;
@@ -51,7 +55,7 @@ export function Sidebar({
   return (
     <aside
       className={`shrink-0 border-b border-[#DCE3ED] bg-[#EDF1F7] transition-[width] duration-200 ease-out lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-b-0 lg:border-r ${
-        collapsed ? "lg:w-[64px]" : "lg:w-[232px]"
+        collapsed ? "lg:w-[64px]" : "lg:w-[244px]"
       }`}
     >
       {/* Brand Row */}
@@ -91,17 +95,22 @@ export function Sidebar({
           </button>
           <button
             type="button"
-            onClick={onResetDemo}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[#CBD5E1] bg-white text-[#475569] hover:text-[#171717]"
-            title="Reset Demo"
+            onClick={onSignOut}
+            className="inline-flex h-8 items-center gap-1 rounded-[8px] border border-[#CBD5E1] bg-white px-2.5 text-xs font-medium text-[#475569] hover:text-[#171717]"
+            title="Sign out"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <LogOut className="h-3.5 w-3.5" />
+            Sign out
           </button>
         </div>
       </div>
 
       {/* Primary CTA (+ Add Job) */}
-      <div className={`hidden lg:block ${collapsed ? "px-2.5 pt-3" : "px-3 pt-3.5"}`}>
+      <div
+        className={`hidden lg:block ${
+          collapsed ? "px-2.5 pt-3" : "px-3 pt-3.5"
+        }`}
+      >
         <button
           type="button"
           onClick={onAddJobClick}
@@ -125,9 +134,12 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => onSelectSection("desk")}
+            disabled={workspaces.length === 0}
             title="Work Desk"
-            className={`flex h-[34px] shrink-0 items-center rounded-[8px] text-[13px] font-medium transition ${
-              collapsed ? "justify-center px-0 lg:w-full" : "justify-between px-2.5"
+            className={`flex h-[34px] shrink-0 items-center rounded-[8px] text-[13px] font-medium transition disabled:opacity-40 ${
+              collapsed
+                ? "justify-center px-0 lg:w-full"
+                : "justify-between px-2.5"
             } ${
               activeSection === "desk"
                 ? "bg-[#171717] text-white"
@@ -152,9 +164,12 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => onSelectSection("gigs")}
+            disabled={workspaces.length === 0}
             title="Next Gig"
-            className={`flex h-[34px] shrink-0 items-center rounded-[8px] text-[13px] font-medium transition ${
-              collapsed ? "justify-center px-0 lg:w-full" : "justify-between px-2.5"
+            className={`flex h-[34px] shrink-0 items-center rounded-[8px] text-[13px] font-medium transition disabled:opacity-40 ${
+              collapsed
+                ? "justify-center px-0 lg:w-full"
+                : "justify-between px-2.5"
             } ${
               activeSection === "gigs"
                 ? "bg-[#171717] text-white"
@@ -175,27 +190,9 @@ export function Sidebar({
               </span>
             )}
           </button>
-
-          <button
-            type="button"
-            onClick={() => onSelectSection("onboarding")}
-            title="New User Flow"
-            className={`flex h-[34px] shrink-0 items-center rounded-[8px] text-[13px] font-medium transition ${
-              collapsed ? "justify-center px-0 lg:w-full" : "justify-between px-2.5"
-            } ${
-              activeSection === "onboarding"
-                ? "bg-[#171717] text-white"
-                : "text-[#334155] hover:bg-[#E3E9F2] hover:text-[#171717]"
-            }`}
-          >
-            <span className="flex items-center gap-2.5">
-              <UserPlus className="h-4 w-4 shrink-0" />
-              {!collapsed && <span>New User Flow</span>}
-            </span>
-          </button>
         </nav>
 
-        {/* MY JOBS Section */}
+        {/* MY JOBS Section (Partitioned by Company / Client Name, Role underneath) */}
         <div className="mt-3 border-t border-[#DCE3ED] pt-3 lg:mt-5 lg:pt-4">
           {!collapsed && (
             <p className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
@@ -203,52 +200,71 @@ export function Sidebar({
             </p>
           )}
 
-          <div className="flex flex-row gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
-            {workspaces.map((ws) => {
-              const isSelected =
-                ws.id === activeWorkspaceId && activeSection === "desk";
-              const pendingForJob = reviewItems.filter(
-                (i) => i.workspaceId === ws.id && i.status !== "approved"
-              ).length;
-              const dotClass = ACCENT_DOT[ws.accent] || ACCENT_DOT.blue;
+          {workspaces.length === 0 ? (
+            !collapsed && (
+              <p className="px-2.5 py-2 text-[12px] text-[#64748B]">
+                No jobs yet. Add your first company or client above.
+              </p>
+            )
+          ) : (
+            <div className="flex flex-row gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
+              {workspaces.map((ws) => {
+                const isSelected =
+                  ws.id === activeWorkspaceId && activeSection === "desk";
+                const pendingForJob = reviewItems.filter(
+                  (i) => i.workspaceId === ws.id && i.status !== "approved"
+                ).length;
+                const dotClass = ACCENT_DOT[ws.accent] || ACCENT_DOT.blue;
 
-              return (
-                <button
-                  key={ws.id}
-                  type="button"
-                  onClick={() => onSelectWorkspace(ws)}
-                  title={`${ws.name} (${ws.accountIdentity})`}
-                  className={`flex h-[34px] shrink-0 items-center rounded-[8px] text-[13px] transition ${
-                    collapsed
-                      ? "justify-center px-0 lg:w-full"
-                      : "justify-between gap-2 px-2.5"
-                  } ${
-                    isSelected
-                      ? "bg-white font-semibold text-[#171717] ring-1 ring-[#DCE3ED]"
-                      : "font-medium text-[#334155] hover:bg-[#E3E9F2] hover:text-[#171717]"
-                  }`}
-                >
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`}
-                    />
-                    {!collapsed && (
-                      <span className="truncate">{ws.name}</span>
-                    )}
-                  </span>
-                  {!collapsed && pendingForJob > 0 && (
-                    <span className="tabular-nums text-[12px] text-[#64748B]">
-                      {pendingForJob}
+                return (
+                  <button
+                    key={ws.id}
+                    type="button"
+                    onClick={() => onSelectWorkspace(ws)}
+                    title={`${ws.org} — ${ws.role}`}
+                    className={`flex shrink-0 items-center rounded-[8px] text-left transition ${
+                      collapsed
+                        ? "h-[36px] justify-center px-0 lg:w-full"
+                        : "justify-between gap-2 px-2.5 py-2"
+                    } ${
+                      isSelected
+                        ? "bg-white text-[#171717] ring-1 ring-[#DCE3ED]"
+                        : "text-[#334155] hover:bg-[#E3E9F2] hover:text-[#171717]"
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-start gap-2.5">
+                      <span
+                        className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${dotClass}`}
+                      />
+                      {!collapsed && (
+                        <span className="min-w-0">
+                          <span
+                            className={`block truncate text-[13px] leading-tight ${
+                              isSelected ? "font-semibold" : "font-medium"
+                            }`}
+                          >
+                            {ws.org}
+                          </span>
+                          <span className="mt-0.5 block truncate text-[11px] text-[#64748B]">
+                            {ws.role}
+                          </span>
+                        </span>
+                      )}
                     </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+                    {!collapsed && pendingForJob > 0 && (
+                      <span className="tabular-nums text-[12px] text-[#64748B]">
+                        {pendingForJob}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Bottom-Anchored Footer (Desktop) */}
+      {/* Bottom-Anchored Account & Sign Out Footer (Desktop) */}
       <div
         className={`hidden border-t border-[#DCE3ED] lg:block ${
           collapsed ? "px-2 py-3 text-center" : "px-4 py-3.5"
@@ -258,36 +274,48 @@ export function Sidebar({
           <div className="flex flex-col items-center gap-2.5">
             <span
               className="inline-flex h-2.5 w-2.5 rounded-full bg-[#147A4B]"
-              title={`Privacy Shield Active · ${activeWorkspace.accountIdentity}`}
+              title={`Privacy Shield Active · ${userEmail}`}
             />
             <button
               type="button"
-              onClick={onResetDemo}
-              title="Reset Demo"
+              onClick={onSignOut}
+              title={`Sign out (${userEmail})`}
               className="flex h-7 w-7 items-center justify-center rounded-[8px] text-[#64748B] transition hover:bg-[#E3E9F2] hover:text-[#171717]"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <LogOut className="h-3.5 w-3.5" />
             </button>
           </div>
         ) : (
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 shrink-0 rounded-full bg-[#147A4B]" />
-              <span className="text-[12px] font-medium text-[#147A4B]">
+              <span className="text-[11.5px] font-medium text-[#147A4B]">
                 Privacy Shield · Active
               </span>
             </div>
-            <p className="truncate text-[12px] text-[#475569]">
-              {activeWorkspace.accountIdentity}
+            <p className="truncate text-[12px] font-medium text-[#334155]">
+              {userEmail}
             </p>
-            <button
-              type="button"
-              onClick={onResetDemo}
-              className="inline-flex items-center gap-1.5 pt-1 text-[12px] font-medium text-[#64748B] transition hover:text-[#171717]"
-            >
-              <RotateCcw className="h-3 w-3" />
-              Reset Demo
-            </button>
+            <div className="flex items-center justify-between pt-0.5">
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#475569] transition hover:text-[#171717]"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Sign out
+              </button>
+              {isDemoUser && (
+                <button
+                  type="button"
+                  onClick={onResetDemo}
+                  className="inline-flex items-center gap-1 text-[11.5px] text-[#64748B] transition hover:text-[#171717]"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Reset
+                </button>
+              )}
+            </div>
           </div>
         )}
       </div>

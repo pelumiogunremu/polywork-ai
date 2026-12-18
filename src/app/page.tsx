@@ -1,12 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { Columns2, Maximize2 } from "lucide-react";
-import {
-  INITIAL_GIGS,
-  INITIAL_REVIEW_ITEMS,
-  INITIAL_WORKSPACES,
-} from "@/data/seed";
+import React, { useEffect, useState } from "react";
+import { Columns2, Loader2, Maximize2 } from "lucide-react";
 import {
   ActivityStep,
   ExecutionReceipt,
@@ -15,70 +10,209 @@ import {
   Workspace,
 } from "@/types/polywork";
 import {
+  INITIAL_GIGS,
+  INITIAL_REVIEW_ITEMS,
+  INITIAL_WORKSPACES,
+} from "@/data/seed";
+import {
   applyMemoryDeltaToWorkspace,
   deriveMemoryDelta,
 } from "@/lib/memory/routine-learner";
-import { NavSection, Sidebar } from "@/components/Sidebar";
+import { AuthUser } from "@/lib/store/auth-store";
+import { Sidebar, NavSection } from "@/components/Sidebar";
+import { LiveStepMapper } from "@/components/LiveStepMapper";
 import { WorkDesk } from "@/components/WorkDesk";
 import { NextGigTab } from "@/components/NextGigTab";
 import { NewUserOnboarding } from "@/components/NewUserOnboarding";
-import { LiveStepMapper } from "@/components/LiveStepMapper";
+import { AuthScreen } from "@/components/AuthScreen";
 import {
   createFrontendStep,
   getSiblingWorkspaces,
 } from "@/components/ui-helpers";
 
-const INITIAL_ACTIVITY_STEPS: ActivityStep[] = [
-  {
-    id: "welcome-1",
-    actor: "FRONTEND",
-    actionType: "READ",
-    badge: "READ · 4 Jobs Loaded",
-    summary:
-      "Opened PolyWork with 4 separate jobs ready: Ops & Engineering, Marketing & Growth, Data & ML Instructor, and Freelance Dev & Design.",
-    timestamp: "09:00:00",
-  },
-  {
-    id: "welcome-2",
-    actor: "BACKEND",
-    actionType: "LOCK",
-    badge: "LOCK · Privacy Shield",
-    summary:
-      "Privacy Shield is active on Ops & Engineering (ops@novastack.example). Your other 3 jobs are kept completely separate.",
-    timestamp: "09:00:01",
-  },
-];
+interface StoredUserState {
+  workspaces: Workspace[];
+  reviewItems: ReviewItem[];
+  gigs: GigOpportunity[];
+}
 
-export default function PolyWorkPage() {
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+function storageKeyFor(email: string): string {
+  return `polywork_user_v2_${email.toLowerCase()}`;
+}
+
+export default function HomePage() {
+  const [authLoading, setAuthLoading] = useState(true);
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+
   const [isFullScreen, setIsFullScreen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [activeSection, setActiveSection] = useState<NavSection>("desk");
-  const [workspaces, setWorkspaces] = useState<Workspace[]>(INITIAL_WORKSPACES);
-  const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>(
-    INITIAL_WORKSPACES[0].id
-  );
-  const [reviewItems, setReviewItems] =
-    useState<ReviewItem[]>(INITIAL_REVIEW_ITEMS);
-  const [gigs, setGigs] = useState<GigOpportunity[]>(INITIAL_GIGS);
-  const [activitySteps, setActivitySteps] = useState<ActivityStep[]>(
-    INITIAL_ACTIVITY_STEPS
-  );
-  const [resetKey, setResetKey] = useState(0);
-  const [onboardingStartStep, setOnboardingStartStep] = useState<1 | 2>(1);
 
-  const activeWorkspace =
-    workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
-  const siblingWorkspaces = getSiblingWorkspaces(workspaces, activeWorkspace.id);
-  const workspaceItems = reviewItems.filter(
-    (item) => item.workspaceId === activeWorkspace.id
-  );
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>("");
+  const [reviewItems, setReviewItems] = useState<ReviewItem[]>([]);
+  const [gigs, setGigs] = useState<GigOpportunity[]>(INITIAL_GIGS);
+  const [activitySteps, setActivitySteps] = useState<ActivityStep[]>([]);
+  const [resetKey, setResetKey] = useState(0);
+
+  const hydrateUserWorkspace = (
+    user: AuthUser,
+    isNewUser: boolean,
+    initialSteps: ActivityStep[] = []
+  ) => {
+    try {
+      const raw = localStorage.getItem(storageKeyFor(user.email));
+      if (raw) {
+        const parsed = JSON.parse(raw) as StoredUserState;
+        if (Array.isArray(parsed.workspaces) && parsed.workspaces.length > 0) {
+          setWorkspaces(parsed.workspaces);
+          setActiveWorkspaceId(parsed.workspaces[0].id);
+          setReviewItems(parsed.reviewItems || []);
+          setGigs(parsed.gigs || INITIAL_GIGS);
+          setActiveSection("desk");
+          setActivitySteps([
+            ...initialSteps,
+            createFrontendStep(
+              "LOCK",
+              "LOCK · Privacy Shield",
+              `Loaded ${parsed.workspaces.length} separate job desk${parsed.workspaces.length === 1 ? "" : "s"} for ${user.email}.`
+            ),
+          ]);
+          return;
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+
+    if (user.isDemo) {
+      setWorkspaces(INITIAL_WORKSPACES);
+      setActiveWorkspaceId(INITIAL_WORKSPACES[0].id);
+      setReviewItems(INITIAL_REVIEW_ITEMS);
+      setGigs(INITIAL_GIGS);
+      setActiveSection("desk");
+      setActivitySteps([
+        ...initialSteps,
+        createFrontendStep(
+          "LOCK",
+          "LOCK · Privacy Shield",
+          `Loaded 4 separate company desks for ${user.email}. Each job stays private.`
+        ),
+      ]);
+    } else {
+      // Brand new user — start clean on Add Your First Job (Step 2, no repeat sign-in!)
+      setWorkspaces([]);
+      setActiveWorkspaceId("");
+      setReviewItems([]);
+      setGigs(INITIAL_GIGS);
+      setActiveSection("add_job");
+      setActivitySteps([
+        ...initialSteps,
+        createFrontendStep(
+          "READ",
+          "READ · Welcome New Account",
+          isNewUser
+            ? `Signed up as ${user.email}. Ready to create your first private job desk.`
+            : `Signed in as ${user.email}. Add your first job desk to get started.`
+        ),
+      ]);
+    }
+  };
+
+  // Check real HttpOnly session cookie on initial load
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch("/api/auth/session", { cache: "no-store" });
+        const data = await res.json();
+        if (active && data.authenticated && data.user) {
+          setCurrentUser(data.user);
+          hydrateUserWorkspace(data.user, false, [
+            createFrontendStep(
+              "LOCK",
+              "LOCK · Session Verified",
+              `Verified secure session cookie for ${data.user.email}.`
+            ),
+          ]);
+        }
+      } catch {
+        // Stay signed out on error
+      } finally {
+        if (active) setAuthLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Persist user's workspaces & items keyed by their email
+  useEffect(() => {
+    if (!currentUser) return;
+    try {
+      const payload: StoredUserState = { workspaces, reviewItems, gigs };
+      localStorage.setItem(
+        storageKeyFor(currentUser.email),
+        JSON.stringify(payload)
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [currentUser, workspaces, reviewItems, gigs]);
 
   const appendSteps = (newSteps: ActivityStep[]) => {
     if (!newSteps || newSteps.length === 0) return;
     setActivitySteps((prev) => [...prev, ...newSteps]);
   };
 
-  // Log outside React state updater to avoid duplicate StrictMode logs
+  const handleSignedIn = (
+    user: AuthUser,
+    isNewUser: boolean,
+    backendSteps: ActivityStep[]
+  ) => {
+    setCurrentUser(user);
+    setResetKey((k) => k + 1);
+    hydrateUserWorkspace(user, isNewUser, backendSteps);
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await fetch("/api/auth/session", { method: "DELETE" });
+    } finally {
+      setCurrentUser(null);
+      setWorkspaces([]);
+      setActiveWorkspaceId("");
+      setReviewItems([]);
+      setActivitySteps([]);
+      setIsFullScreen(false);
+    }
+  };
+
+  if (authLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F6F8FB] text-[#64748B]">
+        <div className="inline-flex items-center gap-2 text-sm">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          Checking your session…
+        </div>
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    return <AuthScreen onSignedIn={handleSignedIn} />;
+  }
+
+  const activeWorkspace =
+    workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
+  const siblingWorkspaces = activeWorkspace
+    ? getSiblingWorkspaces(workspaces, activeWorkspace.id)
+    : [];
+  const workspaceItems = activeWorkspace
+    ? reviewItems.filter((item) => item.workspaceId === activeWorkspace.id)
+    : [];
+
   const handleSetFullScreen = (next: boolean) => {
     if (next === isFullScreen) return;
     setIsFullScreen(next);
@@ -94,21 +228,9 @@ export default function PolyWorkPage() {
   };
 
   const handleSelectSection = (section: NavSection) => {
-    if (section === activeSection && !(section === "onboarding" && onboardingStartStep !== 1)) {
-      return;
-    }
+    if (section === activeSection) return;
     setActiveSection(section);
-    if (section === "onboarding") {
-      setOnboardingStartStep(1);
-      setResetKey((k) => k + 1);
-      appendSteps([
-        createFrontendStep(
-          "READ",
-          "READ · New User Flow Started",
-          "Opened the 4-step New User onboarding from Step 1 (Sign In)."
-        ),
-      ]);
-    } else if (section === "gigs") {
+    if (section === "gigs") {
       appendSteps([
         createFrontendStep(
           "READ",
@@ -116,12 +238,12 @@ export default function PolyWorkPage() {
           `Viewing ${gigs.length} opportunities matched across your ${workspaces.length} jobs.`
         ),
       ]);
-    } else {
+    } else if (section === "desk" && activeWorkspace) {
       appendSteps([
         createFrontendStep(
           "READ",
           "READ · Work Desk Opened",
-          `Viewing ${activeWorkspace.name} (${activeWorkspace.accountIdentity}).`
+          `Viewing ${activeWorkspace.org} (${activeWorkspace.role}).`
         ),
       ]);
     }
@@ -137,7 +259,7 @@ export default function PolyWorkPage() {
         createFrontendStep(
           "LOCK",
           "LOCK · Privacy Shield",
-          `Switched to ${ws.name} (${ws.accountIdentity}). Kept ${otherCount} other ${
+          `Switched to ${ws.org} (${ws.role}). Kept ${otherCount} other ${
             otherCount === 1 ? "job" : "jobs"
           } completely separate.`
         ),
@@ -146,19 +268,20 @@ export default function PolyWorkPage() {
   };
 
   const handleAddJobClick = () => {
-    setOnboardingStartStep(2);
-    setActiveSection("onboarding");
+    setActiveSection("add_job");
     setResetKey((k) => k + 1);
     appendSteps([
       createFrontendStep(
         "READ",
-        "READ · Add Another Job",
-        "Skipped sign-in and opened Quick Job Setup to add a new private workspace."
+        "READ · Add Job",
+        "Opened Quick Job Setup to add a new company or client workspace."
       ),
     ]);
   };
 
   const handleResetDemo = () => {
+    if (!currentUser.isDemo) return;
+    localStorage.removeItem(storageKeyFor(currentUser.email));
     setWorkspaces(INITIAL_WORKSPACES);
     setActiveWorkspaceId(INITIAL_WORKSPACES[0].id);
     setReviewItems(INITIAL_REVIEW_ITEMS);
@@ -166,11 +289,10 @@ export default function PolyWorkPage() {
     setActiveSection("desk");
     setResetKey((k) => k + 1);
     setActivitySteps([
-      ...INITIAL_ACTIVITY_STEPS,
       createFrontendStep(
         "READ",
         "READ · Demo Reset",
-        "Reset all 4 jobs, drafts, and receipts back to a fresh starting state."
+        "Reset all 4 demo jobs, drafts, and receipts back to a fresh starting state."
       ),
     ]);
   };
@@ -181,10 +303,12 @@ export default function PolyWorkPage() {
     );
   };
 
-  const handleAddWorkspace = (ws: Workspace, initialItem?: ReviewItem) => {
-    setWorkspaces((prev) =>
-      prev.some((existing) => existing.id === ws.id) ? prev : [...prev, ws]
-    );
+  const handleAddWorkspace = (
+    newWs: Workspace,
+    initialItem?: ReviewItem
+  ) => {
+    setWorkspaces((prev) => [newWs, ...prev]);
+    setActiveWorkspaceId(newWs.id);
     if (initialItem) {
       setReviewItems((prev) => [initialItem, ...prev]);
     }
@@ -199,22 +323,22 @@ export default function PolyWorkPage() {
     finalContent: string,
     receipt: ExecutionReceipt
   ) => {
-    const item = reviewItems.find((i) => i.id === itemId);
+    const existing = reviewItems.find((i) => i.id === itemId);
     setReviewItems((prev) =>
-      prev.map((i) =>
-        i.id === itemId
+      prev.map((item) =>
+        item.id === itemId
           ? {
-              ...i,
+              ...item,
               status: "approved",
               draftContent: finalContent,
               executionReceipt: receipt,
             }
-          : i
+          : item
       )
     );
 
-    if (item) {
-      const delta = deriveMemoryDelta("approve", item, finalContent);
+    if (existing && activeWorkspace) {
+      const delta = deriveMemoryDelta("approve", existing, finalContent);
       if (delta) {
         const updatedWs = applyMemoryDeltaToWorkspace(activeWorkspace, delta);
         handleUpdateWorkspace(updatedWs);
@@ -227,12 +351,14 @@ export default function PolyWorkPage() {
     updated: Partial<ReviewItem>,
     revisionNote: string
   ) => {
-    const item = reviewItems.find((i) => i.id === itemId);
     setReviewItems((prev) =>
-      prev.map((i) => (i.id === itemId ? { ...i, ...updated } : i))
+      prev.map((item) =>
+        item.id === itemId ? { ...item, ...updated, revisionNote } : item
+      )
     );
 
-    if (item) {
+    const item = reviewItems.find((i) => i.id === itemId);
+    if (item && activeWorkspace) {
       const delta = deriveMemoryDelta("revise", item, undefined, revisionNote);
       if (delta) {
         const updatedWs = applyMemoryDeltaToWorkspace(activeWorkspace, delta);
@@ -250,7 +376,9 @@ export default function PolyWorkPage() {
     customPitch?: string
   ) => {
     const targetWs =
-      workspaces.find((w) => w.id === gig.matchedWorkspaceId) || activeWorkspace;
+      workspaces.find((w) => w.id === gig.matchedWorkspaceId) ||
+      activeWorkspace;
+    if (!targetWs) return;
 
     const pitchContent =
       customPitch ||
@@ -273,12 +401,12 @@ export default function PolyWorkPage() {
       },
       reasoning: {
         sopApplied: [
-          `Matched to your ${targetWs.name} profile (${gig.fitScore}% fit)`,
+          `Matched to your ${targetWs.org} profile (${gig.fitScore}% fit)`,
           "Kept pitch concise, practical, and free of other clients' private data",
         ],
         evidenceChecked: [
           `Gig brief: ${gig.title} (${gig.compensation})`,
-          `Active job routine: ${targetWs.name}`,
+          `Active job routine: ${targetWs.org} (${targetWs.role})`,
         ],
         timeSavedMins: 20,
       },
@@ -295,29 +423,27 @@ export default function PolyWorkPage() {
       createFrontendStep(
         "WRITE",
         "WRITE · Application Drafted",
-        `Prepared application for "${gig.title}" inside your ${targetWs.name} Work Desk. Review & approve before sending.`
+        `Prepared application for "${gig.title}" inside your ${targetWs.org} desk. Review & approve before sending.`
       ),
     ]);
   };
 
-  // Consistent Kipsy Header copy per section
+  // Company-first Kipsy Header copy
   const headerTitle =
-    activeSection === "desk"
-      ? activeWorkspace.name
+    activeSection === "desk" && activeWorkspace
+      ? activeWorkspace.org
       : activeSection === "gigs"
         ? "Find Next Gig"
-        : onboardingStartStep === 2
-          ? "Add Another Job"
-          : "New User Setup";
+        : workspaces.length === 0
+          ? "Add Your First Job"
+          : "Add Another Job";
 
   const headerSubtitle =
-    activeSection === "desk"
-      ? `${activeWorkspace.org} · ${activeWorkspace.accountIdentity} · Kept Separate`
+    activeSection === "desk" && activeWorkspace
+      ? `${activeWorkspace.role} · ${activeWorkspace.accountIdentity} · Kept Separate`
       : activeSection === "gigs"
         ? `Matched across your ${workspaces.length} active jobs · Zero cross-job leaks`
-        : onboardingStartStep === 2
-          ? "Create a new private job desk — kept separate from your other jobs"
-          : "Experience the full 4-step new user onboarding from scratch";
+        : "Create a private company or client desk — kept completely separate from your other jobs";
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F6F8FB] text-[#171717] lg:flex-row">
@@ -328,12 +454,15 @@ export default function PolyWorkPage() {
         activeSection={activeSection}
         onSelectSection={handleSelectSection}
         workspaces={workspaces}
-        activeWorkspaceId={activeWorkspace.id}
+        activeWorkspaceId={activeWorkspace?.id || ""}
         onSelectWorkspace={handleSelectWorkspace}
         reviewItems={reviewItems}
         gigsCount={gigs.length}
+        userEmail={currentUser.email}
+        isDemoUser={currentUser.isDemo}
         onAddJobClick={handleAddJobClick}
         onResetDemo={handleResetDemo}
+        onSignOut={handleSignOut}
       />
 
       {/* Zone 2: Spacious Cool-Paper Main Canvas */}
@@ -388,7 +517,7 @@ export default function PolyWorkPage() {
           </header>
 
           {/* Active Canvas Content */}
-          {activeSection === "desk" && (
+          {activeSection === "desk" && activeWorkspace && (
             <WorkDesk
               workspace={activeWorkspace}
               siblingWorkspaces={siblingWorkspaces}
@@ -405,24 +534,28 @@ export default function PolyWorkPage() {
               workspaces={workspaces}
               gigs={gigs}
               onLogSteps={appendSteps}
-              onAddGig={(gig) => handleAddGig(gig)}
+              onAddGig={handleAddGig}
               onWriteApplication={handleWriteApplication}
             />
           )}
 
-          {activeSection === "onboarding" && (
+          {activeSection === "add_job" && (
             <NewUserOnboarding
-              key={`${resetKey}-${onboardingStartStep}`}
-              initialStep={onboardingStartStep}
+              key={resetKey}
+              initialStep={2}
               onLogSteps={appendSteps}
               onWorkspaceCreated={handleAddWorkspace}
-              onSwitchToDemo={() => handleSelectSection("desk")}
+              onSwitchToDemo={() => {
+                if (workspaces.length > 0) {
+                  handleSelectSection("desk");
+                }
+              }}
             />
           )}
         </div>
       </main>
 
-      {/* Zone 3: Sticky Right Inspector (360px–380px in Split View, hidden in Full Screen) */}
+      {/* Zone 3: Sticky Right Inspector */}
       {!isFullScreen && (
         <div className="w-full shrink-0 border-t border-[#DCE3ED] lg:sticky lg:top-0 lg:h-screen lg:w-[360px] lg:border-l lg:border-t-0 xl:w-[380px]">
           <LiveStepMapper
