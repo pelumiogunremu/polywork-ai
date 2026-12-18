@@ -22,6 +22,7 @@ import {
 import { AuthUser } from "@/lib/store/auth-store";
 import { Sidebar, NavSection } from "@/components/Sidebar";
 import { LiveStepMapper } from "@/components/LiveStepMapper";
+import { HomeOverview } from "@/components/HomeOverview";
 import { WorkDesk } from "@/components/WorkDesk";
 import { NextGigTab } from "@/components/NextGigTab";
 import { NewUserOnboarding } from "@/components/NewUserOnboarding";
@@ -41,13 +42,50 @@ function storageKeyFor(email: string): string {
   return `polywork_user_v2_${email.toLowerCase()}`;
 }
 
+function buildHomeGreeting(email: string, jobCount: number): {
+  title: string;
+  subtitle: string;
+} {
+  const localPart = (email.split("@")[0] || "").trim();
+  const rawFirst = localPart.split(/[._+-]/)[0] || "";
+  const firstName =
+    !rawFirst || rawFirst.toLowerCase() === "demo"
+      ? "Alex"
+      : rawFirst.charAt(0).toUpperCase() + rawFirst.slice(1).toLowerCase();
+
+  const now = new Date();
+  const hour = now.getHours();
+  const salutation =
+    hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+
+  let timeZone = "Local Time";
+  try {
+    timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Local Time";
+  } catch {
+    // Fallback to Local Time
+  }
+
+  const dateLabel = now.toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+  });
+
+  return {
+    title: `${salutation}, ${firstName}`,
+    subtitle: `${dateLabel} · ${timeZone} · ${jobCount} active ${
+      jobCount === 1 ? "job" : "jobs"
+    } kept separate`,
+  };
+}
+
 export default function HomePage() {
   const [authLoading, setAuthLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
 
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [activeSection, setActiveSection] = useState<NavSection>("desk");
+  const [activeSection, setActiveSection] = useState<NavSection>("home");
 
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>("");
@@ -70,7 +108,7 @@ export default function HomePage() {
           setActiveWorkspaceId(parsed.workspaces[0].id);
           setReviewItems(parsed.reviewItems || []);
           setGigs(parsed.gigs || INITIAL_GIGS);
-          setActiveSection("desk");
+          setActiveSection("home");
           setActivitySteps([
             ...initialSteps,
             createFrontendStep(
@@ -91,7 +129,7 @@ export default function HomePage() {
       setActiveWorkspaceId(INITIAL_WORKSPACES[0].id);
       setReviewItems(INITIAL_REVIEW_ITEMS);
       setGigs(INITIAL_GIGS);
-      setActiveSection("desk");
+      setActiveSection("home");
       setActivitySteps([
         ...initialSteps,
         createFrontendStep(
@@ -231,7 +269,15 @@ export default function HomePage() {
   const handleSelectSection = (section: NavSection) => {
     if (section === activeSection) return;
     setActiveSection(section);
-    if (section === "gigs") {
+    if (section === "home") {
+      appendSteps([
+        createFrontendStep(
+          "READ",
+          "READ · Home Overview",
+          `Viewing overview across your ${workspaces.length} active jobs.`
+        ),
+      ]);
+    } else if (section === "gigs") {
       appendSteps([
         createFrontendStep(
           "READ",
@@ -287,7 +333,7 @@ export default function HomePage() {
     setActiveWorkspaceId(INITIAL_WORKSPACES[0].id);
     setReviewItems(INITIAL_REVIEW_ITEMS);
     setGigs(INITIAL_GIGS);
-    setActiveSection("desk");
+    setActiveSection("home");
     setResetKey((k) => k + 1);
     setActivitySteps([
       createFrontendStep(
@@ -450,22 +496,28 @@ export default function HomePage() {
     ]);
   };
 
-  // Company-first Kipsy Header copy
+  // Timezone-aligned greeting for Home, company-first header for Work Desk
+  const homeGreeting = buildHomeGreeting(currentUser.email, workspaces.length);
+
   const headerTitle =
-    activeSection === "desk" && activeWorkspace
-      ? activeWorkspace.org
-      : activeSection === "gigs"
-        ? "Find Next Gig"
-        : workspaces.length === 0
-          ? "Add Your First Job"
-          : "Add Another Job";
+    activeSection === "home"
+      ? homeGreeting.title
+      : activeSection === "desk" && activeWorkspace
+        ? activeWorkspace.org
+        : activeSection === "gigs"
+          ? "Find Next Gig"
+          : workspaces.length === 0
+            ? "Add Your First Job"
+            : "Add Another Job";
 
   const headerSubtitle =
-    activeSection === "desk" && activeWorkspace
-      ? `${activeWorkspace.role} · ${activeWorkspace.accountIdentity} · Kept Separate`
-      : activeSection === "gigs"
-        ? `Matched across your ${workspaces.length} active jobs · Zero cross-job leaks`
-        : "Create a private company or client desk — kept completely separate from your other jobs";
+    activeSection === "home"
+      ? homeGreeting.subtitle
+      : activeSection === "desk" && activeWorkspace
+        ? `${activeWorkspace.role} · ${activeWorkspace.accountIdentity} · Kept Separate`
+        : activeSection === "gigs"
+          ? `Matched across your ${workspaces.length} active jobs · Zero cross-job leaks`
+          : "Create a private company or client desk — kept completely separate from your other jobs";
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F6F8FB] text-[#171717] lg:flex-row">
@@ -539,6 +591,14 @@ export default function HomePage() {
           </header>
 
           {/* Active Canvas Content */}
+          {activeSection === "home" && (
+            <HomeOverview
+              workspaces={workspaces}
+              reviewItems={reviewItems}
+              onQuickOpenJob={handleSelectWorkspace}
+            />
+          )}
+
           {activeSection === "desk" && activeWorkspace && (
             <WorkDesk
               key={activeWorkspace.id}

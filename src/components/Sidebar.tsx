@@ -4,6 +4,7 @@ import React from "react";
 import {
   Briefcase,
   Compass,
+  Home,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
@@ -13,7 +14,7 @@ import {
 import { ReviewItem, Workspace } from "@/types/polywork";
 import { ACCENT_DOT } from "./ui-helpers";
 
-export type NavSection = "desk" | "gigs" | "add_job";
+export type NavSection = "home" | "desk" | "gigs" | "add_job";
 
 interface SidebarProps {
   collapsed: boolean;
@@ -131,6 +132,27 @@ export function Sidebar({
           aria-label="Primary Navigation"
           className="flex flex-row gap-1 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0"
         >
+          <button
+            type="button"
+            onClick={() => onSelectSection("home")}
+            disabled={workspaces.length === 0}
+            title="Home"
+            className={`flex h-[34px] shrink-0 items-center rounded-[8px] text-[13px] font-medium transition disabled:opacity-40 ${
+              collapsed
+                ? "justify-center px-0 lg:w-full"
+                : "justify-between px-2.5"
+            } ${
+              activeSection === "home"
+                ? "bg-[#171717] text-white"
+                : "text-[#334155] hover:bg-[#E3E9F2] hover:text-[#171717]"
+            }`}
+          >
+            <span className="flex items-center gap-2.5">
+              <Home className="h-4 w-4 shrink-0" />
+              {!collapsed && <span>Home</span>}
+            </span>
+          </button>
+
           <button
             type="button"
             onClick={() => onSelectSection("desk")}
