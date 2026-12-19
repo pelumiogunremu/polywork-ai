@@ -260,14 +260,17 @@ export function MorningBriefCard({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <label className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-[#DCE3ED] bg-[#F6F8FB] px-2.5 text-[11px] font-medium text-[#475569]">
+          <label
+            title="Click to change Daily Brief sweep time"
+            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[8px] border border-[#DCE3ED] bg-[#F6F8FB] px-2.5 text-[11px] font-medium text-[#475569] transition hover:border-[#94A3B8]"
+          >
             <Clock className="h-3.5 w-3.5 text-[#64748B]" />
             <input
               type="time"
               aria-label="Daily Brief sweep time"
               value={sweepTime}
               onChange={(e) => setSweepTime(e.target.value)}
-              className="bg-transparent font-mono text-[11px] text-[#171717] focus:outline-none"
+              className="cursor-pointer bg-transparent font-mono text-[11px] text-[#171717] focus:outline-none"
             />
           </label>
 

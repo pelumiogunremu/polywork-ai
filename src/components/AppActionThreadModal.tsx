@@ -268,15 +268,15 @@ export function AppActionThreadModal({
             <button
               type="button"
               onClick={() => setCronActive((prev) => !prev)}
-              title="Toggle continuous thread sync"
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium tabular-nums transition ${
+              title={cronActive ? "Click to pause auto-sync" : "Click to resume auto-sync"}
+              className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium tabular-nums transition ${
                 cronActive
                   ? "bg-[#E6F6EE] text-[#147A4B]"
                   : "bg-[#EDF1F7] text-[#64748B]"
               }`}
             >
-              <Clock className="h-3 w-3" />
-              {cronActive ? `Sync ${countdown}s` : "Paused"}
+              <Clock className="h-3 w-3 shrink-0" />
+              <span>{cronActive ? `${countdown}s` : "Off"}</span>
             </button>
             <button
               type="button"
