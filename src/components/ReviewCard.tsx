@@ -7,9 +7,11 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Layers,
   Loader2,
   Mail,
   MessageSquarePlus,
+  Play,
   Send,
   ShieldAlert,
   ShieldCheck,
@@ -44,6 +46,32 @@ interface ReviewCardProps {
     updated: Partial<ReviewItem>,
     revisionNote: string
   ) => void;
+}
+
+function isExecutionTask(
+  targetApp: string,
+  title: string
+): boolean {
+  const appLower = targetApp.toLowerCase();
+  const titleLower = title.toLowerCase();
+
+  if (titleLower.includes("application draft")) return false;
+
+  const hasMessageApp = /email|webmail|mail|slack|whatsapp/.test(appLower);
+  const hasExecutionApp = /figma|linear|github|buffer|classroom|sheets|website/.test(
+    appLower
+  );
+
+  if (hasExecutionApp && !hasMessageApp) return true;
+  if (
+    !hasMessageApp &&
+    /figma|design|screen|code|audit|grade|github|linear|commit|repo|pull request/.test(
+      titleLower
+    )
+  ) {
+    return true;
+  }
+  return false;
 }
 
 function resolveLaunchApp(
@@ -111,6 +139,7 @@ export function ReviewCard({
     item.dispatchTarget?.recipient || workspace.people.reportsTo || "Team";
   const accountUsed =
     item.dispatchTarget?.accountUsed || workspace.accountIdentity;
+  const isExecution = isExecutionTask(targetApp, item.title);
   const launchApp = resolveLaunchApp(
     targetApp,
     item.title,
@@ -246,8 +275,10 @@ export function ReviewCard({
     onLogSteps([
       createFrontendStep(
         "WRITE",
-        "WRITE · Approved by You",
-        `Clicked Approve & Send for "${item.title}" via ${targetApp} (${accountUsed}).`
+        isExecution ? "WRITE · Approved to Execute" : "WRITE · Approved by You",
+        isExecution
+          ? `Clicked Approve & Execute for "${item.title}" in ${targetApp} (${accountUsed}).`
+          : `Clicked Approve & Send for "${item.title}" via ${targetApp} (${accountUsed}).`
       ),
     ]);
 
@@ -331,7 +362,7 @@ export function ReviewCard({
         {isSent ? (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F6EE] px-2.5 py-1 text-[12px] font-medium text-[#147A4B]">
             <CheckCircle2 className="h-3.5 w-3.5" />
-            Sent
+            {isExecution ? "Executed" : "Sent"}
           </span>
         ) : (
           <span className="inline-flex items-center rounded-full bg-[#FEF3DC] px-2.5 py-1 text-[12px] font-medium text-[#92400E]">
@@ -340,20 +371,38 @@ export function ReviewCard({
         )}
       </div>
 
-      {/* Destination strip */}
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-[8px] border border-[#E6ECF4] bg-[#F6F8FB] px-3.5 py-2 text-[12px] text-[#475569]">
-        <span className="inline-flex items-center gap-1.5 font-medium text-[#171717]">
-          <Mail className="h-3.5 w-3.5 text-[#64748B]" />
-          {targetApp}
-        </span>
-        <span>
-          To: <strong className="font-medium text-[#171717]">{recipient}</strong>
-        </span>
-        <span>
-          From:{" "}
-          <strong className="font-medium text-[#171717]">{accountUsed}</strong>
-        </span>
-      </div>
+      {/* Destination / Execution Context Strip */}
+      {isExecution ? (
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-[8px] border border-[#E6ECF4] bg-[#F6F8FB] px-3.5 py-2 text-[12px] text-[#475569]">
+          <span className="inline-flex items-center gap-1.5 font-medium text-[#171717]">
+            <Layers className="h-3.5 w-3.5 text-[#64748B]" />
+            App: {targetApp}
+          </span>
+          <span>
+            Account:{" "}
+            <strong className="font-medium text-[#171717]">
+              {accountUsed}
+            </strong>
+          </span>
+        </div>
+      ) : (
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-[8px] border border-[#E6ECF4] bg-[#F6F8FB] px-3.5 py-2 text-[12px] text-[#475569]">
+          <span className="inline-flex items-center gap-1.5 font-medium text-[#171717]">
+            <Mail className="h-3.5 w-3.5 text-[#64748B]" />
+            {targetApp}
+          </span>
+          <span>
+            To:{" "}
+            <strong className="font-medium text-[#171717]">{recipient}</strong>
+          </span>
+          <span>
+            From:{" "}
+            <strong className="font-medium text-[#171717]">
+              {accountUsed}
+            </strong>
+          </span>
+        </div>
+      )}
 
       {/* Cross-Job Mix-Up Blocked Banner (409) */}
       {blockedTokens && (
@@ -406,7 +455,13 @@ export function ReviewCard({
           htmlFor={`draft-${item.id}`}
           className="mb-1.5 block text-[12px] font-semibold text-[#334155]"
         >
-          {isSent ? "Sent Message" : "Draft Message (Edit Freely)"}
+          {isSent
+            ? isExecution
+              ? "Executed Plan & Deliverable"
+              : "Sent Message"
+            : isExecution
+              ? "Proposed Plan & Deliverable (Edit Freely)"
+              : "Draft Message (Edit Freely)"}
         </label>
         <textarea
           id={`draft-${item.id}`}
@@ -487,7 +542,7 @@ export function ReviewCard({
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-[13px] font-semibold text-[#147A4B]">
-                  Send Receipt
+                  {isExecution ? "Execution Receipt" : "Send Receipt"}
                 </p>
                 <span className="inline-flex items-center gap-1 rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-medium text-[#147A4B]">
                   <ShieldCheck className="h-3 w-3" />
@@ -615,7 +670,14 @@ export function ReviewCard({
               {isSending ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Checking Privacy &amp; Sending...
+                  {isExecution
+                    ? "Checking Privacy & Executing..."
+                    : "Checking Privacy & Sending..."}
+                </>
+              ) : isExecution ? (
+                <>
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  Approve &amp; Execute
                 </>
               ) : (
                 <>

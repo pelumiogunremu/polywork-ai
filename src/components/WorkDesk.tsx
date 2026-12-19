@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   ChevronDown,
   ChevronUp,
+  Clock,
   CornerDownLeft,
   History,
   Loader2,
@@ -115,6 +116,26 @@ function detectLiveTarget(text: string):
   return null;
 }
 
+function detectTargetAppFromInput(
+  text: string,
+  liveTarget: { type: "github"; repo: string } | { type: "url"; url: string } | null,
+  fallbackApp: string
+): string {
+  if (liveTarget?.type === "github") return "GitHub";
+  const lower = text.toLowerCase();
+  if (/\bfigma\b/.test(lower)) return "Figma";
+  if (/\blinear\b/.test(lower)) return "Linear";
+  if (/\bgithub\b|\bpull request\b|\bcommit/.test(lower)) return "GitHub";
+  if (/\bbuffer\b/.test(lower)) return "Buffer";
+  if (/\bclassroom\b/.test(lower)) return "Google Classroom";
+  if (/\bwhatsapp\b/.test(lower)) return "WhatsApp";
+  if (/\bslack\b/.test(lower)) return "Slack";
+  if (/\bgoogle sheets\b|\bspreadsheet\b/.test(lower)) return "Google Sheets";
+  if (/\bemail\b|\bmail\b|\bwebmail\b/.test(lower)) return "Work Email";
+  if (liveTarget?.type === "url") return "Live Website";
+  return fallbackApp;
+}
+
 interface WorkDeskProps {
   workspace: Workspace;
   siblingWorkspaces: BlockedWorkspaceRef[];
@@ -169,9 +190,23 @@ export function WorkDesk({
   });
 
   const [runningRoutineId, setRunningRoutineId] = useState<string | null>(null);
+  const [cronCountdowns, setCronCountdowns] = useState<Record<string, number>>(
+    {}
+  );
+  const cronTimersRef = useRef<
+    Record<string, ReturnType<typeof setInterval>>
+  >({});
   const [approvalFilter, setApprovalFilter] = useState<ApprovalFilter>("all");
   const [profileOpen, setProfileOpen] = useState(false);
   const [deskError, setDeskError] = useState<string | null>(null);
+
+  // Clean up any active cron intervals on unmount
+  useEffect(() => {
+    const timers = cronTimersRef.current;
+    return () => {
+      Object.values(timers).forEach((id) => clearInterval(id));
+    };
+  }, []);
 
   const missingApp = useMemo(
     () => detectMissingApp(commandInput, workspace.connectedTools),
@@ -283,6 +318,12 @@ export function WorkDesk({
         onUpdateConnectors({ githubRepo: data.repo || liveTarget.repo });
       }
 
+      const resolvedTargetApp = detectTargetAppFromInput(
+        trimmed,
+        liveTarget,
+        workspace.connectedTools[0] || "Work Email"
+      );
+
       const newItem: ReviewItem = {
         id: `rev_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
         workspaceId: workspace.id,
@@ -294,16 +335,14 @@ export function WorkDesk({
               ? "Live Website Audit"
               : opts?.fromResume
                 ? "Picked Up Where You Left Off"
-                : "Command Bar",
+                : "On Demand",
         priority: data.result.priority,
         status: "pending",
         createdAt: "Just now",
         confidence: data.result.confidence,
         draftContent: data.result.draftContent,
         dispatchTarget: {
-          app: /\b(email|mail)\b/i.test(trimmed)
-            ? "Work Email"
-            : workspace.connectedTools[0] || "Work Email",
+          app: resolvedTargetApp,
           recipient: workspace.people.reportsTo || "Team",
           accountUsed: workspace.accountIdentity,
         },
@@ -377,7 +416,10 @@ export function WorkDesk({
     setLastCommand(null);
   };
 
-  const handleRunRoutine = async (routine: WorkspaceRoutine) => {
+  const handleRunRoutine = async (
+    routine: WorkspaceRoutine,
+    opts?: { fromCron?: boolean }
+  ) => {
     if (runningRoutineId) return;
     setRunningRoutineId(routine.id);
     setDeskError(null);
@@ -385,8 +427,12 @@ export function WorkDesk({
     onLogSteps([
       createFrontendStep(
         "READ",
-        `READ · ${routine.name}`,
-        `Started "${routine.name}" for ${workspace.org} using ${workspace.connectedTools.slice(0, 2).join(" & ") || "connected apps"}.`
+        opts?.fromCron
+          ? "READ · Scheduled Cron Triggered"
+          : `READ · ${routine.name}`,
+        opts?.fromCron
+          ? `Scheduled auto-run fired for "${routine.name}" inside ${workspace.org}.`
+          : `Started "${routine.name}" for ${workspace.org} using ${workspace.connectedTools.slice(0, 2).join(" & ") || "connected apps"}.`
       ),
     ]);
 
@@ -418,7 +464,9 @@ export function WorkDesk({
         id: `rev_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
         workspaceId: workspace.id,
         title: data.result.title,
-        routineTrigger: `${routine.name} (${routine.cadence})`,
+        routineTrigger: opts?.fromCron
+          ? `Scheduled Auto-Run · ${routine.name}`
+          : `${routine.name} (${routine.cadence})`,
         priority: data.result.priority,
         status: "pending",
         createdAt: "Just now",
@@ -444,6 +492,55 @@ export function WorkDesk({
     } finally {
       setRunningRoutineId(null);
     }
+  };
+
+  const handleToggleRoutineCron = (routine: WorkspaceRoutine) => {
+    const existingTimer = cronTimersRef.current[routine.id];
+    if (existingTimer) {
+      clearInterval(existingTimer);
+      delete cronTimersRef.current[routine.id];
+      setCronCountdowns((prev) => {
+        const next = { ...prev };
+        delete next[routine.id];
+        return next;
+      });
+      onLogSteps([
+        createFrontendStep(
+          "READ",
+          "READ · Auto-Run Paused",
+          `Turned off scheduled auto-run for "${routine.name}".`
+        ),
+      ]);
+      return;
+    }
+
+    let remaining = 15;
+    setCronCountdowns((prev) => ({ ...prev, [routine.id]: remaining }));
+    onLogSteps([
+      createFrontendStep(
+        "LOCK",
+        "LOCK · Auto-Run Armed",
+        `Armed scheduled auto-run for "${routine.name}" — next check fires in 15s.`
+      ),
+    ]);
+
+    const timerId = setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        clearInterval(timerId);
+        delete cronTimersRef.current[routine.id];
+        setCronCountdowns((prev) => {
+          const next = { ...prev };
+          delete next[routine.id];
+          return next;
+        });
+        void handleRunRoutine(routine, { fromCron: true });
+      } else {
+        setCronCountdowns((prev) => ({ ...prev, [routine.id]: remaining }));
+      }
+    }, 1000);
+
+    cronTimersRef.current[routine.id] = timerId;
   };
 
   const habitsCount = workspace.learnedPatterns.length;
@@ -622,6 +719,9 @@ export function WorkDesk({
           <div className="overflow-hidden rounded-xl border border-[#DCE3ED] bg-white divide-y divide-[#E6ECF4]">
             {workspace.routines.map((routine) => {
               const isRunning = runningRoutineId === routine.id;
+              const cronSeconds = cronCountdowns[routine.id];
+              const isCronActive = typeof cronSeconds === "number";
+
               return (
                 <div
                   key={routine.id}
@@ -637,24 +737,48 @@ export function WorkDesk({
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleRunRoutine(routine)}
-                    disabled={Boolean(runningRoutineId)}
-                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[8px] border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-[13px] font-medium text-[#171717] transition hover:bg-[#F6F8FB] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {isRunning ? (
-                      <>
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        Running...
-                      </>
-                    ) : (
-                      <>
-                        <Play className="h-3 w-3 fill-current" />
-                        Run Now
-                      </>
-                    )}
-                  </button>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleRoutineCron(routine)}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium tabular-nums transition active:scale-[0.97] ${
+                        isCronActive
+                          ? "bg-[#E6F6EE] text-[#147A4B]"
+                          : "border border-[#DCE3ED] bg-[#F6F8FB] text-[#64748B] hover:border-[#CBD5E1] hover:text-[#171717]"
+                      }`}
+                    >
+                      {isCronActive ? (
+                        <>
+                          <span className="animate-live-dot h-1.5 w-1.5 rounded-full bg-[#147A4B]" />
+                          Auto-runs in {cronSeconds}s
+                        </>
+                      ) : (
+                        <>
+                          <Clock className="h-3 w-3" />
+                          Auto-Run: Off
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleRunRoutine(routine)}
+                      disabled={Boolean(runningRoutineId)}
+                      className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[8px] border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-[13px] font-medium text-[#171717] transition hover:bg-[#F6F8FB] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {isRunning ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          Running...
+                        </>
+                      ) : (
+                        <>
+                          <Play className="h-3 w-3 fill-current" />
+                          Run Now
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
               );
             })}
