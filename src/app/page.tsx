@@ -622,26 +622,28 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={() => handleSetFullScreen(false)}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium transition active:scale-[0.98] ${
+                  title="Split View"
+                  aria-label="Split View"
+                  className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition active:scale-[0.97] ${
                     !isFullScreen
                       ? "bg-[#171717] text-white"
                       : "text-[#475569] hover:text-[#171717]"
                   }`}
                 >
                   <Columns2 className="h-3.5 w-3.5" />
-                  Split View
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSetFullScreen(true)}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium transition active:scale-[0.98] ${
+                  title="Full Screen"
+                  aria-label="Full Screen"
+                  className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition active:scale-[0.97] ${
                     isFullScreen
                       ? "bg-[#171717] text-white"
                       : "text-[#475569] hover:text-[#171717]"
                   }`}
                 >
                   <Maximize2 className="h-3.5 w-3.5" />
-                  Full Screen
                 </button>
               </div>
             </div>
