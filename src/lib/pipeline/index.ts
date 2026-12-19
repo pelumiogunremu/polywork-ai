@@ -38,7 +38,7 @@ function inferMcpAppInteractions(
   if (isRevision) {
     return {
       readSteps: [],
-      targetApp: connected[0] || "Work Email",
+      targetApp: connected[0] || "Email",
       isExecution: /\b(figma|wireframe|design|screen|roadmap|table|github|repo|audit|code|grade|slides?)\b/i.test(lower),
     };
   }

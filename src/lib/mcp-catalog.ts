@@ -56,8 +56,16 @@ const MCP_PROFILES: Record<string, McpAppProfile> = {
     handshakeMs: 105,
     discoverMs: 68,
   },
+  email: {
+    appName: "Email",
+    tools: ["threads.list", "drafts.create", "messages.send"],
+    readMethod: "threads.list",
+    writeMethod: "messages.send",
+    handshakeMs: 105,
+    discoverMs: 68,
+  },
   "work email": {
-    appName: "Work Email",
+    appName: "Email",
     tools: ["threads.list", "drafts.create", "messages.send"],
     readMethod: "threads.list",
     writeMethod: "messages.send",

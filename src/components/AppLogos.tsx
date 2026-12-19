@@ -230,6 +230,7 @@ export function AppBrandLogo({ appName }: { appName: string }) {
       return <SlackLogo />;
     case "Linear":
       return <LinearLogo />;
+    case "Email":
     case "Work Email":
     case "Work Webmail":
     case "Brand Webmail":

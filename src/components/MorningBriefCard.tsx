@@ -62,7 +62,7 @@ function buildRoleMorningBrief(workspace: Workspace): BriefItem[] {
       },
       {
         id: `mb_${base}_4`,
-        source: "Work Email",
+        source: "Email",
         severity: "action",
         summary: "2 inbound B2B proposal requests waiting past 20 hours (24h SLA deadline approaching).",
         prompt: "Cross-check both inbound B2B leads against the Master CRM Sheet, verify qualified budget/scope criteria, draft tailored proposal follow-up emails from our brand address, and update the CRM status column.",
@@ -102,7 +102,7 @@ function buildRoleMorningBrief(workspace: Workspace): BriefItem[] {
       },
       {
         id: `mb_${base}_3`,
-        source: "Work Email",
+        source: "Email",
         severity: "action",
         summary: "Program Director requested mid-cohort mastery breakdown & at-risk learner list before Friday.",
         prompt: "Cross-check attendance logs, Lab 1–4 progression, and rubric feedback across Google Classroom and Google Sheets; draft a concise executive update email to the Program Director flagging at-risk learners and intervention steps.",
@@ -163,7 +163,7 @@ function buildRoleMorningBrief(workspace: Workspace): BriefItem[] {
       },
       {
         id: `mb_${base}_5`,
-        source: "Work Email",
+        source: "Email",
         severity: "action",
         summary: "Client stakeholder asked for a concise Friday progress summary with preview links & next milestones.",
         prompt: "Pull verified shipped items from GitHub, design review status from Figma, and pending client decisions; draft a jargon-free weekly demo email ready for approval and update the client tracker sheet.",
@@ -202,7 +202,7 @@ function buildRoleMorningBrief(workspace: Workspace): BriefItem[] {
     },
     {
       id: `mb_${base}_4`,
-      source: "Work Email",
+      source: "Email",
       severity: "action",
       summary: "MD asked for Monday's strategy brief covering active client risks, sprint readiness & decisions needed.",
       prompt: "Synthesize RetailFlow's pending kickoff gate, ENG-214's demo risk, and ENG-219's QA gap into a crisp 3-bullet executive brief for the MD (decision needed on line 1), draft it in Work Email, and flag tomorrow's 10 AM client demo dependency.",

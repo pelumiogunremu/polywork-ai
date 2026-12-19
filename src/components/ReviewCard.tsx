@@ -152,7 +152,7 @@ export function ReviewCard({
 
   const isSent = item.status === "approved" && Boolean(item.executionReceipt);
   const targetApp =
-    item.dispatchTarget?.app || workspace.connectedTools[0] || "Work Email";
+    item.dispatchTarget?.app || workspace.connectedTools[0] || "Email";
   const recipient =
     item.dispatchTarget?.recipient || workspace.people.reportsTo || "Team";
   const accountUsed =

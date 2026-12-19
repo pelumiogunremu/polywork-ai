@@ -154,7 +154,7 @@ function detectTargetAppFromInput(
   if (/\bwhatsapp\b/.test(lower)) return "WhatsApp";
   if (/\bslack\b/.test(lower)) return "Slack";
   if (/\bgoogle sheets\b|\bspreadsheet\b/.test(lower)) return "Google Sheets";
-  if (/\bemail\b|\bmail\b|\bwebmail\b/.test(lower)) return "Work Email";
+  if (/\bemail\b|\bmail\b|\bwebmail\b/.test(lower)) return "Email";
   if (liveTarget?.type === "url") return "Live Website";
   return fallbackApp;
 }
@@ -478,7 +478,7 @@ export function WorkDesk({
       const resolvedTargetApp = detectTargetAppFromInput(
         trimmed,
         liveTarget,
-        workspace.connectedTools[0] || "Work Email"
+        workspace.connectedTools[0] || "Email"
       );
 
       const newItem: ReviewItem = {

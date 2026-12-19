@@ -430,7 +430,7 @@ export default function HomePage() {
       confidence: gig.fitScore,
       draftContent: pitchContent,
       dispatchTarget: {
-        app: "Work Email",
+        app: "Email",
         recipient: gig.client,
         accountUsed: targetWs.accountIdentity,
       },

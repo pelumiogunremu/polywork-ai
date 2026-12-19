@@ -50,8 +50,8 @@ const APP_CATALOG: Record<string, IntegrationApp> = {
     description: "Sprint tickets & status",
     protocol: "OAuth",
   },
-  "Work Email": {
-    name: "Work Email",
+  "Email": {
+    name: "Email",
     description: "Send & verify emails",
     protocol: "OAuth",
   },
@@ -126,23 +126,23 @@ function getTailoredRoleApps(
       combined
     )
   ) {
-    names = ["Google Classroom", "Google Sheets", "Work Email", "Calendar", "Figma"];
+    names = ["Google Classroom", "Google Sheets", "Email", "Calendar", "Figma"];
   } else if (
     /market|growth|media|content|social|brand|campaign|crm/.test(combined)
   ) {
-    names = ["Buffer", "Google Sheets", "Work Email", "Calendar", "Paystack"];
+    names = ["Buffer", "Google Sheets", "Email", "Calendar", "Paystack"];
   } else if (
     /design|figma|freelance|client|studio|product|frontend|build|dev/.test(
       combined
     )
   ) {
-    names = ["Figma", "WhatsApp", "Work Email", "Linear", "Paystack"];
+    names = ["Figma", "WhatsApp", "Email", "Linear", "Paystack"];
   } else if (workMode === "Execute") {
-    names = ["Figma", "WhatsApp", "Work Email", "Linear", "Paystack"];
+    names = ["Figma", "WhatsApp", "Email", "Linear", "Paystack"];
   } else if (workMode === "Hybrid") {
-    names = ["Google Classroom", "Google Sheets", "Work Email", "Calendar", "Figma"];
+    names = ["Google Classroom", "Google Sheets", "Email", "Calendar", "Figma"];
   } else {
-    names = ["Linear", "Work Email", "Calendar", "Google Sheets", "Paystack"];
+    names = ["Linear", "Email", "Calendar", "Google Sheets", "Paystack"];
   }
 
   return names.map((n) => APP_CATALOG[n]).filter(Boolean);
@@ -165,7 +165,7 @@ const MODE_PRESETS: Record<
     defaultRole: "Operations Lead",
     defaultOrg: "Northstar Studio",
     defaultEmail: "ops@northstar.example",
-    defaultApps: ["Slack", "Linear", "Work Email", "Calendar"],
+    defaultApps: ["Slack", "Linear", "Email", "Calendar"],
     rules:
       "Always verify team 'Done' claims against live tickets before reporting.\nKeep leadership updates short, clear, and action-focused.\nEscalate urgent blockers before client demos.",
     redLines:
@@ -176,7 +176,7 @@ const MODE_PRESETS: Record<
     defaultRole: "Freelance Product Builder",
     defaultOrg: "Independent Client Work",
     defaultEmail: "hello@myfreelance.example",
-    defaultApps: ["GitHub", "Figma", "WhatsApp", "Work Email"],
+    defaultApps: ["GitHub", "Figma", "WhatsApp", "Email"],
     rules:
       "Compare every new client request against the signed scope before coding.\nGive clients 2 clear options (Phase 1 launch vs. Phase 2 add-on).\nKeep updates visual and jargon-free.",
     redLines:
@@ -187,7 +187,7 @@ const MODE_PRESETS: Record<
     defaultRole: "Part-Time Cohort Instructor",
     defaultOrg: "SkillBridge Academy",
     defaultEmail: "instructor@skillbridge.example",
-    defaultApps: ["Google Classroom", "Work Email", "Google Sheets", "Calendar"],
+    defaultApps: ["Google Classroom", "Email", "Google Sheets", "Calendar"],
     rules:
       "Grade work on real understanding, not just whether code runs.\nPrompt students to re-upload wrong files instead of giving an automatic 0.\nKeep feedback warm and practical.",
     redLines:
@@ -641,7 +641,7 @@ export function NewUserOnboarding({
     const cleanOrg = orgName.trim() || "My Company";
     const cleanRole = roleName.trim() || "Specialist";
     const cleanEmail = workEmail.trim() || "work@example.com";
-    const apps = selectedApps.length > 0 ? selectedApps : ["Work Email"];
+    const apps = selectedApps.length > 0 ? selectedApps : ["Email"];
     const rules = rulesText
       .split("\n")
       .map((r) => r.trim())
@@ -906,7 +906,7 @@ export function NewUserOnboarding({
 
             <div>
               <label className="block text-[12px] font-semibold text-[#334155]">
-                Work Email for This Job
+                Email for This Job
               </label>
               <input
                 type="email"

@@ -248,7 +248,7 @@ export async function POST(req: NextRequest) {
           actor: "BACKEND",
           actionType: "BLOCKED",
           badge: "BLOCKED · Mix-Up Shield",
-          summary: `Blocked MCP write to ${targetApp || workspace.connectedTools[0] || "Work Email"}! Caught reference to another job (${audit.flaggedTokens.join(", ")}) inside ${workspace.org}.`,
+          summary: `Blocked MCP write to ${targetApp || workspace.connectedTools[0] || "Email"}! Caught reference to another job (${audit.flaggedTokens.join(", ")}) inside ${workspace.org}.`,
           timestamp: now,
           protocol: "SHIELD",
         },
@@ -263,7 +263,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const app = targetApp || workspace.connectedTools[0] || "Work Email";
+    const app = targetApp || workspace.connectedTools[0] || "Email";
     const to = recipient || workspace.people?.reportsTo || "Team";
     const activeWebhook = (
       body.webhookUrl ||
