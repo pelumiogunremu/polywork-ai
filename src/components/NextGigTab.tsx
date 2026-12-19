@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import {
   ArrowRight,
+  ArrowUpRight,
   Award,
   BookOpen,
   Briefcase,
@@ -11,6 +12,7 @@ import {
   Compass,
   Copy,
   FileText,
+  Globe,
   Loader2,
   MapPin,
   Search,
@@ -40,9 +42,9 @@ interface NextGigTabProps {
   onWriteApplication: (gig: GigOpportunity, customPitch?: string) => void;
 }
 
-type GrowthSubTab = "gigs" | "cv" | "pathways";
+type GrowthSubTab = "matched" | "cv" | "portfolio" | "career";
 
-const SAMPLE_GIG_TEXT =
+const SAMPLE_WORK_TEXT =
   "Fractional Growth & Content Ops Lead — Remote (10 hrs/wk, $1,000/mo). We need someone to audit our Buffer calendar, keep LinkedIn and Instagram reporting cleanly separated, and protect our founder's calendar from unqualified discovery calls.";
 
 export function NextGigTab({
@@ -54,32 +56,54 @@ export function NextGigTab({
   onAddGig,
   onWriteApplication,
 }: NextGigTabProps) {
-  const [subTab, setSubTab] = useState<GrowthSubTab>("gigs");
+  const [subTab, setSubTab] = useState<GrowthSubTab>("matched");
   const [gigText, setGigText] = useState("");
   const [isChecking, setIsChecking] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [savedPitches, setSavedPitches] = useState<Record<string, string>>({});
   const [copiedCv, setCopiedCv] = useState(false);
+  const [selectedCvWsId, setSelectedCvWsId] = useState<string>(
+    workspaces[0]?.id || ""
+  );
+  const [portfolioUrl, setPortfolioUrl] = useState<string>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        return localStorage.getItem("polywork_portfolio_url") || "";
+      } catch {
+        return "";
+      }
+    }
+    return "";
+  });
+  const [portfolioDraftUrl, setPortfolioDraftUrl] = useState(portfolioUrl);
 
   const completedItems = useMemo(
     () => reviewItems.filter((i) => i.status === "approved"),
     [reviewItems]
   );
 
-  // Real-time skill graph derived from active workspaces + completed deliverables
-  const liveSkills = useMemo(() => {
+  const activeCvWorkspace =
+    workspaces.find((w) => w.id === selectedCvWsId) || workspaces[0];
+
+  const roleCompletedItems = useMemo(
+    () =>
+      activeCvWorkspace
+        ? completedItems.filter((i) => i.workspaceId === activeCvWorkspace.id)
+        : [],
+    [completedItems, activeCvWorkspace]
+  );
+
+  const roleSkills = useMemo(() => {
+    if (!activeCvWorkspace) return [];
     const set = new Set<string>();
-    workspaces.forEach((ws) => {
-      if (ws.role) set.add(ws.role);
-      ws.connectedTools.slice(0, 3).forEach((t) => set.add(t));
-    });
-    completedItems.forEach((item) => {
+    if (activeCvWorkspace.role) set.add(activeCvWorkspace.role);
+    activeCvWorkspace.connectedTools.forEach((t) => set.add(t));
+    roleCompletedItems.forEach((item) => {
       if (item.dispatchTarget?.app) set.add(item.dispatchTarget.app);
     });
-    return Array.from(set).slice(0, 12);
-  }, [workspaces, completedItems]);
+    return Array.from(set).slice(0, 10);
+  }, [activeCvWorkspace, roleCompletedItems]);
 
-  // Dynamic career pathways mapped from active roles + completed proof of work
   const careerPathways = useMemo(() => {
     const hasOps = workspaces.some((w) =>
       /ops|eng|manager|product|lead/i.test(`${w.role} ${w.name}`)
@@ -100,7 +124,7 @@ export function NextGigTab({
         targetComp: "$2,500 – $4,000 / mo",
         readiness: Math.min(96, (hasOps ? 82 : 64) + boost),
         whyNow:
-          "Your verified Pre-Flight Gates, sprint reconciliations, and MD escalations directly match global fractional COO retainers.",
+          "Verified kickoff gates, sprint reconciliations, and MD escalations directly match global fractional COO retainers.",
         nextSkills: [
           "SOC 2 & Security Compliance Ops",
           "Multi-Team OKR & Margin Forecasting",
@@ -123,7 +147,7 @@ export function NextGigTab({
         targetComp: "$2,000 – $3,200 / mo",
         readiness: Math.min(95, (hasMarketing ? 80 : 62) + boost),
         whyNow:
-          "Combining clean per-platform attribution, CRM qualification gates, and AI content QA puts you in the top 5% of remote growth leads.",
+          "Clean per-platform attribution, CRM qualification gates, and content QA put you ahead of most remote growth leads.",
         nextSkills: [
           "B2B Attribution & Pipeline SQL",
           "CRM Lifecycle Automation (Attio / HubSpot)",
@@ -146,7 +170,7 @@ export function NextGigTab({
         targetComp: "$1,800 – $3,500 / mo",
         readiness: Math.min(94, (hasData ? 84 : 66) + boost),
         whyNow:
-          "Organizations across Africa, Europe, and the US are hiring practitioners who can both build agentic workflows and train teams.",
+          "Companies are hiring practitioners who can both build agentic workflows and train teams to adopt them.",
         nextSkills: [
           "Context Engineering & Multi-Agent Evals",
           "Enterprise MCP Server Architecture",
@@ -155,7 +179,7 @@ export function NextGigTab({
         courses: [
           {
             title: "DeepLearning.AI — Building Agentic AI Systems",
-            duration: "2 wks · Free / Certificate",
+            duration: "2 wks · Certificate",
           },
           {
             title: "Model Context Protocol (MCP) Engineering Guide",
@@ -166,30 +190,52 @@ export function NextGigTab({
     ];
   }, [workspaces, completedItems.length]);
 
-  const handleCopyCv = () => {
+  const handleCopyRoleCv = () => {
+    if (!activeCvWorkspace) return;
     const lines = [
-      `${displayName.toUpperCase()} — LIVE POLYWORK CV & PORTFOLIO`,
-      `Verified across ${workspaces.length} active roles · ${completedItems.length} executed deliverables`,
+      `${displayName.toUpperCase()} — ${activeCvWorkspace.role.toUpperCase()}`,
+      `${activeCvWorkspace.org} · ${activeCvWorkspace.workMode} Mode`,
       "",
-      "ACTIVE ROLES:",
-      ...workspaces.map(
-        (w) =>
-          `- ${w.role} at ${w.org} (${w.workMode} Mode) — ${w.mandate.outcomeX}`
-      ),
+      "CORE MANDATE:",
+      activeCvWorkspace.mandate.outcomeX,
       "",
-      "VERIFIED PROOF OF WORK:",
-      ...(completedItems.length > 0
-        ? completedItems.map(
+      `VERIFIED DELIVERABLES (${roleCompletedItems.length}):`,
+      ...(roleCompletedItems.length > 0
+        ? roleCompletedItems.map(
             (i) =>
-              `- ${i.title} (${i.executionReceipt?.summary || "Verified via PolyWork MCP"})`
+              `- ${i.title} (${i.executionReceipt?.summary || "Completed & verified"})`
           )
-        : ["- Live deliverables automatically append here on every approved task."]),
+        : ["- Completed deliverables from this role automatically append here."]),
       "",
-      `CORE SKILLS & TOOLS: ${liveSkills.join(", ")}`,
+      `TOOLS & SKILLS: ${roleSkills.join(", ")}`,
     ];
     navigator.clipboard?.writeText(lines.join("\n"));
     setCopiedCv(true);
     window.setTimeout(() => setCopiedCv(false), 2000);
+  };
+
+  const handleSavePortfolioUrl = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = portfolioDraftUrl.trim();
+    const normalized =
+      clean && !/^https?:\/\//i.test(clean) ? `https://${clean}` : clean;
+    setPortfolioUrl(normalized);
+    setPortfolioDraftUrl(normalized);
+    try {
+      localStorage.setItem("polywork_portfolio_url", normalized);
+    } catch {
+      // ignore storage errors
+    }
+    if (normalized) {
+      onLogSteps([
+        createFrontendStep(
+          "READ",
+          "Portfolio Agent · Site Linked",
+          `Connected ${normalized} — new verified deliverables will sync into your portfolio updates.`,
+          { protocol: "AI" }
+        ),
+      ]);
+    }
   };
 
   const handleCheckFit = async () => {
@@ -202,8 +248,8 @@ export function NextGigTab({
     onLogSteps([
       createFrontendStep(
         "READ",
-        "Career Agent · Evaluating Fit",
-        `Matching pasted opportunity against your live CV (${workspaces.length} roles, ${completedItems.length} verified deliverables).`,
+        "Career Agent · Checking Fit",
+        `Evaluating this role against your ${workspaces.length} active role CVs.`,
         { protocol: "AI" }
       ),
     ]);
@@ -227,23 +273,24 @@ export function NextGigTab({
 
       if (!res.ok || !data.result) {
         setErrorMsg(
-          data.error || "Could not check this gig right now. Please try again."
+          data.error || "Could not check this role right now. Please try again."
         );
         return;
       }
 
       const newGig: GigOpportunity = {
         id: `gig_${Date.now()}`,
-        title: data.result.title || "Matched Remote Gig",
-        client: data.result.client || "Remote Client",
+        title: data.result.title || "Matched Remote Role",
+        client: data.result.client || "Remote Company",
         location: data.result.location || "Remote",
         compensation: data.result.compensation || "Competitive",
         type: data.result.type || "Part-Time Retainer",
-        matchedWorkspaceId: data.result.matchedWorkspaceId || workspaces[0]?.id || "ops",
+        matchedWorkspaceId:
+          data.result.matchedWorkspaceId || workspaces[0]?.id || "ops",
         fitScore: Number(data.result.fitScore) || 90,
         whyItFits:
           data.result.whyItFits ||
-          "Matches your active job experience and weekly routines.",
+          "Matches your active role experience and completed deliverables.",
         skills: Array.isArray(data.result.skills) ? data.result.skills : [],
         postedAgo: "Just checked",
       };
@@ -258,7 +305,7 @@ export function NextGigTab({
       onAddGig(newGig, data.result.draftPitch);
       setGigText("");
     } catch {
-      setErrorMsg("Network issue while checking gig fit. Please try again.");
+      setErrorMsg("Network issue while checking fit. Please try again.");
     } finally {
       setIsChecking(false);
     }
@@ -266,7 +313,7 @@ export function NextGigTab({
 
   return (
     <div className="space-y-6">
-      {/* Closed-Loop Growth Navigation Pills */}
+      {/* 4 Clean Sub-Tabs: Matched | CV | Portfolio | Career */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
           role="tablist"
@@ -275,20 +322,26 @@ export function NextGigTab({
           {(
             [
               {
-                id: "gigs" as const,
-                label: "Matched Gigs",
+                id: "matched" as const,
+                label: "Matched",
                 icon: Briefcase,
                 count: gigs.length,
               },
               {
                 id: "cv" as const,
-                label: "Live CV & Portfolio",
+                label: "CV",
                 icon: FileText,
+                count: workspaces.length,
+              },
+              {
+                id: "portfolio" as const,
+                label: "Portfolio",
+                icon: Globe,
                 count: completedItems.length,
               },
               {
-                id: "pathways" as const,
-                label: "Career Pathways & Skills",
+                id: "career" as const,
+                label: "Career",
                 icon: Compass,
                 count: careerPathways.length,
               },
@@ -321,12 +374,12 @@ export function NextGigTab({
 
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F6EE] px-2.5 py-1 text-[11.5px] font-medium text-[#147A4B]">
           <TrendingUp className="h-3.5 w-3.5" />
-          Auto-synced with your {workspaces.length} jobs
+          Synced
         </span>
       </div>
 
-      {/* TAB 1: MATCHED GIGS (Research & 1-Click Approve Application) */}
-      {subTab === "gigs" && (
+      {/* TAB 1: MATCHED */}
+      {subTab === "matched" && (
         <div className="space-y-6">
           <section className="rounded-xl border border-[#DCE3ED] bg-white p-5">
             <div className="flex items-center gap-2">
@@ -334,13 +387,12 @@ export function NextGigTab({
                 <Search className="h-3.5 w-3.5" />
               </span>
               <h2 className="font-serif text-[20px] font-medium tracking-[-0.02em] text-[#171717]">
-                Check Any New Opportunity Against Your Live CV
+                Search New Work
               </h2>
             </div>
             <p className="mt-1 text-[13px] text-[#64748B]">
-              Paste a job post or client brief. Your Career Agent scores fit
-              against your real-time portfolio and drafts a ready-to-approve
-              application.
+              Paste a job description or client brief to see how well it fits
+              your role-specific CVs.
             </p>
 
             <textarea
@@ -358,10 +410,10 @@ export function NextGigTab({
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
-                onClick={() => setGigText(SAMPLE_GIG_TEXT)}
+                onClick={() => setGigText(SAMPLE_WORK_TEXT)}
                 className="text-[12px] font-medium text-[#64748B] underline decoration-[#CBD5E1] underline-offset-4 transition hover:text-[#171717]"
               >
-                Use sample gig post
+                Use sample role
               </button>
 
               <button
@@ -373,11 +425,11 @@ export function NextGigTab({
                 {isChecking ? (
                   <>
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    Evaluating with Live CV...
+                    Checking...
                   </>
                 ) : (
                   <>
-                    Check Fit &amp; Prepare Application
+                    Check Fit
                     <ArrowRight className="h-3.5 w-3.5" />
                   </>
                 )}
@@ -387,8 +439,8 @@ export function NextGigTab({
 
           <section className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="font-serif text-[20px] font-medium tracking-[-0.02em] text-[#171717] sm:text-[22px]">
-                Researched &amp; Ready for Your Approval
+              <h2 className="font-serif text-[20px] font-medium tracking-[-0.02em] text-[#171717]">
+                Matched
               </h2>
               <span className="tabular-nums text-[12px] text-[#64748B]">
                 {gigs.length} opportunities
@@ -410,7 +462,7 @@ export function NextGigTab({
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F6EE] px-2.5 py-0.5 tabular-nums text-[11.5px] font-semibold text-[#147A4B]">
-                            {gig.fitScore}% CV Match
+                            {gig.fitScore}% Fit
                           </span>
                           <h3 className="mt-2 text-[15px] font-semibold tracking-[-0.01em] text-[#171717]">
                             {gig.title}
@@ -430,14 +482,14 @@ export function NextGigTab({
 
                       {matchedWs && (
                         <div className="mt-3 flex flex-wrap items-center gap-2 text-[11.5px]">
-                          <span className="text-[#64748B]">Backed by:</span>
+                          <span className="text-[#64748B]">CV used:</span>
                           <span
                             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-medium ${ACCENT_PILL[matchedWs.accent]}`}
                           >
                             <span
                               className={`h-1.5 w-1.5 rounded-full ${ACCENT_DOT[matchedWs.accent]}`}
                             />
-                            {matchedWs.org} ({matchedWs.role})
+                            {matchedWs.role}
                           </span>
                         </div>
                       )}
@@ -465,7 +517,7 @@ export function NextGigTab({
                       {gig.pitched ? (
                         <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[#147A4B]">
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          Queued to Approve
+                          Draft Ready
                         </span>
                       ) : (
                         <button
@@ -473,10 +525,10 @@ export function NextGigTab({
                           onClick={() =>
                             onWriteApplication(gig, savedPitches[gig.id])
                           }
-                          className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12px] font-medium text-[#171717] transition hover:bg-[#F6F8FB] active:scale-[0.98]"
+                          className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#171717] px-3.5 py-1.5 text-[12px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98]"
                         >
-                          <Briefcase className="h-3.5 w-3.5 text-[#475569]" />
-                          Review &amp; Apply
+                          Apply
+                          <ArrowRight className="h-3.5 w-3.5" />
                         </button>
                       )}
                     </div>
@@ -488,123 +540,105 @@ export function NextGigTab({
         </div>
       )}
 
-      {/* TAB 2: LIVE AUTO-UPDATING CV & PORTFOLIO */}
-      {subTab === "cv" && (
+      {/* TAB 2: PER-ROLE CV */}
+      {subTab === "cv" && activeCvWorkspace && (
         <section className="animate-slide-fade space-y-5 rounded-xl border border-[#DCE3ED] bg-white p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E6ECF4] pb-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="inline-flex h-2 w-2 rounded-full bg-[#147A4B]" />
-                <span className="text-[11.5px] font-semibold uppercase tracking-wide text-[#147A4B]">
-                  Live Auto-Updating Profile
-                </span>
-              </div>
-              <h2 className="mt-1 font-serif text-[24px] font-medium tracking-[-0.02em] text-[#171717]">
-                {displayName} — Verified Multi-Role CV &amp; Portfolio
-              </h2>
-              <p className="mt-1 text-[13px] text-[#64748B]">
-                Every task you execute and approve updates your verified proof of
-                work automatically — powering higher-accuracy gig matches.
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6ECF4] pb-4">
+            <div className="flex flex-wrap gap-1.5">
+              {workspaces.map((ws) => {
+                const active = ws.id === activeCvWorkspace.id;
+                return (
+                  <button
+                    key={ws.id}
+                    type="button"
+                    onClick={() => setSelectedCvWsId(ws.id)}
+                    className={`rounded-full px-3 py-1 text-[12px] font-medium transition ${
+                      active
+                        ? "bg-[#171717] text-white"
+                        : "bg-[#EDF1F7] text-[#475569] hover:text-[#171717]"
+                    }`}
+                  >
+                    {ws.role}
+                  </button>
+                );
+              })}
             </div>
 
             <button
               type="button"
-              onClick={handleCopyCv}
-              className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#171717] px-3.5 py-2 text-[12.5px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98]"
+              onClick={handleCopyRoleCv}
+              className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#171717] px-3.5 py-1.5 text-[12px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98]"
             >
               {copiedCv ? (
                 <>
                   <Check className="h-3.5 w-3.5" />
-                  Copied CV
+                  Copied
                 </>
               ) : (
                 <>
                   <Copy className="h-3.5 w-3.5" />
-                  Copy Live CV
+                  Copy CV
                 </>
               )}
             </button>
           </div>
 
-          {/* Active Experience Track */}
           <div>
-            <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[#64748B]">
-              Active Roles ({workspaces.length})
-            </h3>
-            <div className="mt-2.5 grid gap-3 sm:grid-cols-2">
-              {workspaces.map((ws) => (
-                <div
-                  key={ws.id}
-                  className="rounded-xl border border-[#E6ECF4] bg-[#F6F8FB] p-4"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[13.5px] font-semibold text-[#171717]">
-                      {ws.role}
-                    </span>
-                    <span className="rounded-full bg-white px-2 py-0.5 text-[10.5px] font-medium text-[#475569] ring-1 ring-[#DCE3ED]">
-                      {ws.workMode}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-[12px] font-medium text-[#475569]">
-                    {ws.org}
-                  </p>
-                  <p className="mt-2 text-[12px] leading-relaxed text-[#64748B]">
-                    {ws.mandate.outcomeX}
-                  </p>
-                </div>
-              ))}
-            </div>
+            <h2 className="font-serif text-[24px] font-medium tracking-[-0.02em] text-[#171717]">
+              {displayName} — {activeCvWorkspace.role}
+            </h2>
+            <p className="mt-1 text-[13px] text-[#64748B]">
+              {activeCvWorkspace.org} · {activeCvWorkspace.workMode} Mode ·
+              Updates automatically as you finish tasks in this workspace.
+            </p>
           </div>
 
-          {/* Real-Time Verified Proof of Work */}
-          <div>
-            <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[#64748B]">
-              Verified Deliverables Logged ({completedItems.length})
+          <div className="rounded-xl border border-[#E6ECF4] bg-[#F6F8FB] p-4">
+            <h3 className="text-[11.5px] font-semibold uppercase tracking-wide text-[#64748B]">
+              Role Mandate
             </h3>
-            {completedItems.length === 0 ? (
-              <div className="mt-2.5 rounded-xl border border-dashed border-[#CBD5E1] bg-[#F6F8FB] px-4 py-6 text-center text-[12.5px] text-[#64748B]">
-                Approve any task in your Work Desk to automatically add verified
-                proof of work to your live portfolio.
+            <p className="mt-1.5 text-[13px] leading-relaxed text-[#1E293B]">
+              {activeCvWorkspace.mandate.outcomeX}
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-[11.5px] font-semibold uppercase tracking-wide text-[#64748B]">
+              Verified Deliverables ({roleCompletedItems.length})
+            </h3>
+            {roleCompletedItems.length === 0 ? (
+              <div className="mt-2 rounded-xl border border-dashed border-[#CBD5E1] bg-[#F6F8FB] px-4 py-6 text-center text-[12.5px] text-[#64748B]">
+                Complete a task inside {activeCvWorkspace.org} to append
+                verified proof here.
               </div>
             ) : (
-              <div className="mt-2.5 space-y-2">
-                {completedItems.slice(0, 6).map((item) => {
-                  const ws = workspaces.find((w) => w.id === item.workspaceId);
-                  return (
-                    <div
-                      key={item.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DCE3ED] bg-white px-4 py-3"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-[13px] font-medium text-[#171717]">
-                          {item.title}
-                        </p>
-                        <p className="mt-0.5 text-[12px] text-[#64748B]">
-                          {ws ? `${ws.org} · ${ws.role}` : "Verified Delivery"}
-                          {item.executionReceipt?.appActions?.length
-                            ? ` · Executed across ${item.executionReceipt.appActions.length} apps`
-                            : ""}
-                        </p>
-                      </div>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F6EE] px-2.5 py-0.5 text-[11px] font-medium text-[#147A4B]">
-                        <CheckCircle2 className="h-3 w-3" />
-                        Verified
-                      </span>
+              <div className="mt-2 space-y-2">
+                {roleCompletedItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DCE3ED] bg-white px-4 py-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-medium text-[#171717]">
+                        {item.title}
+                      </p>
+                      <p className="mt-0.5 text-[12px] text-[#64748B]">
+                        {item.executionReceipt?.summary || "Verified delivery"}
+                      </p>
                     </div>
-                  );
-                })}
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#147A4B]" />
+                  </div>
+                ))}
               </div>
             )}
           </div>
 
-          {/* Live Skills Matrix */}
           <div>
-            <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[#64748B]">
-              Verified Skills &amp; Stack
+            <h3 className="text-[11.5px] font-semibold uppercase tracking-wide text-[#64748B]">
+              Tools &amp; Skills
             </h3>
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {liveSkills.map((skill) => (
+              {roleSkills.map((skill) => (
                 <span
                   key={skill}
                   className="rounded-md border border-[#DCE3ED] bg-[#F6F8FB] px-2.5 py-1 text-[12px] font-medium text-[#171717]"
@@ -617,16 +651,111 @@ export function NextGigTab({
         </section>
       )}
 
-      {/* TAB 3: CAREER PATHWAYS, NEXT SKILLS & COURSES */}
-      {subTab === "pathways" && (
+      {/* TAB 3: LIVE PORTFOLIO WEBSITE & PROOF OF WORK */}
+      {subTab === "portfolio" && (
+        <section className="animate-slide-fade space-y-5 rounded-xl border border-[#DCE3ED] bg-white p-6">
+          <div>
+            <h2 className="font-serif text-[22px] font-medium tracking-[-0.02em] text-[#171717]">
+              Portfolio
+            </h2>
+            <p className="mt-1 text-[13px] text-[#64748B]">
+              Link your portfolio website — your agent tracks completed work and
+              keeps case studies ready to publish automatically.
+            </p>
+          </div>
+
+          <form
+            onSubmit={handleSavePortfolioUrl}
+            className="flex flex-col gap-2 sm:flex-row"
+          >
+            <input
+              type="text"
+              value={portfolioDraftUrl}
+              onChange={(e) => setPortfolioDraftUrl(e.target.value)}
+              placeholder="https://yourportfolio.com"
+              className="min-w-0 flex-1 rounded-[8px] border border-[#DCE3ED] bg-[#F6F8FB] px-3.5 py-2 text-[13px] text-[#171717] placeholder:text-[#94A3B8] focus:border-[#171717] focus:bg-white focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[8px] bg-[#171717] px-4 py-2 text-[12.5px] font-medium text-white transition hover:bg-[#292929]"
+            >
+              <Globe className="h-3.5 w-3.5" />
+              Save Site
+            </button>
+          </form>
+
+          {portfolioUrl && (
+            <div className="overflow-hidden rounded-xl border border-[#DCE3ED] bg-[#F6F8FB]">
+              <div className="flex items-center justify-between border-b border-[#E6ECF4] bg-white px-4 py-2 text-[12px]">
+                <span className="truncate font-mono text-[#334155]">
+                  {portfolioUrl}
+                </span>
+                <a
+                  href={portfolioUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex shrink-0 items-center gap-1 font-medium text-[#171717] hover:underline"
+                >
+                  Open
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+              </div>
+              <iframe
+                src={portfolioUrl}
+                title="Portfolio Preview"
+                className="h-80 w-full bg-white"
+              />
+            </div>
+          )}
+
+          <div>
+            <h3 className="text-[11.5px] font-semibold uppercase tracking-wide text-[#64748B]">
+              Recent Work Ready for Your Portfolio ({completedItems.length})
+            </h3>
+            {completedItems.length === 0 ? (
+              <div className="mt-2 rounded-xl border border-dashed border-[#CBD5E1] bg-[#F6F8FB] px-4 py-6 text-center text-[12.5px] text-[#64748B]">
+                Completed tasks across all jobs will queue here as publish-ready
+                case studies.
+              </div>
+            ) : (
+              <div className="mt-2 space-y-2">
+                {completedItems.slice(0, 6).map((item) => {
+                  const ws = workspaces.find((w) => w.id === item.workspaceId);
+                  return (
+                    <div
+                      key={item.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DCE3ED] bg-[#F6F8FB]/70 px-4 py-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-[13px] font-medium text-[#171717]">
+                          {item.title}
+                        </p>
+                        <p className="mt-0.5 text-[12px] text-[#64748B]">
+                          {ws ? `${ws.org} · ${ws.role}` : "Completed Delivery"}
+                        </p>
+                      </div>
+                      <span className="rounded-full bg-[#E6F6EE] px-2.5 py-0.5 text-[11px] font-medium text-[#147A4B]">
+                        Ready
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* TAB 4: CAREER (UPSKILLING) */}
+      {subTab === "career" && (
         <section className="animate-slide-fade space-y-4">
           <div className="rounded-xl border border-[#DCE3ED] bg-white p-5">
             <h2 className="font-serif text-[21px] font-medium tracking-[-0.02em] text-[#171717]">
-              Mapped Career Pathways &amp; Next Skills to Build
+              Career &amp; Upskilling
             </h2>
             <p className="mt-1 text-[13px] text-[#64748B]">
-              Continuously updated from your active jobs, rules, and completed
-              deliverables — showing how to level up into higher-value retainers.
+              Focused skills and trainings mapped from your active roles to help
+              you qualify for higher-value work.
             </p>
           </div>
 
@@ -659,7 +788,6 @@ export function NextGigTab({
                   </div>
                 </div>
 
-                {/* Progress Bar */}
                 <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#EDF1F7]">
                   <div
                     className="h-full rounded-full bg-[#171717] transition-all duration-300"
@@ -668,10 +796,9 @@ export function NextGigTab({
                 </div>
 
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  {/* Next Skills to Build */}
                   <div className="rounded-lg border border-[#E6ECF4] bg-[#F6F8FB] p-3.5">
                     <p className="text-[11.5px] font-semibold uppercase tracking-wide text-[#475569]">
-                      Next Skills to Unlock This Tier
+                      Next Skills to Build
                     </p>
                     <ul className="mt-2 space-y-1.5 text-[12.5px] text-[#171717]">
                       {path.nextSkills.map((sk) => (
@@ -683,7 +810,6 @@ export function NextGigTab({
                     </ul>
                   </div>
 
-                  {/* Recommended Courses & Trainings */}
                   <div className="rounded-lg border border-[#E6ECF4] bg-[#F6F8FB] p-3.5">
                     <p className="flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-wide text-[#475569]">
                       <BookOpen className="h-3.5 w-3.5" />

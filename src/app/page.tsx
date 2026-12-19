@@ -440,7 +440,7 @@ export default function HomePage() {
       id: `rev_gig_${Date.now()}`,
       workspaceId: targetWs.id,
       title: `Application Draft: ${gig.title} (${gig.client})`,
-      routineTrigger: `Next Gig · ${gig.fitScore}% Match`,
+      routineTrigger: `Next Work · ${gig.fitScore}% Match`,
       priority: "Standard",
       status: "pending",
       createdAt: "Just now",
@@ -500,7 +500,7 @@ export default function HomePage() {
       : activeSection === "desk" && activeWorkspace
         ? activeWorkspace.org
         : activeSection === "gigs"
-          ? "Find Next Gig"
+          ? "Find Next Work"
           : workspaces.length === 0
             ? "Add Your First Job"
             : "Add Another Job";
@@ -511,7 +511,7 @@ export default function HomePage() {
       : activeSection === "desk" && activeWorkspace
         ? `${activeWorkspace.role} · ${activeWorkspace.accountIdentity}`
         : activeSection === "gigs"
-          ? `Matched across your ${workspaces.length} active jobs · Zero cross-job leaks`
+          ? `Matched across your ${workspaces.length} active jobs`
           : "Create a private company or client desk — kept completely separate from your other jobs";
 
   return (

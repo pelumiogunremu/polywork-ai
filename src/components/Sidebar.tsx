@@ -190,7 +190,7 @@ export function Sidebar({
             type="button"
             onClick={() => onSelectSection("gigs")}
             disabled={workspaces.length === 0}
-            title="Next Gig"
+            title="Next Work"
             className={`flex h-[34px] shrink-0 items-center rounded-[8px] text-[13px] font-medium transition disabled:opacity-40 ${
               collapsed
                 ? "justify-center px-0 lg:w-full"
@@ -203,7 +203,7 @@ export function Sidebar({
           >
             <span className="flex items-center gap-2.5">
               <Compass className="h-4 w-4 shrink-0" />
-              {!collapsed && <span>Next Gig</span>}
+              {!collapsed && <span>Next Work</span>}
             </span>
             {!collapsed && (
               <span

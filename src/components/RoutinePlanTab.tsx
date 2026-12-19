@@ -8,6 +8,7 @@ import {
   Bot,
   Calendar,
   Check,
+  ChevronDown,
   Clock,
   Loader2,
   Play,
@@ -193,6 +194,7 @@ export function RoutinePlanTab({
   const [syncingCalendar, setSyncingCalendar] = useState(false);
   const [calendarSynced, setCalendarSynced] = useState(false);
   const [newNodeTitle, setNewNodeTitle] = useState("");
+  const [openAgentNodeId, setOpenAgentNodeId] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -482,7 +484,7 @@ export function RoutinePlanTab({
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="font-serif text-[20px] font-medium tracking-[-0.02em] text-[#171717]">
-              Routine Flow Map
+              Routine Flow
             </h2>
             <p className="mt-0.5 text-[12.5px] text-[#64748B]">
               Learned from how you work in {workspace.org}. Reorder steps, swap
@@ -531,26 +533,70 @@ export function RoutinePlanTab({
                   </div>
 
                   <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                    <select
-                      aria-label={`Assign agent for ${node.title}`}
-                      value={node.agent}
-                      onChange={(e) =>
-                        setMapNodes((prev) =>
-                          prev.map((n) =>
-                            n.id === node.id
-                              ? { ...n, agent: e.target.value as SpecialistAgent }
-                              : n
+                    <div className="relative">
+                      <button
+                        type="button"
+                        aria-haspopup="menu"
+                        aria-expanded={openAgentNodeId === node.id}
+                        onClick={() =>
+                          setOpenAgentNodeId((prev) =>
+                            prev === node.id ? null : node.id
                           )
-                        )
-                      }
-                      className="rounded-[7px] border border-[#DCE3ED] bg-white px-2 py-1 text-[11px] font-medium text-[#334155] focus:border-[#171717] focus:outline-none"
-                    >
-                      {SPECIALIST_OPTIONS.map((opt) => (
-                        <option key={opt} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
-                    </select>
+                        }
+                        className="inline-flex h-7 items-center gap-1.5 rounded-[7px] border border-[#DCE3ED] bg-white px-2.5 text-[11px] font-medium text-[#334155] transition hover:border-[#94A3B8] hover:text-[#171717]"
+                      >
+                        <span className="whitespace-nowrap">{node.agent}</span>
+                        <ChevronDown
+                          className={`h-3 w-3 text-[#64748B] transition-transform ${
+                            openAgentNodeId === node.id ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
+
+                      {openAgentNodeId === node.id && (
+                        <>
+                          <div
+                            className="fixed inset-0 z-20"
+                            onClick={() => setOpenAgentNodeId(null)}
+                          />
+                          <div
+                            role="menu"
+                            className="animate-slide-fade absolute right-0 z-30 mt-1.5 w-48 overflow-hidden rounded-xl border border-[#DCE3ED] bg-white p-1 shadow-lg"
+                          >
+                            {SPECIALIST_OPTIONS.map((opt) => {
+                              const selected = node.agent === opt;
+                              return (
+                                <button
+                                  key={opt}
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => {
+                                    setMapNodes((prev) =>
+                                      prev.map((n) =>
+                                        n.id === node.id
+                                          ? { ...n, agent: opt }
+                                          : n
+                                      )
+                                    );
+                                    setOpenAgentNodeId(null);
+                                  }}
+                                  className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[11.5px] font-medium transition ${
+                                    selected
+                                      ? "bg-[#EDF1F7] text-[#171717]"
+                                      : "text-[#475569] hover:bg-[#F6F8FB] hover:text-[#171717]"
+                                  }`}
+                                >
+                                  <span>{opt}</span>
+                                  {selected && (
+                                    <Check className="h-3.5 w-3.5 shrink-0 text-[#171717]" />
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </>
+                      )}
+                    </div>
 
                     <button
                       type="button"
