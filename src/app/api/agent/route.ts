@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+
+export const maxDuration = 30;
 import { runIsolatedAgentPipeline } from "@/lib/pipeline";
 import { BlockedWorkspaceRef, Workspace } from "@/types/polywork";
 

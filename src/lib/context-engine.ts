@@ -6,6 +6,52 @@ import {
   Workspace,
 } from "@/types/polywork";
 
+const GENERIC_ORG_WORDS = new Set([
+  "inc",
+  "llc",
+  "ltd",
+  "corp",
+  "co",
+  "company",
+  "studio",
+  "studios",
+  "digital",
+  "advisory",
+  "academy",
+  "agency",
+  "solutions",
+  "services",
+  "labs",
+  "group",
+  "global",
+  "tech",
+  "technologies",
+  "client",
+  "clients",
+  "independent",
+  "freelance",
+  "gigs",
+  "gig",
+  "work",
+  "ops",
+  "engineering",
+  "marketing",
+  "growth",
+  "design",
+  "product",
+  "data",
+  "instructor",
+  "lead",
+  "manager",
+  "the",
+  "and",
+  "for",
+]);
+
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 /**
  * Builds an immutable Context Isolation Manifest for a single workspace,
  * indexing SOP rules, red-line boundaries, and learned patterns while explicitly
@@ -20,16 +66,33 @@ export function buildIsolationManifest(
   const manifestId = `iso_${active.id}_${Date.now()}`;
 
   const blockedWorkspaces = siblingWorkspaces.filter((w) => w.id !== active.id);
-  const activeLower = `${active.name} ${active.org}`.toLowerCase();
+  const activeLower = `${active.name} ${active.org} ${active.accountIdentity}`.toLowerCase();
 
   const forbiddenTermsSet = new Set<string>();
   for (const bw of blockedWorkspaces) {
-    const candidates = [bw.org, bw.name];
-    for (const phrase of candidates) {
-      const cleaned = phrase.trim();
-      if (cleaned.length >= 4 && !activeLower.includes(cleaned.toLowerCase())) {
-        forbiddenTermsSet.add(cleaned);
-      }
+    const orgClean = bw.org.trim();
+    if (orgClean.length >= 2 && !activeLower.includes(orgClean.toLowerCase())) {
+      forbiddenTermsSet.add(orgClean);
+    }
+
+    // Extract distinctive brand tokens (e.g. "BrightPath" from "BrightPath Advisory")
+    const brandTokens = orgClean
+      .split(/[\s\-_/]+/)
+      .map((t) => t.trim())
+      .filter(
+        (t) =>
+          t.length >= 3 &&
+          !GENERIC_ORG_WORDS.has(t.toLowerCase()) &&
+          !activeLower.includes(t.toLowerCase())
+      );
+    for (const token of brandTokens) {
+      forbiddenTermsSet.add(token);
+    }
+
+    // Also block sibling job email addresses if provided
+    const emailClean = bw.accountIdentity?.trim();
+    if (emailClean && emailClean.includes("@") && !activeLower.includes(emailClean.toLowerCase())) {
+      forbiddenTermsSet.add(emailClean);
     }
   }
 
@@ -152,15 +215,21 @@ Respond ONLY with valid JSON (no markdown fences):
 
 /**
  * Deterministic post-generation audit verifying zero cross-workspace context bleed.
+ * Uses word-boundary matching to eliminate false positives on generic words while
+ * catching distinctive brand names and sibling email identities.
  */
 export function verifyNoContextBleed(
   outputText: string,
   manifest: ContextIsolationManifest
 ): IsolationAudit {
-  const lower = outputText.toLowerCase();
-  const flaggedTokens = manifest.antiBleedPolicy.forbiddenTerms.filter((term) =>
-    lower.includes(term.toLowerCase())
-  );
+  const flaggedTokens = manifest.antiBleedPolicy.forbiddenTerms.filter((term) => {
+    const escaped = escapeRegExp(term);
+    if (term.includes("@")) {
+      return outputText.toLowerCase().includes(term.toLowerCase());
+    }
+    const regex = new RegExp(`\\b${escaped}\\b`, "i");
+    return regex.test(outputText);
+  });
 
   return {
     manifestId: manifest.manifestId,

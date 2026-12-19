@@ -27,7 +27,7 @@ import {
   WorkspaceRoutine,
 } from "@/types/polywork";
 import { ReviewCard } from "./ReviewCard";
-import { cleanPlainEnglish, createFrontendStep } from "./ui-helpers";
+import { cleanPlainEnglish, createFrontendStep, safeJson } from "./ui-helpers";
 
 type ApprovalFilter = "waiting" | "sent" | "all";
 type RoutineCadenceChoice = "Daily" | "Weekly" | "On Demand";
@@ -103,14 +103,18 @@ function detectLiveTarget(text: string):
     };
   }
 
-  const slugMatch = text.match(
-    /(?:^|\s)([a-zA-Z][a-zA-Z0-9-]{1,38}\/[a-zA-Z0-9][a-zA-Z0-9_.-]{1,64})(?=\s|[.,;!?)]|$)/
-  );
-  if (slugMatch) {
-    return {
-      type: "github",
-      repo: slugMatch[1].replace(/\.git$/i, ""),
-    };
+  // Only treat bare owner/repo as GitHub when the user explicitly mentions GitHub/repo/PR/commit/issues
+  // so normal English like "UI/UX", "CI/CD", "Linear/GitHub", or "Q1/Q2" never triggers a GitHub 404.
+  if (/\b(github|repo|repository|commit|commits|pull request|pr|issues)\b/i.test(text)) {
+    const slugMatch = text.match(
+      /(?:^|\s)([a-zA-Z][a-zA-Z0-9-]{1,38}\/[a-zA-Z0-9][a-zA-Z0-9_.-]{1,64})(?=\s|[.,;!?)]|$)/
+    );
+    if (slugMatch) {
+      return {
+        type: "github",
+        repo: slugMatch[1].replace(/\.git$/i, ""),
+      };
+    }
   }
 
   return null;
@@ -143,7 +147,10 @@ interface WorkDeskProps {
   onLogSteps: (steps: ActivityStep[]) => void;
   onAddReviewItem: (item: ReviewItem) => void;
   onConnectApp: (appName: string) => void;
-  onUpdateConnectors?: (connectors: Partial<WorkspaceConnectors>) => void;
+  onUpdateConnectors?: (
+    workspaceId: string,
+    connectors: Partial<WorkspaceConnectors>
+  ) => void;
   onSaveRoutine: (routine: WorkspaceRoutine) => void;
   onDeleteRoutine?: (routineId: string) => void;
   onDeleteItem?: (itemId: string) => void;
@@ -307,7 +314,8 @@ export function WorkDesk({
                 }),
               });
 
-      const data = await res.json();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const data = await safeJson<any>(res);
 
       if (Array.isArray(data.activitySteps) && data.activitySteps.length > 0) {
         onLogSteps(data.activitySteps);
@@ -321,7 +329,9 @@ export function WorkDesk({
       }
 
       if (liveTarget?.type === "github" && onUpdateConnectors) {
-        onUpdateConnectors({ githubRepo: data.repo || liveTarget.repo });
+        onUpdateConnectors(workspace.id, {
+          githubRepo: data.repo || liveTarget.repo,
+        });
       }
 
       const resolvedTargetApp = detectTargetAppFromInput(
@@ -453,7 +463,8 @@ export function WorkDesk({
         }),
       });
 
-      const data = await res.json();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const data = await safeJson<any>(res);
 
       if (Array.isArray(data.activitySteps) && data.activitySteps.length > 0) {
         onLogSteps(data.activitySteps);
@@ -500,6 +511,9 @@ export function WorkDesk({
     }
   };
 
+  const runRoutineRef = useRef(handleRunRoutine);
+  runRoutineRef.current = handleRunRoutine;
+
   const handleToggleRoutineCron = (routine: WorkspaceRoutine) => {
     const existingTimer = cronTimersRef.current[routine.id];
     if (existingTimer) {
@@ -510,25 +524,11 @@ export function WorkDesk({
         delete next[routine.id];
         return next;
       });
-      onLogSteps([
-        createFrontendStep(
-          "READ",
-          "READ · Auto-Run Paused",
-          `Turned off scheduled auto-run for "${routine.name}".`
-        ),
-      ]);
       return;
     }
 
     let remaining = 15;
     setCronCountdowns((prev) => ({ ...prev, [routine.id]: remaining }));
-    onLogSteps([
-      createFrontendStep(
-        "LOCK",
-        "LOCK · Auto-Run Armed",
-        `Armed scheduled auto-run for "${routine.name}" — next check fires in 15s.`
-      ),
-    ]);
 
     const timerId = setInterval(() => {
       remaining -= 1;
@@ -540,7 +540,7 @@ export function WorkDesk({
           delete next[routine.id];
           return next;
         });
-        void handleRunRoutine(routine, { fromCron: true });
+        void runRoutineRef.current(routine, { fromCron: true });
       } else {
         setCronCountdowns((prev) => ({ ...prev, [routine.id]: remaining }));
       }
@@ -788,7 +788,19 @@ export function WorkDesk({
                     {onDeleteRoutine && (
                       <button
                         type="button"
-                        onClick={() => onDeleteRoutine(routine.id)}
+                        onClick={() => {
+                          const activeTimer = cronTimersRef.current[routine.id];
+                          if (activeTimer) {
+                            clearInterval(activeTimer);
+                            delete cronTimersRef.current[routine.id];
+                            setCronCountdowns((prev) => {
+                              const next = { ...prev };
+                              delete next[routine.id];
+                              return next;
+                            });
+                          }
+                          onDeleteRoutine(routine.id);
+                        }}
                         title="Remove routine"
                         aria-label="Remove routine"
                         className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[#94A3B8] transition hover:bg-[#FEECEC] hover:text-[#B91C1C]"

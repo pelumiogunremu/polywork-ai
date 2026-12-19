@@ -30,6 +30,7 @@ import { AuthScreen } from "@/components/AuthScreen";
 import {
   createFrontendStep,
   getSiblingWorkspaces,
+  safeJson,
 } from "@/components/ui-helpers";
 
 interface StoredUserState {
@@ -100,8 +101,7 @@ export default function HomePage() {
 
   const hydrateUserWorkspace = (
     user: AuthUser,
-    isNewUser: boolean,
-    initialSteps: ActivityStep[] = []
+    _isNewUser: boolean
   ) => {
     try {
       const raw = localStorage.getItem(storageKeyFor(user.email));
@@ -114,14 +114,7 @@ export default function HomePage() {
           setReviewItems(parsed.reviewItems || []);
           setGigs(parsed.gigs || INITIAL_GIGS);
           setActiveSection("home");
-          setActivitySteps([
-            ...initialSteps,
-            createFrontendStep(
-              "LOCK",
-              "LOCK · Privacy Shield",
-              `Loaded ${parsed.workspaces.length} separate job desk${parsed.workspaces.length === 1 ? "" : "s"} for ${user.email}.`
-            ),
-          ]);
+          setActivitySteps([]);
           return;
         }
       }
@@ -136,14 +129,7 @@ export default function HomePage() {
       setReviewItems(INITIAL_REVIEW_ITEMS);
       setGigs(INITIAL_GIGS);
       setActiveSection("home");
-      setActivitySteps([
-        ...initialSteps,
-        createFrontendStep(
-          "LOCK",
-          "LOCK · Privacy Shield",
-          `Loaded 4 separate company desks for ${user.email}. Each job stays private.`
-        ),
-      ]);
+      setActivitySteps([]);
     } else {
       // Brand new user — start clean on Add Your First Job (Step 2, no repeat sign-in!)
       setDisplayName((prev) => prev || deriveDefaultName(user.email));
@@ -152,16 +138,7 @@ export default function HomePage() {
       setReviewItems([]);
       setGigs(INITIAL_GIGS);
       setActiveSection("add_job");
-      setActivitySteps([
-        ...initialSteps,
-        createFrontendStep(
-          "READ",
-          "READ · Welcome New Account",
-          isNewUser
-            ? `Signed up as ${user.email}. Ready to create your first private job desk.`
-            : `Signed in as ${user.email}. Add your first job desk to get started.`
-        ),
-      ]);
+      setActivitySteps([]);
     }
   };
 
@@ -171,16 +148,10 @@ export default function HomePage() {
     (async () => {
       try {
         const res = await fetch("/api/auth/session", { cache: "no-store" });
-        const data = await res.json();
+        const data = await safeJson<{ authenticated?: boolean; user?: AuthUser }>(res);
         if (active && data.authenticated && data.user) {
           setCurrentUser(data.user);
-          hydrateUserWorkspace(data.user, false, [
-            createFrontendStep(
-              "LOCK",
-              "LOCK · Session Verified",
-              `Verified secure session cookie for ${data.user.email}.`
-            ),
-          ]);
+          hydrateUserWorkspace(data.user, false);
         }
       } catch {
         // Stay signed out on error
@@ -214,17 +185,26 @@ export default function HomePage() {
 
   const appendSteps = (newSteps: ActivityStep[]) => {
     if (!newSteps || newSteps.length === 0) return;
-    setActivitySteps((prev) => [...prev, ...newSteps]);
+    if (newSteps.length === 1) {
+      setActivitySteps((prev) => [...prev, newSteps[0]]);
+      return;
+    }
+    // Stagger multi-step MCP backend chains so each app interaction animates in live
+    newSteps.forEach((step, idx) => {
+      window.setTimeout(() => {
+        setActivitySteps((prev) => [...prev, step]);
+      }, idx * 160);
+    });
   };
 
   const handleSignedIn = (
     user: AuthUser,
     isNewUser: boolean,
-    backendSteps: ActivityStep[]
+    _backendSteps: ActivityStep[]
   ) => {
     setCurrentUser(user);
     setResetKey((k) => k + 1);
-    hydrateUserWorkspace(user, isNewUser, backendSteps);
+    hydrateUserWorkspace(user, isNewUser);
   };
 
   const handleSignOut = async () => {
@@ -267,75 +247,21 @@ export default function HomePage() {
   const handleSetFullScreen = (next: boolean) => {
     if (next === isFullScreen) return;
     setIsFullScreen(next);
-    appendSteps([
-      createFrontendStep(
-        "READ",
-        next ? "READ · Full Screen View" : "READ · Split View",
-        next
-          ? "Expanded the Work Desk to full width."
-          : "Restored Split View with Live Activity beside your Work Desk."
-      ),
-    ]);
   };
 
   const handleSelectSection = (section: NavSection) => {
     if (section === activeSection) return;
     setActiveSection(section);
-    if (section === "home") {
-      appendSteps([
-        createFrontendStep(
-          "READ",
-          "READ · Home Overview",
-          `Viewing overview across your ${workspaces.length} active jobs.`
-        ),
-      ]);
-    } else if (section === "gigs") {
-      appendSteps([
-        createFrontendStep(
-          "READ",
-          "READ · Next Gig Opened",
-          `Viewing ${gigs.length} opportunities matched across your ${workspaces.length} jobs.`
-        ),
-      ]);
-    } else if (section === "desk" && activeWorkspace) {
-      appendSteps([
-        createFrontendStep(
-          "READ",
-          "READ · Work Desk Opened",
-          `Viewing ${activeWorkspace.org} (${activeWorkspace.role}).`
-        ),
-      ]);
-    }
   };
 
   const handleSelectWorkspace = (ws: Workspace) => {
-    const changedJob = ws.id !== activeWorkspaceId;
     setActiveWorkspaceId(ws.id);
     setActiveSection("desk");
-    if (changedJob) {
-      const otherCount = Math.max(0, workspaces.length - 1);
-      appendSteps([
-        createFrontendStep(
-          "LOCK",
-          "LOCK · Privacy Shield",
-          `Switched to ${ws.org} (${ws.role}). Kept ${otherCount} other ${
-            otherCount === 1 ? "job" : "jobs"
-          } completely separate.`
-        ),
-      ]);
-    }
   };
 
   const handleAddJobClick = () => {
     setActiveSection("add_job");
     setResetKey((k) => k + 1);
-    appendSteps([
-      createFrontendStep(
-        "READ",
-        "READ · Add Job",
-        "Opened Quick Job Setup to add a new company or client workspace."
-      ),
-    ]);
   };
 
   const handleResetDemo = () => {
@@ -347,13 +273,7 @@ export default function HomePage() {
     setGigs(INITIAL_GIGS);
     setActiveSection("home");
     setResetKey((k) => k + 1);
-    setActivitySteps([
-      createFrontendStep(
-        "READ",
-        "READ · Demo Reset",
-        "Reset all 4 demo jobs, drafts, and receipts back to a fresh starting state."
-      ),
-    ]);
+    setActivitySteps([]);
   };
 
   const handleUpdateWorkspace = (updated: Workspace) => {
@@ -417,11 +337,14 @@ export default function HomePage() {
       )
     );
 
-    if (existing && activeWorkspace) {
-      const delta = deriveMemoryDelta("approve", existing, finalContent);
-      if (delta) {
-        const updatedWs = applyMemoryDeltaToWorkspace(activeWorkspace, delta);
-        handleUpdateWorkspace(updatedWs);
+    if (existing) {
+      const targetWs = workspaces.find((w) => w.id === existing.workspaceId);
+      if (targetWs) {
+        const delta = deriveMemoryDelta("approve", existing, finalContent);
+        if (delta) {
+          const updatedWs = applyMemoryDeltaToWorkspace(targetWs, delta);
+          handleUpdateWorkspace(updatedWs);
+        }
       }
     }
   };
@@ -438,11 +361,14 @@ export default function HomePage() {
     );
 
     const item = reviewItems.find((i) => i.id === itemId);
-    if (item && activeWorkspace) {
-      const delta = deriveMemoryDelta("revise", item, undefined, revisionNote);
-      if (delta) {
-        const updatedWs = applyMemoryDeltaToWorkspace(activeWorkspace, delta);
-        handleUpdateWorkspace(updatedWs);
+    if (item) {
+      const targetWs = workspaces.find((w) => w.id === item.workspaceId);
+      if (targetWs) {
+        const delta = deriveMemoryDelta("revise", item, undefined, revisionNote);
+        if (delta) {
+          const updatedWs = applyMemoryDeltaToWorkspace(targetWs, delta);
+          handleUpdateWorkspace(updatedWs);
+        }
       }
     }
   };
@@ -686,14 +612,20 @@ export default function HomePage() {
               onLogSteps={appendSteps}
               onAddReviewItem={handleAddReviewItem}
               onConnectApp={handleConnectApp}
-              onUpdateConnectors={(connectors) =>
-                handleUpdateWorkspace({
-                  ...activeWorkspace,
-                  connectors: {
-                    ...activeWorkspace.connectors,
-                    ...connectors,
-                  },
-                })
+              onUpdateConnectors={(workspaceId, connectors) =>
+                setWorkspaces((prev) =>
+                  prev.map((w) =>
+                    w.id === workspaceId
+                      ? {
+                          ...w,
+                          connectors: {
+                            ...w.connectors,
+                            ...connectors,
+                          },
+                        }
+                      : w
+                  )
+                )
               }
               onSaveRoutine={handleSaveRoutine}
               onDeleteRoutine={(routineId) => {

@@ -30,6 +30,7 @@ import {
   createFrontendStep,
   formatPriorityClass,
   formatPriorityLabel,
+  safeJson,
 } from "./ui-helpers";
 
 interface ReviewCardProps {
@@ -221,7 +222,8 @@ export function ReviewCard({
         }),
       });
 
-      const data = await res.json();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const data = await safeJson<any>(res);
 
       if (Array.isArray(data.activitySteps) && data.activitySteps.length > 0) {
         onLogSteps(data.activitySteps);
@@ -301,7 +303,8 @@ export function ReviewCard({
         }),
       });
 
-      const data = await res.json();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const data = await safeJson<any>(res);
 
       if (Array.isArray(data.activitySteps) && data.activitySteps.length > 0) {
         onLogSteps(data.activitySteps);

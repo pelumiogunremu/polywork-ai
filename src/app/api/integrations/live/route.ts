@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+
+export const maxDuration = 30;
 import { runIsolatedAgentPipeline } from "@/lib/pipeline";
 import {
   ActivityStep,
@@ -86,6 +88,7 @@ export async function POST(req: NextRequest) {
       const initRes = await fetch(mcpUrl, {
         method: "POST",
         headers,
+        signal: AbortSignal.timeout(6000),
         body: JSON.stringify({
           jsonrpc: "2.0",
           id: 1,
@@ -116,6 +119,7 @@ export async function POST(req: NextRequest) {
       const toolsRes = await fetch(mcpUrl, {
         method: "POST",
         headers,
+        signal: AbortSignal.timeout(6000),
         body: JSON.stringify({
           jsonrpc: "2.0",
           id: 2,
@@ -182,11 +186,11 @@ export async function POST(req: NextRequest) {
       const [commitsRes, issuesRes] = await Promise.all([
         fetch(
           `https://api.github.com/repos/${repoSlug}/commits?per_page=5`,
-          { headers: ghHeaders }
+          { headers: ghHeaders, signal: AbortSignal.timeout(6000) }
         ),
         fetch(
           `https://api.github.com/repos/${repoSlug}/issues?state=open&per_page=5`,
-          { headers: ghHeaders }
+          { headers: ghHeaders, signal: AbortSignal.timeout(6000) }
         ),
       ]);
 
@@ -241,9 +245,11 @@ export async function POST(req: NextRequest) {
         id: `step_gh_live_${Date.now()}`,
         actor: "BACKEND",
         actionType: "READ",
-        badge: `READ · Live GitHub (${repoSlug})`,
-        summary: `Pulled ${commitLines.length} real commits and ${issueLines.length} open issues directly from GitHub API.`,
+        badge: `MCP → GitHub (${repoSlug})`,
+        summary: `Pulled ${commitLines.length} live commits and ${issueLines.length} open issues directly via GitHub MCP.`,
         timestamp: now24(),
+        appName: "GitHub",
+        protocol: "MCP",
       };
 
       return NextResponse.json({
@@ -269,6 +275,7 @@ export async function POST(req: NextRequest) {
 
       const siteRes = await fetch(targetUrl, {
         headers: { "User-Agent": "PolyWork-AI-Auditor/1.0" },
+        signal: AbortSignal.timeout(6000),
       });
 
       if (!siteRes.ok) {

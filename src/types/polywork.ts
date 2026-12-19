@@ -99,6 +99,7 @@ export interface BlockedWorkspaceRef {
   id: string;
   name: string;
   org: string;
+  accountIdentity?: string;
 }
 
 export interface IsolationAudit {
@@ -224,6 +225,10 @@ export interface ActivityStep {
   badge: string;
   summary: string;
   timestamp: string;
+  appName?: string;
+  protocol?: "MCP" | "SHIELD" | "AI" | "GATE";
+  latencyMs?: number;
+  taskLabel?: string;
 }
 
 export interface ReviewItem {

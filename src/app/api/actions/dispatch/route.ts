@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+
+export const maxDuration = 30;
 import { buildIsolationManifest, verifyNoContextBleed } from "@/lib/context-engine";
 import {
   listExecutionReceipts,
@@ -71,9 +73,10 @@ export async function POST(req: NextRequest) {
           id: `step_blocked_${Date.now()}`,
           actor: "BACKEND",
           actionType: "BLOCKED",
-          badge: "BLOCKED · Mix-Up Prevented",
-          summary: `Stopped sending! Caught a reference to another job (${audit.flaggedTokens.join(", ")}) inside your ${workspace.name} draft.`,
+          badge: "BLOCKED · Mix-Up Shield",
+          summary: `Blocked MCP write to ${targetApp || workspace.connectedTools[0] || "Work Email"}! Caught reference to another job (${audit.flaggedTokens.join(", ")}) inside ${workspace.org}.`,
           timestamp: now,
+          protocol: "SHIELD",
         },
       ];
       return NextResponse.json(
@@ -104,6 +107,7 @@ export async function POST(req: NextRequest) {
         const hookRes = await fetch(activeWebhook, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(5000),
           body: JSON.stringify({
             text: `*[${workspace.org} · ${workspace.role}]* ${title}\n\n${finalContent}\n\n_Sent via PolyWork AI (${workspace.accountIdentity}) → ${to}_`,
             title,
@@ -116,10 +120,17 @@ export async function POST(req: NextRequest) {
             dispatchedAt: new Date().toISOString(),
           }),
         });
-        liveDelivery = {
-          mode: "webhook",
-          httpStatus: hookRes.status,
-        };
+        if (hookRes.ok) {
+          liveDelivery = {
+            mode: "webhook",
+            httpStatus: hookRes.status,
+          };
+        } else {
+          liveDelivery = {
+            mode: "sandbox",
+            httpStatus: hookRes.status,
+          };
+        }
       } catch {
         liveDelivery = {
           mode: "sandbox",
@@ -139,10 +150,10 @@ export async function POST(req: NextRequest) {
       status: "executed",
       summary:
         liveDelivery.mode === "webhook"
-          ? `Delivered live via Webhook (HTTP ${liveDelivery.httpStatus}) for ${workspace.org} (${workspace.accountIdentity}).`
+          ? `Delivered live via MCP Webhook (HTTP ${liveDelivery.httpStatus}) for ${workspace.org} (${workspace.accountIdentity}).`
           : isExecute
-            ? `Executed "${title}" in ${app} (${workspace.accountIdentity}).`
-            : `Sent "${title}" via ${app} (${workspace.accountIdentity}) to ${to}.`,
+            ? `Executed "${title}" in ${app} via MCP (${workspace.accountIdentity}).`
+            : `Sent "${title}" to ${to} via ${app} MCP (${workspace.accountIdentity}).`,
       privacyVerified: true,
       liveDelivery,
     };
@@ -154,9 +165,10 @@ export async function POST(req: NextRequest) {
         id: `step_lock_final_${Date.now()}`,
         actor: "BACKEND",
         actionType: "LOCK",
-        badge: "LOCK · Privacy Shield",
-        summary: `Final mix-up check passed — zero references to your other jobs.`,
+        badge: "Privacy Shield · Verified",
+        summary: `Final scan passed for ${workspace.org} — zero cross-job references before MCP write.`,
         timestamp: now,
+        protocol: "SHIELD",
       },
       {
         id: `step_sent_${Date.now() + 1}`,
@@ -164,10 +176,14 @@ export async function POST(req: NextRequest) {
         actionType: "SENT",
         badge:
           liveDelivery.mode === "webhook"
-            ? `SENT · Live Webhook (HTTP ${liveDelivery.httpStatus})`
-            : "SENT · Receipt Issued",
+            ? `MCP → ${app} (Live HTTP ${liveDelivery.httpStatus})`
+            : isExecute
+              ? `MCP → ${app} · Executed`
+              : `MCP → ${app} · Sent`,
         summary: receipt.summary,
         timestamp: now,
+        appName: app,
+        protocol: "MCP",
       },
     ];
 

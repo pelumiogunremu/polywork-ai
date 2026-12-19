@@ -91,7 +91,12 @@ export function normalizeTimestamp24(ts: string): string {
 export function createFrontendStep(
   actionType: ActivityActionType,
   badge: string,
-  summary: string
+  summary: string,
+  extra?: {
+    appName?: string;
+    protocol?: "MCP" | "SHIELD" | "AI" | "GATE";
+    taskLabel?: string;
+  }
 ): ActivityStep {
   return {
     id: `fe_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -100,7 +105,18 @@ export function createFrontendStep(
     badge,
     summary,
     timestamp: nowTimeLabel(),
+    ...extra,
   };
+}
+
+export async function safeJson<T = Record<string, unknown>>(
+  res: Response
+): Promise<T> {
+  try {
+    return (await res.json()) as T;
+  } catch {
+    return {} as T;
+  }
 }
 
 export function getSiblingWorkspaces(
@@ -113,5 +129,6 @@ export function getSiblingWorkspaces(
       id: w.id,
       name: w.name,
       org: w.org,
+      accountIdentity: w.accountIdentity,
     }));
 }

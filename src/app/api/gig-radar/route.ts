@@ -1,4 +1,44 @@
 import { NextRequest, NextResponse } from "next/server";
+
+export const maxDuration = 30;
+
+function extractJsonObject(rawText: string): Record<string, unknown> | null {
+  if (typeof rawText !== "string") return null;
+  const cleaned = rawText
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+  try {
+    return JSON.parse(cleaned) as Record<string, unknown>;
+  } catch {
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    if (start !== -1 && end > start) {
+      try {
+        return JSON.parse(cleaned.slice(start, end + 1)) as Record<string, unknown>;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+}
+
+function mergeGigResult<T extends Record<string, unknown>>(
+  fallback: T,
+  parsed: Record<string, unknown>,
+  matchedId: string
+): T {
+  const merged: Record<string, unknown> = { ...fallback };
+  for (const [k, v] of Object.entries(parsed)) {
+    if (v === null || v === undefined) continue;
+    if (typeof v === "string" && v.trim() === "") continue;
+    if (Array.isArray(v) && v.length === 0) continue;
+    merged[k] = v;
+  }
+  merged.matchedWorkspaceId = matchedId;
+  return merged as T;
+}
 import { ActivityStep, Workspace } from "@/types/polywork";
 
 interface GigRadarRequest {
@@ -117,6 +157,7 @@ Respond ONLY with valid JSON:
             "Content-Type": "application/json",
             Authorization: `Bearer ${deepseekKey}`,
           },
+          signal: AbortSignal.timeout(9000),
           body: JSON.stringify({
             model: "deepseek-chat",
             temperature: 0.3,
@@ -135,23 +176,19 @@ Respond ONLY with valid JSON:
         if (dsRes.ok) {
           const data = await dsRes.json();
           const rawText = data?.choices?.[0]?.message?.content;
-          if (rawText) {
-            const parsed = JSON.parse(rawText);
+          const parsed = rawText ? extractJsonObject(rawText) : null;
+          if (parsed) {
             const matchedId = workspaces.some(
               (w) => w.id === parsed.matchedWorkspaceId
             )
-              ? parsed.matchedWorkspaceId
+              ? String(parsed.matchedWorkspaceId)
               : heuristicMatch.id;
             const matchedWs = workspaces.find((w) => w.id === matchedId) || heuristicMatch;
-            const finalResult = {
-              ...fallback,
-              ...parsed,
-              matchedWorkspaceId: matchedId,
-            };
+            const finalResult = mergeGigResult(fallback, parsed, matchedId);
             return NextResponse.json({
               mode: "deepseek-chat",
               result: finalResult,
-              activitySteps: buildGigSteps("deepseek-chat", matchedWs, finalResult.fitScore),
+              activitySteps: buildGigSteps("deepseek-chat", matchedWs, Number(finalResult.fitScore) || 78),
             });
           }
         }
@@ -168,6 +205,7 @@ Respond ONLY with valid JSON:
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(7000),
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
               generationConfig: {
@@ -181,23 +219,19 @@ Respond ONLY with valid JSON:
         if (geminiRes.ok) {
           const data = await geminiRes.json();
           const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (rawText) {
-            const parsed = JSON.parse(rawText);
+          const parsed = rawText ? extractJsonObject(rawText) : null;
+          if (parsed) {
             const matchedId = workspaces.some(
               (w) => w.id === parsed.matchedWorkspaceId
             )
-              ? parsed.matchedWorkspaceId
+              ? String(parsed.matchedWorkspaceId)
               : heuristicMatch.id;
             const matchedWs = workspaces.find((w) => w.id === matchedId) || heuristicMatch;
-            const finalResult = {
-              ...fallback,
-              ...parsed,
-              matchedWorkspaceId: matchedId,
-            };
+            const finalResult = mergeGigResult(fallback, parsed, matchedId);
             return NextResponse.json({
               mode: "gemini-2.5-flash",
               result: finalResult,
-              activitySteps: buildGigSteps("gemini-2.5-flash", matchedWs, finalResult.fitScore),
+              activitySteps: buildGigSteps("gemini-2.5-flash", matchedWs, Number(finalResult.fitScore) || 78),
             });
           }
         }

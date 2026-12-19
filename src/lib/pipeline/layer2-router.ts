@@ -98,6 +98,28 @@ function buildDeterministicFallback(
   };
 }
 
+function extractJson<T>(rawText: string): T | null {
+  if (typeof rawText !== "string") return null;
+  const cleaned = rawText
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+  try {
+    return JSON.parse(cleaned) as T;
+  } catch {
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    if (start !== -1 && end > start) {
+      try {
+        return JSON.parse(cleaned.slice(start, end + 1)) as T;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+}
+
 /**
  * Layer 2B — Prompt Compiler & LLM / Deterministic Router:
  * Priority: DeepSeek (deepseek-chat) -> Gemini (gemini-2.5-flash) -> Deterministic Fallback.
@@ -128,6 +150,7 @@ export async function routeAgentExecution(params: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${deepseekKey}`,
         },
+        signal: AbortSignal.timeout(9000),
         body: JSON.stringify({
           model: "deepseek-chat",
           temperature: 0.2,
@@ -146,8 +169,8 @@ export async function routeAgentExecution(params: {
       if (dsRes.ok) {
         const data = await dsRes.json();
         const rawText = data?.choices?.[0]?.message?.content;
-        if (rawText) {
-          const parsed = JSON.parse(rawText) as RawAgentResult;
+        const parsed = rawText ? extractJson<RawAgentResult>(rawText) : null;
+        if (parsed && typeof parsed === "object") {
           return {
             rawResult: parsed,
             engine: "deepseek-chat",
@@ -172,6 +195,7 @@ export async function routeAgentExecution(params: {
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: AbortSignal.timeout(7000),
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: {
@@ -185,8 +209,8 @@ export async function routeAgentExecution(params: {
       if (geminiRes.ok) {
         const data = await geminiRes.json();
         const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (rawText) {
-          const parsed = JSON.parse(rawText) as RawAgentResult;
+        const parsed = rawText ? extractJson<RawAgentResult>(rawText) : null;
+        if (parsed && typeof parsed === "object") {
           return {
             rawResult: parsed,
             engine: "gemini-2.5-flash",

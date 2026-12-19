@@ -192,14 +192,19 @@ export function AppBrandLogo({ appName }: { appName: string }) {
     case "Linear":
       return <LinearLogo />;
     case "Work Email":
+    case "Work Webmail":
+    case "Brand Webmail":
+    case "Gmail":
       return <GmailLogo />;
     case "Calendar":
       return <CalendarLogo />;
     case "GitHub":
       return <GitHubLogo />;
     case "Google Sheets":
+    case "Master CRM Sheet":
       return <GoogleSheetsLogo />;
     case "WhatsApp":
+    case "WhatsApp Business":
       return <WhatsAppLogo />;
     case "Buffer":
       return <BufferLogo />;

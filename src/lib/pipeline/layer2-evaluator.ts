@@ -54,22 +54,34 @@ export function evaluateLayer2Output(params: {
     Math.max(5, Math.round(Number(rawResult.timeSavedMins) || 30))
   );
 
-  const title =
-    rawResult.title?.trim() || `${manifest.loadedContext.name} Draft`;
-  const draftContent =
-    rawResult.draftContent?.trim() || "No draft content generated.";
+  const safeStr = (v: unknown): string =>
+    typeof v === "string" ? v.trim() : "";
 
+  const title =
+    safeStr(rawResult.title) || `${manifest.loadedContext.name} Draft`;
+  const draftContent =
+    safeStr(rawResult.draftContent) || "No draft content generated.";
+
+  const cleanSop = Array.isArray(rawResult.sopApplied)
+    ? rawResult.sopApplied
+        .filter((s): s is string => typeof s === "string" && s.trim().length > 0)
+        .map((s) => s.trim())
+    : [];
   const sopApplied =
-    Array.isArray(rawResult.sopApplied) && rawResult.sopApplied.length > 0
-      ? rawResult.sopApplied
+    cleanSop.length > 0
+      ? cleanSop
       : manifest.loadedContext.sopRules
           .slice(0, 2)
           .map((r) => `[${r.id}] ${r.text}`);
 
+  const cleanEvidence = Array.isArray(rawResult.evidenceChecked)
+    ? rawResult.evidenceChecked
+        .filter((e): e is string => typeof e === "string" && e.trim().length > 0)
+        .map((e) => e.trim())
+    : [];
   const evidenceChecked =
-    Array.isArray(rawResult.evidenceChecked) &&
-    rawResult.evidenceChecked.length > 0
-      ? rawResult.evidenceChecked
+    cleanEvidence.length > 0
+      ? cleanEvidence
       : [`Workspace context: ${manifest.loadedContext.name}`];
 
   const isolationAudit = verifyNoContextBleed(
@@ -77,10 +89,11 @@ export function evaluateLayer2Output(params: {
     manifest
   );
 
+  const rawRiskFlag = safeStr(rawResult.riskFlag);
   const riskFlag =
     !isolationAudit.bleedCheckPassed
       ? `Isolation warning: detected blocked term(s) [${isolationAudit.flaggedTokens.join(", ")}]`
-      : rawResult.riskFlag?.trim() || undefined;
+      : rawRiskFlag || undefined;
 
   const riskDetected = Boolean(riskFlag) || validPriority === "P0";
 
