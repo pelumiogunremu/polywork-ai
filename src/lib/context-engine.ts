@@ -118,7 +118,12 @@ ${loaded.learnedPatterns.map((m) => `  <memory id="${m.id}">${m.pattern}</memory
 </task_input>`
     : `<task_input mode="initial_execution">
   <raw_input>${params.input}</raw_input>
-  <instruction>Analyze raw_input strictly through the ${loaded.role} lens, enforce SOPs and red-line boundaries, and draft a crisp, plain-English deliverable ready for human approval.</instruction>
+  <instruction>
+    First, determine the intent of raw_input:
+    - If the user is giving YOU (their personal workspace assistant) a direct execution task (e.g. "I want to design a screen on Figma", "Audit this repo", "Build a roadmap", "Grade this lab", "Review Linear tickets"), DO NOT write a reply email or say "Thanks for flagging this." Instead, act as their hands-on assistant and produce a concrete, actionable Execution Plan / Working Deliverable (exact screens, wireframe sections, components, steps, or audit findings ready to execute in that tool).
+    - ONLY write an outbound email, Slack message, or WhatsApp reply when the user explicitly asks to email, message, reply to, follow up with, pitch, or escalate to another person.
+    Always operate strictly through the ${loaded.role} lens, obey all sop_guardrails and red_line_boundaries, and keep output crisp and plain English.
+  </instruction>
 </task_input>`;
 
   const outputContract = `<output_contract>
