@@ -675,6 +675,14 @@ export default function HomePage() {
               key={resetKey}
               initialStep={2}
               onLogSteps={appendSteps}
+              onFocusLiveActivity={() => {
+                setSidebarCollapsed(true);
+                setIsFullScreen(false);
+              }}
+              onDismissLiveActivity={() => {
+                setIsFullScreen(true);
+                setSidebarCollapsed(false);
+              }}
               onWorkspaceCreated={handleAddWorkspace}
               onSwitchToDemo={() => {
                 if (workspaces.length > 0) {

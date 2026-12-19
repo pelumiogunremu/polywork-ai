@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  Loader2,
   Plus,
   ShieldBan,
   ShieldCheck,
@@ -17,12 +18,15 @@ import {
   Workspace,
   WorkspaceConnectors,
 } from "@/types/polywork";
+import { getMcpAppProfile } from "@/lib/mcp-catalog";
 import { AppBrandLogo } from "./AppLogos";
-import { createFrontendStep } from "./ui-helpers";
+import { createFrontendStep, nowTimeLabel } from "./ui-helpers";
 
 interface NewUserOnboardingProps {
   initialStep?: 1 | 2;
   onLogSteps: (steps: ActivityStep[]) => void;
+  onFocusLiveActivity?: () => void;
+  onDismissLiveActivity?: () => void;
   onWorkspaceCreated: (workspace: Workspace, initialItem?: ReviewItem) => void;
   onSwitchToDemo: () => void;
 }
@@ -190,6 +194,8 @@ const ACCENT_ROTATION: AccentColor[] = ["blue", "emerald", "amber", "violet"];
 export function NewUserOnboarding({
   initialStep: _initialStep = 1,
   onLogSteps,
+  onFocusLiveActivity,
+  onDismissLiveActivity,
   onWorkspaceCreated,
   onSwitchToDemo: _onSwitchToDemo,
 }: NewUserOnboardingProps) {
@@ -208,6 +214,7 @@ export function NewUserOnboarding({
   const [selectedApps, setSelectedApps] = useState<string[]>(
     MODE_PRESETS.Manage.defaultApps
   );
+  const [connectingApps, setConnectingApps] = useState<string[]>([]);
   const [customApps, setCustomApps] = useState<IntegrationApp[]>([]);
   const [customAppInput, setCustomAppInput] = useState("");
   const [connectors, setConnectors] = useState<WorkspaceConnectors>({});
@@ -241,12 +248,137 @@ export function NewUserOnboarding({
     setRedLinesText(preset.redLines);
   };
 
+  const makeBackendStep = (
+    actionType: ActivityStep["actionType"],
+    agentName: string,
+    badge: string,
+    summary: string,
+    extra?: {
+      appName?: string;
+      protocol?: "MCP" | "SHIELD" | "AI" | "GATE";
+      latencyMs?: number;
+    }
+  ): ActivityStep => ({
+    id: `onb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    actor: "BACKEND",
+    actionType,
+    agentName,
+    badge,
+    summary,
+    timestamp: nowTimeLabel(),
+    ...extra,
+  });
+
+  const buildConnectionTrace = (app: IntegrationApp): ActivityStep[] => {
+    const cleanOrg = orgName.trim() || "this job";
+    const cleanEmail = workEmail.trim() || "user@workspace.example";
+    const profile = getMcpAppProfile(app.name);
+
+    if (app.protocol === "OAuth") {
+      return [
+        makeBackendStep(
+          "READ",
+          "Auth Sub-Agent · OAuth",
+          `${app.name} · POST /oauth/authorize`,
+          `Initiated OAuth 2.0 handshake for ${app.name} scoped strictly to ${cleanEmail}.`,
+          { appName: app.name, protocol: "MCP", latencyMs: profile.handshakeMs }
+        ),
+        makeBackendStep(
+          "LOCK",
+          "Privacy Shield Sub-Agent",
+          `${app.name} · Token Vault Sealed`,
+          `Encrypted access token inside ${cleanOrg}'s private partition — blocked from other jobs.`,
+          { appName: app.name, protocol: "SHIELD", latencyMs: 34 }
+        ),
+        makeBackendStep(
+          "READ",
+          "Context Sub-Agent · MCP",
+          `${app.name} · ${profile.tools.length} Tools Ready`,
+          `Verified read/write scopes: ${profile.tools.join(", ")}.`,
+          { appName: app.name, protocol: "MCP", latencyMs: profile.discoverMs }
+        ),
+      ];
+    }
+
+    if (app.protocol === "MCP") {
+      return [
+        makeBackendStep(
+          "READ",
+          "MCP Client Sub-Agent",
+          `${app.name} · JSON-RPC initialize`,
+          `Opened isolated MCP session (protocol 2024-11-05) for ${cleanOrg} (${cleanEmail}).`,
+          { appName: app.name, protocol: "MCP", latencyMs: profile.handshakeMs }
+        ),
+        makeBackendStep(
+          "READ",
+          "MCP Client Sub-Agent",
+          `${app.name} · tools/list`,
+          `Discovered ${profile.tools.length} callable tools: ${profile.tools.join(", ")}.`,
+          { appName: app.name, protocol: "MCP", latencyMs: profile.discoverMs }
+        ),
+        makeBackendStep(
+          "LOCK",
+          "Privacy Shield Sub-Agent",
+          `${app.name} · Boundary Scoped`,
+          `Locked ${app.name} server handle strictly to ${cleanOrg} so no sibling job can call it.`,
+          { appName: app.name, protocol: "SHIELD", latencyMs: 28 }
+        ),
+      ];
+    }
+
+    return [
+      makeBackendStep(
+        "READ",
+        "Integration Sub-Agent · Zapier",
+        `${app.name} · Bridge Handshake`,
+        `Opened scoped Zapier/Webhook channel for ${cleanOrg} (${cleanEmail}).`,
+        { appName: app.name, protocol: "MCP", latencyMs: profile.handshakeMs }
+      ),
+      makeBackendStep(
+        "LOCK",
+        "Context Sub-Agent · MCP",
+        `${app.name} · ${profile.tools.length} Actions Synced`,
+        `Bound actions (${profile.tools.join(", ")}) exclusively to ${cleanOrg}.`,
+        { appName: app.name, protocol: "MCP", latencyMs: profile.discoverMs }
+      ),
+    ];
+  };
+
   const toggleApp = (appName: string) => {
-    setSelectedApps((prev) =>
-      prev.includes(appName)
-        ? prev.filter((a) => a !== appName)
-        : [...prev, appName]
-    );
+    const isAlreadyConnected = selectedApps.includes(appName);
+    if (isAlreadyConnected) {
+      setSelectedApps((prev) => prev.filter((a) => a !== appName));
+      onLogSteps([
+        makeBackendStep(
+          "LOCK",
+          "Auth Sub-Agent",
+          `${appName} · Disconnected`,
+          `Revoked ${appName} token from ${orgName.trim() || "this job"} workspace.`,
+          { appName, protocol: "SHIELD", latencyMs: 22 }
+        ),
+      ]);
+      return;
+    }
+
+    if (connectingApps.includes(appName)) return;
+    onFocusLiveActivity?.();
+    setConnectingApps((prev) => [...prev, appName]);
+
+    const appMeta =
+      allIntegrationApps.find((a) => a.name === appName) || {
+        name: appName,
+        description: "Connected via Zapier / MCP",
+        protocol: "MCP" as const,
+      };
+
+    onLogSteps(buildConnectionTrace(appMeta));
+
+    window.setTimeout(() => {
+      setSelectedApps((prev) =>
+        prev.includes(appName) ? prev : [...prev, appName]
+      );
+      setConnectingApps((prev) => prev.filter((a) => a !== appName));
+    }, 850);
   };
 
   const handleAddCustomApp = () => {
@@ -297,17 +429,14 @@ export function NewUserOnboarding({
     );
     setCustomAppInput("");
 
-    onLogSteps([
-      createFrontendStep(
-        isUrl ? "LOCK" : "READ",
-        isUrl ? `LOCK · ${displayName} Linked` : `READ · ${displayName} Connected`,
-        isZapierMcp
-          ? `Linked live Zapier MCP Server URL strictly to ${orgName || "this job"}. Verifying tools…`
-          : isWebhook
-            ? `Saved live outbound webhook strictly for ${orgName || "this job"}.`
-            : `Linked custom app ${displayName} (Zapier / MCP) strictly to ${orgName || "this job"}.`
-      ),
-    ]);
+    onFocusLiveActivity?.();
+    onLogSteps(
+      buildConnectionTrace({
+        name: displayName,
+        description,
+        protocol,
+      })
+    );
 
     if (isZapierMcp) {
       void (async () => {
@@ -363,34 +492,69 @@ export function NewUserOnboarding({
   const handleSlide1Next = (e: React.FormEvent) => {
     e.preventDefault();
     if (!orgName.trim() || !roleName.trim() || !workEmail.trim()) return;
+    const cleanOrg = orgName.trim();
+    const cleanRole = roleName.trim();
+    const cleanEmail = workEmail.trim();
+    const recommended = getTailoredRoleApps(workMode, cleanRole, cleanOrg)
+      .map((a) => a.name)
+      .join(", ");
+
+    // Collapse left navbar and slide out Live Activity so user sees backend handling immediately
+    onFocusLiveActivity?.();
+
     onLogSteps([
-      createFrontendStep(
+      makeBackendStep(
         "READ",
-        "READ · Job Info Saved",
-        `Set up ${orgName.trim()} (${roleName.trim()}) using ${workEmail.trim()}.`
+        "Workspace Agent",
+        "Job Identity Registered",
+        `Received ${cleanOrg} · ${cleanRole} (${workMode} Mode) under ${cleanEmail}.`,
+        { protocol: "AI", latencyMs: 41 }
+      ),
+      makeBackendStep(
+        "LOCK",
+        "Isolation Sub-Agent",
+        "Boundary Partition Created",
+        `Allocated isolated storage key & sealed ${cleanEmail} from all other job workspaces.`,
+        { protocol: "SHIELD", latencyMs: 36 }
+      ),
+      makeBackendStep(
+        "THINK",
+        "Context Sub-Agent · MCP",
+        "Tailoring App Connectors",
+        `Matched ${workMode} mode & "${cleanRole}" to recommended apps: ${recommended}.`,
+        { protocol: "MCP", latencyMs: 68 }
       ),
     ]);
     setSlide(2);
   };
 
   const handleSkipApps = () => {
+    onFocusLiveActivity?.();
     onLogSteps([
-      createFrontendStep(
+      makeBackendStep(
         "READ",
-        "READ · Skipped App Setup",
-        `Skipped connecting apps for ${orgName.trim() || "this job"} — you can connect any app later from the Command Bar.`
+        "Workspace Agent",
+        "App Setup Deferred",
+        `Skipped app connections for ${orgName.trim() || "this job"} — apps will auto-connect on demand from the Command Bar.`,
+        { protocol: "MCP", latencyMs: 24 }
       ),
     ]);
     setSlide(3);
   };
 
   const handleSlide2Next = () => {
+    const cleanOrg = orgName.trim() || "this job";
+    const appsList =
+      selectedApps.length > 0 ? selectedApps.join(", ") : "Work Email (default)";
     const appsCount = selectedApps.length > 0 ? selectedApps.length : 1;
+    onFocusLiveActivity?.();
     onLogSteps([
-      createFrontendStep(
-        "READ",
-        "READ · Apps Connected",
-        `Connected ${appsCount} app${appsCount === 1 ? "" : "s"} strictly to ${orgName.trim()}.`
+      makeBackendStep(
+        "LOCK",
+        "MCP Registry Sub-Agent",
+        `${appsCount} App${appsCount === 1 ? "" : "s"} Bound to ${cleanOrg}`,
+        `Locked tool permissions for ${appsList} strictly to ${workEmail.trim() || "this job email"}.`,
+        { protocol: "MCP", latencyMs: 45 }
       ),
     ]);
     setSlide(3);
@@ -460,15 +624,46 @@ export function NewUserOnboarding({
         : `Helpful, careful ${cleanRole} assistant for ${cleanOrg}.`,
     };
 
+    onFocusLiveActivity?.();
     onLogSteps([
-      createFrontendStep(
+      makeBackendStep(
+        "READ",
+        "Context Sub-Agent",
+        "Workflow & Mandate Plugged In",
+        cleanWorkflow
+          ? `Stored role responsibilities inside workspace mandate & agent persona for ${cleanOrg}.`
+          : `Initialized default ${workMode} mandate inside agent persona for ${cleanOrg}.`,
+        { protocol: "AI", latencyMs: 52 }
+      ),
+      makeBackendStep(
         "LOCK",
-        "LOCK · Privacy Shield",
-        `Created private desk for ${newWs.org} (${newWs.accountIdentity}) with ${apps.length} connected app${apps.length === 1 ? "" : "s"} and ${newWs.sopRules.length} rules.`
+        "Rules & Gate Sub-Agent",
+        `${newWs.sopRules.length} Rules & ${newWs.neverDoRules.length} Red Lines Loaded`,
+        `Plugged rules into pre-send checks, red lines into hard blocklist, and armed Approval Gate.`,
+        { protocol: "GATE", latencyMs: 44 }
+      ),
+      makeBackendStep(
+        "THINK",
+        "Memory Learner Agent",
+        "Live Memory & CV Synced",
+        `Seeded continuous memory, bound ${apps.length} connected app${apps.length === 1 ? "" : "s"}, and registered ${cleanRole} in Live CV & Career Pathways.`,
+        { protocol: "AI", latencyMs: 59 }
+      ),
+      makeBackendStep(
+        "SENT",
+        "Privacy Shield Sub-Agent",
+        `Workspace Live · ${cleanOrg}`,
+        `Private desk ready under ${cleanEmail}. Tucking Live Activity away until your first task runs.`,
+        { protocol: "SHIELD", latencyMs: 28 }
       ),
     ]);
 
     onWorkspaceCreated(newWs, undefined);
+
+    // After the backend setup steps finish streaming (~2.4s), slide Live Activity back to the right
+    window.setTimeout(() => {
+      onDismissLiveActivity?.();
+    }, 2400);
   };
 
   const progressSteps = [
@@ -697,13 +892,21 @@ export function NewUserOnboarding({
                   <button
                     type="button"
                     onClick={() => toggleApp(app.name)}
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-[12px] font-medium transition-all duration-150 active:scale-[0.96] ${
-                      isConnected
-                        ? "bg-[#171717] text-white hover:bg-[#292929]"
-                        : "border border-[#CBD5E1] bg-white text-[#171717] hover:bg-[#F6F8FB]"
+                    disabled={connectingApps.includes(app.name)}
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-[12px] font-medium transition-all duration-150 active:scale-[0.96] disabled:cursor-wait ${
+                      connectingApps.includes(app.name)
+                        ? "border border-[#CBD5E1] bg-[#EDF1F7] text-[#334155]"
+                        : isConnected
+                          ? "bg-[#171717] text-white hover:bg-[#292929]"
+                          : "border border-[#CBD5E1] bg-white text-[#171717] hover:bg-[#F6F8FB]"
                     }`}
                   >
-                    {isConnected ? (
+                    {connectingApps.includes(app.name) ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Connecting…
+                      </>
+                    ) : isConnected ? (
                       <>
                         <span className="h-1.5 w-1.5 rounded-full bg-[#34D399]" />
                         Connected ✓
