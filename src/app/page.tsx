@@ -165,26 +165,17 @@ export default function HomePage() {
     }
   };
 
-  // Check real HttpOnly session cookie on initial load
+  // Public Hackathon Demo Mode: open directly into the demo workspace with zero sign-in wall
   useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const res = await fetch("/api/auth/session", { cache: "no-store" });
-        const data = await safeJson<{ authenticated?: boolean; user?: AuthUser }>(res);
-        if (active && data.authenticated && data.user) {
-          setCurrentUser(data.user);
-          hydrateUserWorkspace(data.user, false);
-        }
-      } catch {
-        // Stay signed out on error
-      } finally {
-        if (active) setAuthLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
+    const demoUser: AuthUser = {
+      email: "alex@polywork.example",
+      isDemo: true,
+      isNewUser: false,
+      signedInAt: new Date().toISOString(),
     };
+    setCurrentUser(demoUser);
+    hydrateUserWorkspace(demoUser, false);
+    setAuthLoading(false);
   }, []);
 
   // Persist user's displayName, workspaces & items keyed by their email
