@@ -86,8 +86,8 @@ export default function HomePage() {
   const [authLoading, setAuthLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
 
-  const [isFullScreen, setIsFullScreen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isFullScreen, setIsFullScreen] = useState(true);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [activeSection, setActiveSection] = useState<NavSection>("home");
 
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
@@ -96,7 +96,7 @@ export default function HomePage() {
   const [gigs, setGigs] = useState<GigOpportunity[]>(INITIAL_GIGS);
   const [activitySteps, setActivitySteps] = useState<ActivityStep[]>([]);
   const [isStreamingSteps, setIsStreamingSteps] = useState(false);
-  const livePanelOpenRef = useRef(true);
+  const livePanelOpenRef = useRef(false);
   const nextStepAtRef = useRef(0);
   const pendingStepCountRef = useRef(0);
   const [resetKey, setResetKey] = useState(0);
@@ -261,7 +261,8 @@ export default function HomePage() {
       setActiveWorkspaceId("");
       setReviewItems([]);
       setActivitySteps([]);
-      setIsFullScreen(false);
+      setIsFullScreen(true);
+      setSidebarCollapsed(true);
     }
   };
 
