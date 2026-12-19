@@ -24,6 +24,7 @@ import { createFrontendStep, nowTimeLabel } from "./ui-helpers";
 
 interface NewUserOnboardingProps {
   initialStep?: 1 | 2;
+  existingCount?: number;
   onLogSteps: (steps: ActivityStep[]) => void;
   onFocusLiveActivity?: () => void;
   onDismissLiveActivity?: () => void;
@@ -196,8 +197,70 @@ const MODE_PRESETS: Record<
 
 const ACCENT_ROTATION: AccentColor[] = ["blue", "emerald", "amber", "violet"];
 
+interface CaseStudyPreset {
+  org: string;
+  role: string;
+  email: string;
+  mode: WorkMode;
+  workflow: string;
+  rules: string;
+  redLines: string;
+}
+
+const CASE_STUDIES: CaseStudyPreset[] = [
+  {
+    org: "Northstar Studio",
+    role: "Operations & Eng Manager",
+    email: "ops@northstar.example",
+    mode: "Manage",
+    workflow:
+      "Weekly sprint reconciliations, verifying team claims against live tickets, and sending Monday strategy briefs to the MD.",
+    rules:
+      "Always verify team 'Done' claims against live tickets before reporting.\nKeep leadership updates short, clear, and action-focused.\nEscalate urgent blockers before client demos.",
+    redLines:
+      "Never mark a task Done based on chat alone.\nNever mix data from any other job into Northstar Studio.",
+  },
+  {
+    org: "Crestline Advisory",
+    role: "Marketing & Growth Lead",
+    email: "growth@crestline.example",
+    mode: "Manage",
+    workflow:
+      "Auditing Buffer post queues, keeping LinkedIn and Instagram metrics separate, and protecting senior partner calendars.",
+    rules:
+      "Verify weekly tallies against live Buffer and CRM sheets.\nReport each platform separately — never sum combined reach.\nRequire 72-hour notice before booking senior partner calls.",
+    redLines:
+      "Never book unqualified leads onto senior partner calendars.\nNever mix data from any other job into Crestline Advisory.",
+  },
+  {
+    org: "SkillBridge Academy",
+    role: "Data & ML Instructor",
+    email: "faculty@skillbridge.example",
+    mode: "Hybrid",
+    workflow:
+      "Grading weekly Python/ML labs on real understanding, prompting students to re-upload wrong files, and tracking cohort progress.",
+    rules:
+      "Grade work on real understanding, not just whether code runs.\nPrompt students to re-upload wrong files instead of giving an automatic 0.\nKeep feedback warm and practical.",
+    redLines:
+      "Never attach answer keys to student assignments.\nNever include test accounts in class averages.",
+  },
+  {
+    org: "PixelForge Client",
+    role: "Freelance Product Builder",
+    email: "hello@pixelforge.example",
+    mode: "Execute",
+    workflow:
+      "Designing UI flows in Figma, shipping frontend builds on GitHub, and protecting signed project scope.",
+    rules:
+      "Compare every new client request against the signed scope before building.\nGive clients 2 clear options (Phase 1 launch vs. Phase 2 add-on).\nKeep updates visual and jargon-free.",
+    redLines:
+      "Never build extra unquoted features for free.\nNever mention another client's name or rates.",
+  },
+];
+
 export function NewUserOnboarding({
   initialStep: _initialStep = 1,
+  existingCount = 0,
   onLogSteps,
   onFocusLiveActivity,
   onDismissLiveActivity,
@@ -207,13 +270,14 @@ export function NewUserOnboarding({
   void _initialStep;
   void _onSwitchToDemo;
 
+  const initialPreset = CASE_STUDIES[existingCount % CASE_STUDIES.length];
   const [slide, setSlide] = useState<1 | 2 | 3>(1);
 
-  // Slide 1 — Job Info
-  const [workMode, setWorkMode] = useState<WorkMode>("Manage");
-  const [orgName, setOrgName] = useState(MODE_PRESETS.Manage.defaultOrg);
-  const [roleName, setRoleName] = useState(MODE_PRESETS.Manage.defaultRole);
-  const [workEmail, setWorkEmail] = useState(MODE_PRESETS.Manage.defaultEmail);
+  // Slide 1 — Job Info (rotates through distinct case studies for multi-job demos)
+  const [workMode, setWorkMode] = useState<WorkMode>(initialPreset.mode);
+  const [orgName, setOrgName] = useState(initialPreset.org);
+  const [roleName, setRoleName] = useState(initialPreset.role);
+  const [workEmail, setWorkEmail] = useState(initialPreset.email);
 
   // Slide 2 — Connect Apps (start unconnected so users experience the live OAuth/MCP handshake)
   const [selectedApps, setSelectedApps] = useState<string[]>([]);
@@ -223,11 +287,20 @@ export function NewUserOnboarding({
   const [connectors, setConnectors] = useState<WorkspaceConnectors>({});
 
   // Slide 3 — Responsibilities (Optional) + Set Rules
-  const [workflowNote, setWorkflowNote] = useState("");
-  const [rulesText, setRulesText] = useState(MODE_PRESETS.Manage.rules);
-  const [redLinesText, setRedLinesText] = useState(
-    MODE_PRESETS.Manage.redLines
-  );
+  const [workflowNote, setWorkflowNote] = useState(initialPreset.workflow);
+  const [rulesText, setRulesText] = useState(initialPreset.rules);
+  const [redLinesText, setRedLinesText] = useState(initialPreset.redLines);
+
+  const applyCaseStudy = (preset: CaseStudyPreset) => {
+    setWorkMode(preset.mode);
+    setOrgName(preset.org);
+    setRoleName(preset.role);
+    setWorkEmail(preset.email);
+    setWorkflowNote(preset.workflow);
+    setRulesText(preset.rules);
+    setRedLinesText(preset.redLines);
+    setSelectedApps([]);
+  };
 
   const tailoredRoleApps = getTailoredRoleApps(workMode, roleName, orgName);
   const allIntegrationApps = [
@@ -737,6 +810,35 @@ export function NewUserOnboarding({
               Choose how you work in this role and we&apos;ll pre-fill smart
               defaults you can customize next.
             </p>
+          </div>
+
+          {/* Quick Case Study Selector (easy multi-job demoing) */}
+          <div>
+            <p className="text-[12px] font-semibold text-[#334155]">
+              Sample Case Studies{" "}
+              <span className="font-normal text-[#64748B]">
+                (click to pre-fill a different job)
+              </span>
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {CASE_STUDIES.map((cs) => {
+                const isSelected = orgName === cs.org;
+                return (
+                  <button
+                    key={cs.org}
+                    type="button"
+                    onClick={() => applyCaseStudy(cs)}
+                    className={`rounded-full border px-3 py-1 text-[12px] font-medium transition active:scale-[0.97] ${
+                      isSelected
+                        ? "border-[#171717] bg-[#171717] text-white"
+                        : "border-[#DCE3ED] bg-[#F6F8FB] text-[#334155] hover:border-[#94A3B8] hover:text-[#171717]"
+                    }`}
+                  >
+                    {cs.org} · {cs.mode}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Work Style Cards */}

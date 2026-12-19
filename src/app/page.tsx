@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Check, Columns2, Loader2, Maximize2, Pencil } from "lucide-react";
 import {
   ActivityStep,
@@ -95,6 +95,9 @@ export default function HomePage() {
   const [gigs, setGigs] = useState<GigOpportunity[]>(INITIAL_GIGS);
   const [activitySteps, setActivitySteps] = useState<ActivityStep[]>([]);
   const [isStreamingSteps, setIsStreamingSteps] = useState(false);
+  const livePanelOpenRef = useRef(true);
+  const nextStepAtRef = useRef(0);
+  const pendingStepCountRef = useRef(0);
   const [resetKey, setResetKey] = useState(0);
   const [displayName, setDisplayName] = useState("");
   const [editingName, setEditingName] = useState(false);
@@ -184,22 +187,43 @@ export default function HomePage() {
     }
   }, [currentUser, displayName, workspaces, reviewItems, gigs]);
 
+  useEffect(() => {
+    livePanelOpenRef.current = !isFullScreen;
+  }, [isFullScreen]);
+
+  const focusLiveActivity = () => {
+    const wasClosed = !livePanelOpenRef.current;
+    setSidebarCollapsed(true);
+    setIsFullScreen(false);
+    if (wasClosed) {
+      // Reserve 400ms so Live Activity slides open first before the first log drops in
+      nextStepAtRef.current = Math.max(nextStepAtRef.current, Date.now() + 400);
+    }
+  };
+
   const appendSteps = (newSteps: ActivityStep[]) => {
     if (!newSteps || newSteps.length === 0) return;
-    if (newSteps.length === 1) {
-      setActivitySteps((prev) => [...prev, newSteps[0]]);
-      return;
-    }
-    // Gradually reveal multi-agent & MCP backend steps at 420ms intervals so each handoff is clearly visible
+    const now = Date.now();
+    const openGraceMs = livePanelOpenRef.current ? 0 : 400;
+    const startAt = Math.max(now + openGraceMs, nextStepAtRef.current);
+    const intervalMs = 480;
+
     setIsStreamingSteps(true);
+    pendingStepCountRef.current += newSteps.length;
+
     newSteps.forEach((step, idx) => {
+      const fireAt = startAt + idx * intervalMs;
+      const delay = Math.max(0, fireAt - now);
       window.setTimeout(() => {
         setActivitySteps((prev) => [...prev, step]);
-        if (idx === newSteps.length - 1) {
+        pendingStepCountRef.current = Math.max(0, pendingStepCountRef.current - 1);
+        if (pendingStepCountRef.current === 0) {
           setIsStreamingSteps(false);
         }
-      }, idx * 420);
+      }, delay);
     });
+
+    nextStepAtRef.current = startAt + newSteps.length * intervalMs;
   };
 
   const handleSignedIn = (
@@ -651,10 +675,7 @@ export default function HomePage() {
               }}
               onItemApproved={handleItemApproved}
               onItemRevised={handleItemRevised}
-              onFocusLiveActivity={() => {
-                setSidebarCollapsed(true);
-                setIsFullScreen(false);
-              }}
+              onFocusLiveActivity={focusLiveActivity}
             />
           )}
 
@@ -674,11 +695,9 @@ export default function HomePage() {
             <NewUserOnboarding
               key={resetKey}
               initialStep={2}
+              existingCount={workspaces.length}
               onLogSteps={appendSteps}
-              onFocusLiveActivity={() => {
-                setSidebarCollapsed(true);
-                setIsFullScreen(false);
-              }}
+              onFocusLiveActivity={focusLiveActivity}
               onDismissLiveActivity={() => {
                 setIsFullScreen(true);
                 setSidebarCollapsed(false);
