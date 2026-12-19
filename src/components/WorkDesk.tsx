@@ -166,6 +166,7 @@ interface WorkDeskProps {
     updated: Partial<ReviewItem>,
     revisionNote: string
   ) => void;
+  onFocusLiveActivity?: () => void;
 }
 
 export function WorkDesk({
@@ -182,6 +183,7 @@ export function WorkDesk({
   onClearItems,
   onItemApproved,
   onItemRevised,
+  onFocusLiveActivity,
 }: WorkDeskProps) {
   const [commandInput, setCommandInput] = useState("");
   const commandInputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -971,6 +973,7 @@ export function WorkDesk({
                 onItemApproved={onItemApproved}
                 onItemRevised={onItemRevised}
                 onDeleteItem={onDeleteItem}
+                onFocusLiveActivity={onFocusLiveActivity}
               />
             ))}
           </div>

@@ -49,6 +49,7 @@ interface ReviewCardProps {
     revisionNote: string
   ) => void;
   onDeleteItem?: (itemId: string) => void;
+  onFocusLiveActivity?: () => void;
 }
 
 function isExecutionTask(
@@ -121,6 +122,7 @@ export function ReviewCard({
   onItemApproved,
   onItemRevised,
   onDeleteItem,
+  onFocusLiveActivity,
 }: ReviewCardProps) {
   const [draftText, setDraftText] = useState(item.draftContent);
   const [showWhy, setShowWhy] = useState(false);
@@ -273,6 +275,9 @@ export function ReviewCard({
   const handleApproveAndSend = async () => {
     if (isSending || !draftText.trim()) return;
 
+    // Immediately slide in the left navbar and slide out Live Activity so the user watches MCP execution live
+    onFocusLiveActivity?.();
+
     setIsSending(true);
     setErrorMessage(null);
     setBlockedTokens(null);
@@ -280,10 +285,13 @@ export function ReviewCard({
     onLogSteps([
       createFrontendStep(
         "WRITE",
-        isExecution ? "WRITE · Approved to Execute" : "WRITE · Approved by You",
         isExecution
-          ? `Clicked Approve & Execute for "${item.title}" in ${targetApp} (${accountUsed}).`
-          : `Clicked Approve & Send for "${item.title}" via ${targetApp} (${accountUsed}).`
+          ? `MCP → ${targetApp} · Approved to Execute`
+          : `MCP → ${targetApp} · Approved to Send`,
+        isExecution
+          ? `Authorized execution of "${item.title}" in ${targetApp} (${accountUsed}).`
+          : `Authorized sending "${item.title}" via ${targetApp} (${accountUsed}).`,
+        { appName: targetApp, protocol: "MCP" }
       ),
     ]);
 

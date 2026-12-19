@@ -58,7 +58,7 @@ export function Sidebar({
 
   return (
     <aside
-      className={`shrink-0 border-b border-[#DCE3ED] bg-[#EDF1F7] transition-[width] duration-200 ease-out lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-b-0 lg:border-r ${
+      className={`shrink-0 border-b border-[#DCE3ED] bg-[#EDF1F7] transition-[width] duration-300 ease-out lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-b-0 lg:border-r ${
         collapsed ? "lg:w-[64px]" : "lg:w-[244px]"
       }`}
     >

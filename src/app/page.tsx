@@ -646,6 +646,10 @@ export default function HomePage() {
               }}
               onItemApproved={handleItemApproved}
               onItemRevised={handleItemRevised}
+              onFocusLiveActivity={() => {
+                setSidebarCollapsed(true);
+                setIsFullScreen(false);
+              }}
             />
           )}
 
@@ -675,15 +679,22 @@ export default function HomePage() {
         </div>
       </main>
 
-      {/* Zone 3: Sticky Right Inspector */}
-      {!isFullScreen && (
-        <div className="w-full shrink-0 border-t border-[#DCE3ED] lg:sticky lg:top-0 lg:h-screen lg:w-[360px] lg:border-l lg:border-t-0 xl:w-[380px]">
+      {/* Zone 3: Sticky Right Inspector (smooth slide-out / slide-in) */}
+      <div
+        aria-hidden={isFullScreen}
+        className={`shrink-0 overflow-hidden border-[#DCE3ED] transition-all duration-300 ease-out lg:sticky lg:top-0 lg:h-screen ${
+          isFullScreen
+            ? "pointer-events-none max-h-0 w-full border-t-0 opacity-0 lg:max-h-none lg:w-0 lg:border-l-0"
+            : "w-full border-t opacity-100 lg:w-[360px] lg:border-l lg:border-t-0 xl:w-[380px]"
+        }`}
+      >
+        <div className="h-full w-full lg:w-[360px] xl:w-[380px]">
           <LiveStepMapper
             steps={activitySteps}
             onClear={() => setActivitySteps([])}
           />
         </div>
-      )}
+      </div>
     </div>
   );
 }
