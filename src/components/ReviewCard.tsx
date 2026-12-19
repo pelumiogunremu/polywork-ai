@@ -25,6 +25,7 @@ import {
   ReviewItem,
   Workspace,
 } from "@/types/polywork";
+import { AppBrandLogo } from "./AppLogos";
 import {
   cleanPlainEnglish,
   createFrontendStep,
@@ -476,6 +477,79 @@ export function ReviewCard({
           {errorMessage}
         </div>
       )}
+
+      {/* Multi-App MCP Execution Results (shown right at top after Approve) */}
+      {isSent &&
+        item.executionReceipt?.appActions &&
+        item.executionReceipt.appActions.length > 0 && (
+          <div className="animate-slide-fade mt-4 rounded-xl border border-[#147A4B]/25 bg-[#F4FBF7] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-[#147A4B]" />
+                <span className="text-[12.5px] font-semibold text-[#14532D]">
+                  Completed Across {item.executionReceipt.appActions.length}{" "}
+                  Connected{" "}
+                  {item.executionReceipt.appActions.length === 1 ? "App" : "Apps"}
+                </span>
+              </div>
+              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#147A4B] ring-1 ring-[#147A4B]/20">
+                Privacy Shield Passed · {item.executionReceipt.accountUsed}
+              </span>
+            </div>
+
+            <div className="mt-3 space-y-2.5">
+              {item.executionReceipt.appActions.map((act, idx) => (
+                <div
+                  key={`${act.appName}_${idx}`}
+                  className="flex items-start justify-between gap-3 rounded-lg border border-[#DCE3ED] bg-white p-3"
+                >
+                  <div className="flex min-w-0 items-start gap-2.5">
+                    <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[#DCE3ED] bg-[#F8FAFC] [&>svg]:h-4 [&>svg]:w-4">
+                      <AppBrandLogo appName={act.appName} />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[12.5px] font-semibold text-[#171717]">
+                          {act.appName}
+                        </span>
+                        <span className="rounded bg-[#EDF1F7] px-1.5 py-0.5 font-mono text-[10.5px] text-[#475569]">
+                          {act.mcpMethod}
+                        </span>
+                        <span className="font-mono text-[10.5px] text-[#94A3B8]">
+                          {act.latencyMs}ms
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[12.5px] font-medium text-[#1E293B]">
+                        {act.actionTitle}
+                      </p>
+                      <p className="mt-0.5 text-[12px] leading-relaxed text-[#475569]">
+                        {act.resultDetail}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 flex-col items-end gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F6EE] px-2 py-0.5 text-[10.5px] font-medium text-[#147A4B]">
+                      <CheckCircle2 className="h-3 w-3" />
+                      {act.status === "live_webhook" ? "Live" : "Done"}
+                    </span>
+                    {act.deepLink && (
+                      <a
+                        href={act.deepLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[#475569] transition hover:text-[#171717]"
+                      >
+                        Open
+                        <ArrowUpRight className="h-3 w-3" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
       {/* Editable Draft — Front & Center, Auto-Sized so You Read the Whole Message */}
       <div className="mt-4">

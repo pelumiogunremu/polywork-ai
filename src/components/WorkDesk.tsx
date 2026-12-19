@@ -300,6 +300,9 @@ export function WorkDesk({
     const trimmed = rawText.trim();
     if (!trimmed || isRunningCommand) return;
 
+    // Immediately slide in the left navbar and slide out Live Activity when a prompt is entered
+    onFocusLiveActivity?.();
+
     setIsRunningCommand(true);
     if (opts?.fromResume) setIsContinuing(true);
     setDeskError(null);
@@ -483,6 +486,7 @@ export function WorkDesk({
     opts?: { fromCron?: boolean }
   ) => {
     if (runningRoutineId) return;
+    onFocusLiveActivity?.();
     setRunningRoutineId(routine.id);
     setDeskError(null);
 

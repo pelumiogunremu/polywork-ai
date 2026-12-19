@@ -193,6 +193,16 @@ export interface DispatchTarget {
   accountUsed: string;
 }
 
+export interface ExecutedAppAction {
+  appName: string;
+  mcpMethod: string;
+  actionTitle: string;
+  resultDetail: string;
+  status: "completed" | "live_webhook";
+  deepLink?: string;
+  latencyMs: number;
+}
+
 export interface ExecutionReceipt {
   receiptId: string;
   workspaceId: string;
@@ -204,6 +214,7 @@ export interface ExecutionReceipt {
   status: "executed";
   summary: string;
   privacyVerified: boolean;
+  appActions?: ExecutedAppAction[];
   liveDelivery?: {
     mode: "webhook" | "sandbox";
     httpStatus?: number;
