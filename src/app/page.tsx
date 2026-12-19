@@ -544,14 +544,14 @@ export default function HomePage() {
       />
 
       {/* Zone 2: Spacious Cool-Paper Main Canvas */}
-      <main className="min-w-0 flex-1 bg-[#F6F8FB] px-6 py-7 lg:px-9">
+      <main className="min-w-0 flex-1 bg-[#F6F8FB] px-4 py-5 sm:px-6 sm:py-7 lg:px-9">
         <div
           className={`mx-auto w-full transition-all duration-200 ${
             isFullScreen ? "max-w-[920px]" : "max-w-[820px]"
           }`}
         >
           {/* Consistent Kipsy Header Rhythm */}
-          <header className="mb-7 flex flex-wrap items-start justify-between gap-4 border-b border-[#DCE3ED] pb-5">
+          <header className="mb-5 flex items-start justify-between gap-3 border-b border-[#DCE3ED] pb-4 sm:mb-7 sm:gap-4 sm:pb-5">
             <div className="min-w-0">
               {activeSection === "home" && editingName ? (
                 <form

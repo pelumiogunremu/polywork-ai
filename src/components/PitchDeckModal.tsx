@@ -144,14 +144,14 @@ export function PitchDeckModal({ open, onClose }: PitchDeckModalProps) {
           />
         </div>
 
-        {/* Side Prev / Next overlay controls */}
+        {/* Side Prev / Next overlay controls (tablet & desktop) */}
         <button
           type="button"
           onClick={() => setSlide((s) => Math.max(1, s - 1))}
           disabled={slide <= 1}
           aria-label="Previous slide"
           title="Previous slide (←)"
-          className="absolute left-3 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#DCE3ED] bg-white/95 text-[#171717] shadow-sm transition hover:border-[#171717] disabled:opacity-35 disabled:cursor-not-allowed sm:left-6"
+          className="absolute left-4 top-1/2 hidden -translate-y-1/2 items-center justify-center rounded-full border border-[#DCE3ED] bg-white/95 text-[#171717] shadow-sm transition hover:border-[#171717] disabled:cursor-not-allowed disabled:opacity-35 sm:inline-flex sm:h-10 sm:w-10 lg:left-6"
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
@@ -161,7 +161,7 @@ export function PitchDeckModal({ open, onClose }: PitchDeckModalProps) {
           disabled={slide >= SLIDE_META.length}
           aria-label="Next slide"
           title="Next slide (→)"
-          className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#DCE3ED] bg-white/95 text-[#171717] shadow-sm transition hover:border-[#171717] disabled:opacity-35 disabled:cursor-not-allowed sm:right-6"
+          className="absolute right-4 top-1/2 hidden -translate-y-1/2 items-center justify-center rounded-full border border-[#DCE3ED] bg-white/95 text-[#171717] shadow-sm transition hover:border-[#171717] disabled:cursor-not-allowed disabled:opacity-35 sm:inline-flex sm:h-10 sm:w-10 lg:right-6"
         >
           <ChevronRight className="h-5 w-5" />
         </button>
@@ -169,9 +169,18 @@ export function PitchDeckModal({ open, onClose }: PitchDeckModalProps) {
 
       {/* Bottom Slide Switcher Bar */}
       <div
-        className="flex shrink-0 items-center justify-center gap-2 border-t border-[#DCE3ED] bg-[#EDF1F7] px-4 py-2.5"
+        className="flex shrink-0 items-center justify-center gap-1.5 overflow-x-auto border-t border-[#DCE3ED] bg-[#EDF1F7] px-3 py-2.5 sm:gap-2 sm:px-4"
         onClick={(e) => e.stopPropagation()}
       >
+        <button
+          type="button"
+          onClick={() => setSlide((s) => Math.max(1, s - 1))}
+          disabled={slide <= 1}
+          aria-label="Previous slide"
+          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#DCE3ED] bg-white text-[#171717] disabled:opacity-35 sm:hidden"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </button>
         {SLIDE_META.map((item) => {
           const active = item.num === slide;
           return (
@@ -179,7 +188,7 @@ export function PitchDeckModal({ open, onClose }: PitchDeckModalProps) {
               key={item.num}
               type="button"
               onClick={() => setSlide(item.num)}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-medium transition ${
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-medium transition ${
                 active
                   ? "bg-[#171717] text-white"
                   : "border border-[#DCE3ED] bg-white text-[#475569] hover:border-[#171717] hover:text-[#171717]"
@@ -190,6 +199,15 @@ export function PitchDeckModal({ open, onClose }: PitchDeckModalProps) {
             </button>
           );
         })}
+        <button
+          type="button"
+          onClick={() => setSlide((s) => Math.min(SLIDE_META.length, s + 1))}
+          disabled={slide >= SLIDE_META.length}
+          aria-label="Next slide"
+          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#DCE3ED] bg-white text-[#171717] disabled:opacity-35 sm:hidden"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </button>
       </div>
     </div>,
     document.body
