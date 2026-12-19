@@ -113,7 +113,7 @@ export function Sidebar({
             className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-[#171717] px-3 text-xs font-medium text-white transition hover:bg-[#292929] active:scale-[0.98]"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>Add Job</span>
+            <span>Add Work</span>
           </button>
           <button
             type="button"
@@ -136,13 +136,13 @@ export function Sidebar({
         <button
           type="button"
           onClick={onAddJobClick}
-          title="Add Job"
+          title="Add Work"
           className={`flex h-[42px] w-full items-center justify-center gap-2 rounded-[10px] bg-[#171717] text-[13px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98] ${
             collapsed ? "px-0" : "px-3.5"
           }`}
         >
           <Plus className="h-4 w-4 shrink-0" />
-          {!collapsed && <span>Add Job</span>}
+          {!collapsed && <span>Add Work</span>}
         </button>
       </div>
 

@@ -703,7 +703,7 @@ export function WorkDesk({
               },
               {
                 id: "routines" as const,
-                label: "Routines",
+                label: "Routine",
                 count: workspace.routines.length,
               },
               {
@@ -788,22 +788,24 @@ export function WorkDesk({
           </button>
         </form>
 
-        {/* Dynamic Case-Study Prompt Chips (click to drop straight into command bar) */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11.5px] font-medium text-[#64748B]">
+        {/* Dynamic Case-Study Prompt Chips (aligned flush with command bar) */}
+        <div className="flex w-full flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
+          <span className="shrink-0 text-[11.5px] font-medium text-[#64748B]">
             Try:
           </span>
-          {dynamicPrompts.map((promptText, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => setCommandInput(promptText)}
-              className="max-w-[260px] truncate rounded-full border border-[#DCE3ED] bg-white px-3 py-1 text-[11.5px] text-[#475569] transition hover:border-[#94A3B8] hover:text-[#171717]"
-              title={promptText}
-            >
-              {promptText}
-            </button>
-          ))}
+          <div className="grid min-w-0 flex-1 grid-cols-1 gap-1.5 sm:grid-cols-3">
+            {dynamicPrompts.map((promptText, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setCommandInput(promptText)}
+                className="w-full min-w-0 truncate rounded-full border border-[#DCE3ED] bg-white px-3 py-1 text-left text-[11.5px] text-[#475569] transition hover:border-[#94A3B8] hover:text-[#171717]"
+                title={promptText}
+              >
+                {promptText}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* "Pick Up Where You Left Off" — only from a previous session, content cleanly between label & Continue */}

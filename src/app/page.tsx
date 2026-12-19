@@ -498,8 +498,8 @@ export default function HomePage() {
         : activeSection === "gigs"
           ? "Find Next Work"
           : workspaces.length === 0
-            ? "Add Your First Job"
-            : "Add Another Job";
+            ? "Add Your First Work"
+            : "Add Another Work";
 
   const headerSubtitle =
     activeSection === "home"
@@ -602,19 +602,17 @@ export default function HomePage() {
               </p>
             </div>
 
-            {/* Header Right Controls: Pitch Deck icon (Home) + Split View | Full Screen */}
+            {/* Header Right Controls: Pitch Deck icon (all pages) + Split View | Full Screen */}
             <div className="flex shrink-0 items-center gap-2">
-              {activeSection === "home" && (
-                <button
-                  type="button"
-                  onClick={() => setDeckOpen(true)}
-                  title="Open 5-Slide Pitch Deck"
-                  aria-label="Open 5-slide pitch deck"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#DCE3ED] bg-white text-[#475569] transition hover:border-[#171717] hover:text-[#171717] active:scale-[0.97]"
-                >
-                  <Presentation className="h-3.5 w-3.5" />
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => setDeckOpen(true)}
+                title="Open 5-Slide Pitch Deck"
+                aria-label="Open 5-slide pitch deck"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#DCE3ED] bg-white text-[#475569] transition hover:border-[#171717] hover:text-[#171717] active:scale-[0.97]"
+              >
+                <Presentation className="h-3.5 w-3.5" />
+              </button>
               <div
                 role="group"
                 aria-label="Layout Mode"
