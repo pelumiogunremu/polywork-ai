@@ -183,7 +183,15 @@ export function WorkDesk({
   onItemRevised,
 }: WorkDeskProps) {
   const [commandInput, setCommandInput] = useState("");
+  const commandInputRef = useRef<HTMLTextAreaElement | null>(null);
   const [isRunningCommand, setIsRunningCommand] = useState(false);
+
+  useEffect(() => {
+    const el = commandInputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
+  }, [commandInput]);
   const [isContinuing, setIsContinuing] = useState(false);
   const [lastCommand, setLastCommand] = useState<string | null>(null);
   const [routineCadence, setRoutineCadence] =
@@ -557,15 +565,24 @@ export function WorkDesk({
       <section className="space-y-2.5">
         <form
           onSubmit={handleRunCommand}
-          className="flex items-center gap-2 rounded-xl border border-[#DCE3ED] bg-white p-1.5 pl-4 transition focus-within:border-[#171717] focus-within:ring-2 focus-within:ring-[#171717]/10"
+          className="flex items-end gap-2 rounded-xl border border-[#DCE3ED] bg-white p-2 pl-4 transition focus-within:border-[#171717] focus-within:ring-2 focus-within:ring-[#171717]/10"
         >
-          <input
-            type="text"
+          <textarea
+            ref={commandInputRef}
+            rows={1}
             value={commandInput}
             onChange={(e) => setCommandInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                if (!isRunningCommand && commandInput.trim()) {
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }
+            }}
             disabled={isRunningCommand}
             placeholder={`What do you want to do for ${workspace.org} right now?`}
-            className="h-[38px] min-w-0 flex-1 bg-transparent text-[13.5px] text-[#171717] placeholder:text-[#94A3B8] focus:outline-none disabled:opacity-60"
+            className="max-h-[180px] min-h-[36px] min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-2 text-[13.5px] leading-relaxed text-[#171717] placeholder:text-[#94A3B8] focus:outline-none disabled:opacity-60"
           />
 
           <button
