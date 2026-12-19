@@ -189,6 +189,7 @@ export interface PipelineTrace {
 
 export interface DispatchTarget {
   app: string;
+  apps?: string[];
   recipient: string;
   accountUsed: string;
 }
@@ -236,6 +237,7 @@ export interface ActivityStep {
   badge: string;
   summary: string;
   timestamp: string;
+  agentName?: string;
   appName?: string;
   protocol?: "MCP" | "SHIELD" | "AI" | "GATE";
   latencyMs?: number;

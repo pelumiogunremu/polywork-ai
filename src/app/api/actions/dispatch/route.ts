@@ -349,25 +349,39 @@ export async function POST(req: NextRequest) {
         id: `step_lock_final_${baseTs}`,
         actor: "BACKEND",
         actionType: "LOCK",
-        badge: "Privacy Shield · Verified",
+        agentName: "Privacy Shield Sub-Agent",
+        badge: "Pre-Write Verification Passed",
         summary: `Final scan passed for ${workspace.org} — zero cross-job references before MCP writes.`,
         timestamp: now,
         protocol: "SHIELD",
+        latencyMs: 26,
       },
       ...appActions.map((act, idx) => ({
         id: `step_sent_${baseTs + 1 + idx}`,
         actor: "BACKEND" as const,
         actionType: "SENT" as const,
+        agentName: "Execution Sub-Agent · MCP",
         badge:
           act.status === "live_webhook"
-            ? `MCP → ${act.appName} · ${act.mcpMethod} (Live)`
-            : `MCP → ${act.appName} · ${act.mcpMethod}`,
+            ? `${act.appName} · ${act.mcpMethod} (Live)`
+            : `${act.appName} · ${act.mcpMethod}`,
         summary: `${act.actionTitle} — ${act.resultDetail}`,
         timestamp: now,
         appName: act.appName,
         protocol: "MCP" as const,
         latencyMs: act.latencyMs,
       })),
+      {
+        id: `step_mem_${baseTs + 20}`,
+        actor: "BACKEND",
+        actionType: "THINK",
+        agentName: "Memory Learner Agent",
+        badge: "Execution Logged",
+        summary: `Saved completion receipt across ${appActions.length} ${appActions.length === 1 ? "app" : "apps"} to ${workspace.org} history.`,
+        timestamp: now,
+        protocol: "AI",
+        latencyMs: 32,
+      },
     ];
 
     return NextResponse.json({

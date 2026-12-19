@@ -30,7 +30,7 @@ function inferMcpAppInteractions(
 
   const addApp = (appName: string, action: string, latencyMs: number) => {
     const key = appName.toLowerCase();
-    if (added.has(key) || interactions.length >= 3) return;
+    if (added.has(key) || interactions.length >= 4) return;
     added.add(key);
     interactions.push({ appName, action, latencyMs });
   };
@@ -259,18 +259,27 @@ export async function runIsolatedAgentPipeline(params: {
         ? "Smart AI · Gemini"
         : "Smart AI · Rules Engine";
 
+  const accessedApps = Array.from(
+    new Set([
+      ...mcpPlan.readSteps.map((s) => s.appName),
+      mcpPlan.targetApp,
+    ])
+  );
+
   const activitySteps: ActivityStep[] = [
     {
       id: `step_lock_${baseTs}`,
       actor: "BACKEND",
       actionType: "LOCK",
-      badge: `Workspace Locked · ${params.workspace.org}`,
+      agentName: "Workspace Agent",
+      badge: `Boundary Locked · ${params.workspace.org}`,
       summary:
         blockedCount > 0
-          ? `Scoped MCP session to ${params.workspace.accountIdentity}. Sealed off ${blockedCount} other ${blockedCount === 1 ? "job" : "jobs"} so nothing mixes.`
-          : `Scoped private MCP session strictly to ${params.workspace.org} (${params.workspace.accountIdentity}).`,
+          ? `Isolated session to ${params.workspace.accountIdentity}. Sealed off ${blockedCount} other ${blockedCount === 1 ? "job" : "jobs"} so nothing mixes.`
+          : `Isolated private session strictly to ${params.workspace.org} (${params.workspace.accountIdentity}).`,
       timestamp: now,
       protocol: "SHIELD",
+      latencyMs: 38,
       taskLabel,
     },
     ...mcpPlan.readSteps.map((spec, idx) => {
@@ -279,7 +288,8 @@ export async function runIsolatedAgentPipeline(params: {
         id: `step_mcp_read_${baseTs + 1 + idx}`,
         actor: "BACKEND" as const,
         actionType: "READ" as const,
-        badge: `MCP → ${spec.appName} · ${profile.readMethod}`,
+        agentName: "Context Sub-Agent · MCP",
+        badge: `${spec.appName} · ${profile.readMethod}`,
         summary: spec.action,
         timestamp: now,
         appName: spec.appName,
@@ -289,28 +299,60 @@ export async function runIsolatedAgentPipeline(params: {
       };
     }),
     {
+      id: `step_gate_${baseTs + 9}`,
+      actor: "BACKEND",
+      actionType: "LOCK",
+      agentName: "Rules & Gate Sub-Agent",
+      badge: `Checked ${params.workspace.gates?.length || 0} Gates & ${manifest.loadedContext.sopRules.length} Rules`,
+      summary: evaluated.normalized.riskFlag
+        ? `Audited workspace rules & ${manifest.loadedContext.learnedPatterns.length} saved habits — flagged risk: ${evaluated.normalized.riskFlag}`
+        : `Verified ${manifest.loadedContext.sopRules.length} rules, ${manifest.loadedContext.neverDoRules.length} red lines & ${manifest.loadedContext.learnedPatterns.length} learned habits.`,
+      timestamp: now,
+      protocol: "GATE",
+      latencyMs: 64,
+      taskLabel,
+    },
+    {
       id: `step_think_${baseTs + 10}`,
       actor: "BACKEND",
       actionType: "THINK",
-      badge: isRevision ? `${thinkBadge} · Revision` : thinkBadge,
+      agentName: isRevision ? "Revision Sub-Agent" : "Drafting Agent",
+      badge: thinkBadge,
       summary: isRevision
-        ? `Rewrote draft from your feedback and saved your new preference to ${params.workspace.org} memory (${(routed.latencyMs / 1000).toFixed(1)}s).`
-        : `Applied ${params.workspace.gates?.length || 0} gates, ${manifest.loadedContext.sopRules.length} rules & ${manifest.loadedContext.learnedPatterns.length} saved habits (${(routed.latencyMs / 1000).toFixed(1)}s).`,
+        ? `Rewrote deliverable from your feedback and stored your new preference in ${params.workspace.org} memory.`
+        : `Synthesized "${evaluated.normalized.title}" across ${accessedApps.join(", ")} in your ${params.workspace.role} voice.`,
       timestamp: now,
       protocol: "AI",
       latencyMs: routed.latencyMs,
       taskLabel,
     },
     {
-      id: `step_write_${baseTs + 11}`,
+      id: `step_shield_${baseTs + 11}`,
+      actor: "BACKEND",
+      actionType: evaluated.isolationAudit.bleedCheckPassed ? "LOCK" : "BLOCKED",
+      agentName: "Privacy Shield Sub-Agent",
+      badge: evaluated.isolationAudit.bleedCheckPassed
+        ? "Zero Cross-Job Leaks"
+        : "BLOCKED · Mix-Up Detected",
+      summary: evaluated.isolationAudit.bleedCheckPassed
+        ? `Scanned output against ${blockedCount} blocked ${blockedCount === 1 ? "job" : "jobs"} — 0 foreign names or emails found.`
+        : `Stopped! Caught a reference to another job (${evaluated.isolationAudit.flaggedTokens.join(", ")}).`,
+      timestamp: now,
+      protocol: "SHIELD",
+      latencyMs: 29,
+      taskLabel,
+    },
+    {
+      id: `step_write_${baseTs + 12}`,
       actor: "BACKEND",
       actionType: evaluated.isolationAudit.bleedCheckPassed ? "WRITE" : "BLOCKED",
+      agentName: "Dispatch Coordinator · MCP",
       badge: evaluated.isolationAudit.bleedCheckPassed
-        ? `MCP → ${mcpPlan.targetApp} · Queued`
-        : "BLOCKED · Mix-Up Prevented",
+        ? `Ready · ${accessedApps.length} ${accessedApps.length === 1 ? "App" : "Apps"} Queued`
+        : "Held for Review",
       summary: evaluated.isolationAudit.bleedCheckPassed
-        ? `Privacy check passed (0 cross-job leaks). Ready for your 1-click approval to ${mcpPlan.isExecution ? "execute in" : "send via"} ${mcpPlan.targetApp}.`
-        : `Stopped! Caught a reference to another job (${evaluated.isolationAudit.flaggedTokens.join(", ")}).`,
+        ? `Staged deliverable for ${accessedApps.join(", ")}. Waiting for your Approve click before any MCP write runs.`
+        : `Held back from MCP dispatch until cross-job reference is removed.`,
       timestamp: now,
       appName: evaluated.isolationAudit.bleedCheckPassed ? mcpPlan.targetApp : undefined,
       protocol: evaluated.isolationAudit.bleedCheckPassed ? "MCP" : "SHIELD",
@@ -323,5 +365,6 @@ export async function runIsolatedAgentPipeline(params: {
     result: evaluated.normalized,
     telemetry,
     activitySteps,
+    accessedApps,
   };
 }

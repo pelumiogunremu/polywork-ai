@@ -94,6 +94,7 @@ export default function HomePage() {
   const [reviewItems, setReviewItems] = useState<ReviewItem[]>([]);
   const [gigs, setGigs] = useState<GigOpportunity[]>(INITIAL_GIGS);
   const [activitySteps, setActivitySteps] = useState<ActivityStep[]>([]);
+  const [isStreamingSteps, setIsStreamingSteps] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   const [displayName, setDisplayName] = useState("");
   const [editingName, setEditingName] = useState(false);
@@ -189,11 +190,15 @@ export default function HomePage() {
       setActivitySteps((prev) => [...prev, newSteps[0]]);
       return;
     }
-    // Stagger multi-step MCP backend chains so each app interaction animates in live
+    // Gradually reveal multi-agent & MCP backend steps at 420ms intervals so each handoff is clearly visible
+    setIsStreamingSteps(true);
     newSteps.forEach((step, idx) => {
       window.setTimeout(() => {
         setActivitySteps((prev) => [...prev, step]);
-      }, idx * 160);
+        if (idx === newSteps.length - 1) {
+          setIsStreamingSteps(false);
+        }
+      }, idx * 420);
     });
   };
 
@@ -691,6 +696,7 @@ export default function HomePage() {
         <div className="h-full w-full lg:w-[360px] xl:w-[380px]">
           <LiveStepMapper
             steps={activitySteps}
+            isStreaming={isStreamingSteps}
             onClear={() => setActivitySteps([])}
           />
         </div>

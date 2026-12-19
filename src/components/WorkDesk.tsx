@@ -432,6 +432,10 @@ export function WorkDesk({
         draftContent: data.result.draftContent,
         dispatchTarget: {
           app: resolvedTargetApp,
+          apps:
+            Array.isArray(data.accessedApps) && data.accessedApps.length > 0
+              ? data.accessedApps
+              : [resolvedTargetApp],
           recipient: workspace.people.reportsTo || "Team",
           accountUsed: workspace.accountIdentity,
         },

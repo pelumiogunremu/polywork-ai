@@ -516,13 +516,39 @@ export function ReviewCard({
         </div>
       )}
 
-      {/* Destination / Execution Context Strip */}
-      {isExecution ? (
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-[8px] border border-[#E6ECF4] bg-[#F6F8FB] px-3.5 py-2 text-[12px] text-[#475569]">
-          <span className="inline-flex items-center gap-1.5 font-medium text-[#171717]">
-            <Layers className="h-3.5 w-3.5 text-[#64748B]" />
-            App: {targetApp}
+      {/* Destination / Multi-App Context Strip */}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[#E6ECF4] bg-[#F6F8FB] px-3.5 py-2 text-[12px] text-[#475569]">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="font-medium text-[#64748B]">
+            {item.dispatchTarget?.apps && item.dispatchTarget.apps.length > 1
+              ? "Apps:"
+              : "App:"}
           </span>
+          {(item.dispatchTarget?.apps && item.dispatchTarget.apps.length > 0
+            ? item.dispatchTarget.apps
+            : [targetApp]
+          ).map((appLabel) => (
+            <span
+              key={appLabel}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#DCE3ED] bg-white px-2 py-0.5 text-[11.5px] font-medium text-[#171717]"
+            >
+              <span className="inline-flex h-3.5 w-3.5 items-center justify-center [&>svg]:h-3.5 [&>svg]:w-3.5">
+                <AppBrandLogo appName={appLabel} />
+              </span>
+              {appLabel}
+            </span>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {!isExecution && (
+            <span>
+              To:{" "}
+              <strong className="font-medium text-[#171717]">
+                {recipient}
+              </strong>
+            </span>
+          )}
           <span>
             Account:{" "}
             <strong className="font-medium text-[#171717]">
@@ -530,24 +556,7 @@ export function ReviewCard({
             </strong>
           </span>
         </div>
-      ) : (
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-[8px] border border-[#E6ECF4] bg-[#F6F8FB] px-3.5 py-2 text-[12px] text-[#475569]">
-          <span className="inline-flex items-center gap-1.5 font-medium text-[#171717]">
-            <Mail className="h-3.5 w-3.5 text-[#64748B]" />
-            {targetApp}
-          </span>
-          <span>
-            To:{" "}
-            <strong className="font-medium text-[#171717]">{recipient}</strong>
-          </span>
-          <span>
-            From:{" "}
-            <strong className="font-medium text-[#171717]">
-              {accountUsed}
-            </strong>
-          </span>
-        </div>
-      )}
+      </div>
 
       {/* Cross-Job Mix-Up Blocked Banner (409) */}
       {blockedTokens && (
