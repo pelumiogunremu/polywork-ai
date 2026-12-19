@@ -145,6 +145,9 @@ interface WorkDeskProps {
   onConnectApp: (appName: string) => void;
   onUpdateConnectors?: (connectors: Partial<WorkspaceConnectors>) => void;
   onSaveRoutine: (routine: WorkspaceRoutine) => void;
+  onDeleteRoutine?: (routineId: string) => void;
+  onDeleteItem?: (itemId: string) => void;
+  onClearItems?: () => void;
   onItemApproved: (
     itemId: string,
     finalContent: string,
@@ -166,6 +169,9 @@ export function WorkDesk({
   onConnectApp,
   onUpdateConnectors,
   onSaveRoutine,
+  onDeleteRoutine,
+  onDeleteItem,
+  onClearItems,
   onItemApproved,
   onItemRevised,
 }: WorkDeskProps) {
@@ -778,6 +784,18 @@ export function WorkDesk({
                         </>
                       )}
                     </button>
+
+                    {onDeleteRoutine && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteRoutine(routine.id)}
+                        title="Remove routine"
+                        aria-label="Remove routine"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[#94A3B8] transition hover:bg-[#FEECEC] hover:text-[#B91C1C]"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -793,53 +811,64 @@ export function WorkDesk({
             Ready to Approve
           </h2>
 
-          <div
-            role="group"
-            aria-label="Filter drafts"
-            className="inline-flex items-center gap-1.5"
-          >
-            {(
-              [
-                {
-                  id: "waiting" as const,
-                  label: "Waiting",
-                  count: waitingItems.length,
-                },
-                {
-                  id: "sent" as const,
-                  label: "Sent",
-                  count: sentItems.length,
-                },
-                {
-                  id: "all" as const,
-                  label: "All",
-                  count: items.length,
-                },
-              ]
-            ).map((chip) => {
-              const active = approvalFilter === chip.id;
-              return (
-                <button
-                  key={chip.id}
-                  type="button"
-                  onClick={() => setApprovalFilter(chip.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-medium transition active:scale-[0.98] ${
-                    active
-                      ? "bg-[#171717] text-white"
-                      : "bg-[#E3E9F2] text-[#334155] hover:bg-[#DCE3ED] hover:text-[#171717]"
-                  }`}
-                >
-                  <span>{chip.label}</span>
-                  <span
-                    className={`tabular-nums text-[11.5px] ${
-                      active ? "text-white/75" : "text-[#64748B]"
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label="Filter drafts"
+              className="inline-flex items-center gap-1.5"
+            >
+              {(
+                [
+                  {
+                    id: "waiting" as const,
+                    label: "Waiting",
+                    count: waitingItems.length,
+                  },
+                  {
+                    id: "sent" as const,
+                    label: "Sent",
+                    count: sentItems.length,
+                  },
+                  {
+                    id: "all" as const,
+                    label: "All",
+                    count: items.length,
+                  },
+                ]
+              ).map((chip) => {
+                const active = approvalFilter === chip.id;
+                return (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    onClick={() => setApprovalFilter(chip.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-medium transition active:scale-[0.98] ${
+                      active
+                        ? "bg-[#171717] text-white"
+                        : "bg-[#E3E9F2] text-[#334155] hover:bg-[#DCE3ED] hover:text-[#171717]"
                     }`}
                   >
-                    {chip.count}
-                  </span>
-                </button>
-              );
-            })}
+                    <span>{chip.label}</span>
+                    <span
+                      className={`tabular-nums text-[11.5px] ${
+                        active ? "text-white/75" : "text-[#64748B]"
+                      }`}
+                    >
+                      {chip.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {onClearItems && items.length > 0 && (
+              <button
+                type="button"
+                onClick={onClearItems}
+                className="text-[12px] font-medium text-[#64748B] transition hover:text-[#B91C1C]"
+              >
+                Clear all
+              </button>
+            )}
           </div>
         </div>
 
@@ -866,6 +895,7 @@ export function WorkDesk({
                 onLogSteps={onLogSteps}
                 onItemApproved={onItemApproved}
                 onItemRevised={onItemRevised}
+                onDeleteItem={onDeleteItem}
               />
             ))}
           </div>

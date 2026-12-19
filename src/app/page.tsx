@@ -683,6 +683,22 @@ export default function HomePage() {
                 })
               }
               onSaveRoutine={handleSaveRoutine}
+              onDeleteRoutine={(routineId) => {
+                handleUpdateWorkspace({
+                  ...activeWorkspace,
+                  routines: activeWorkspace.routines.filter(
+                    (r) => r.id !== routineId
+                  ),
+                });
+              }}
+              onDeleteItem={(itemId) => {
+                setReviewItems((prev) => prev.filter((i) => i.id !== itemId));
+              }}
+              onClearItems={() => {
+                setReviewItems((prev) =>
+                  prev.filter((i) => i.workspaceId !== activeWorkspace.id)
+                );
+              }}
               onItemApproved={handleItemApproved}
               onItemRevised={handleItemRevised}
             />

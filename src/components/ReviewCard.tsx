@@ -16,6 +16,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Trash2,
 } from "lucide-react";
 import {
   ActivityStep,
@@ -46,6 +47,7 @@ interface ReviewCardProps {
     updated: Partial<ReviewItem>,
     revisionNote: string
   ) => void;
+  onDeleteItem?: (itemId: string) => void;
 }
 
 function isExecutionTask(
@@ -117,6 +119,7 @@ export function ReviewCard({
   onLogSteps,
   onItemApproved,
   onItemRevised,
+  onDeleteItem,
 }: ReviewCardProps) {
   const [draftText, setDraftText] = useState(item.draftContent);
   const [showWhy, setShowWhy] = useState(false);
@@ -360,16 +363,29 @@ export function ReviewCard({
           </h3>
         </div>
 
-        {isSent ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F6EE] px-2.5 py-1 text-[12px] font-medium text-[#147A4B]">
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            {isExecution ? "Executed" : "Sent"}
-          </span>
-        ) : (
-          <span className="inline-flex items-center rounded-full bg-[#FEF3DC] px-2.5 py-1 text-[12px] font-medium text-[#92400E]">
-            Waiting for your click
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {isSent ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F6EE] px-2.5 py-1 text-[12px] font-medium text-[#147A4B]">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              {isExecution ? "Executed" : "Sent"}
+            </span>
+          ) : (
+            <span className="inline-flex items-center rounded-full bg-[#FEF3DC] px-2.5 py-1 text-[12px] font-medium text-[#92400E]">
+              Waiting for your click
+            </span>
+          )}
+          {onDeleteItem && (
+            <button
+              type="button"
+              onClick={() => onDeleteItem(item.id)}
+              title="Remove this item"
+              aria-label="Remove this item"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-[7px] text-[#94A3B8] transition hover:bg-[#FEECEC] hover:text-[#B91C1C]"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Destination / Execution Context Strip */}
