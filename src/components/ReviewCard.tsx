@@ -464,6 +464,17 @@ export function ReviewCard({
               <Clock className="h-3.5 w-3.5" />
             </button>
           )}
+          {onDeleteItem && (
+            <button
+              type="button"
+              onClick={() => onDeleteItem(item.id)}
+              title="Remove this item"
+              aria-label="Remove this item"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-[7px] border border-[#DCE3ED] bg-white text-[#64748B] transition hover:border-[#FCA5A5] hover:bg-[#FEECEC] hover:text-[#B91C1C]"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          )}
           {isSent && (
             <button
               type="button"
@@ -477,17 +488,6 @@ export function ReviewCard({
               ) : (
                 <ChevronUp className="h-3.5 w-3.5" />
               )}
-            </button>
-          )}
-          {onDeleteItem && (
-            <button
-              type="button"
-              onClick={() => onDeleteItem(item.id)}
-              title="Remove this item"
-              aria-label="Remove this item"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-[7px] text-[#94A3B8] transition hover:bg-[#FEECEC] hover:text-[#B91C1C]"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
@@ -1003,18 +1003,6 @@ export function ReviewCard({
                 <MessageSquarePlus className="h-3.5 w-3.5 text-[#475569]" />
                 Ask for Changes
               </button>
-
-              {siblingWorkspaces.length > 0 && (
-                <button
-                  type="button"
-                  onClick={handleTestMixUpShield}
-                  disabled={isSending || isRevising}
-                  className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#CBD5E1] bg-white px-3 py-2 text-[12.5px] font-medium text-[#171717] transition hover:bg-[#F6F8FB] active:scale-[0.98] disabled:opacity-50"
-                >
-                  <ShieldAlert className="h-3.5 w-3.5 text-[#64748B]" />
-                  Test Mix-Up Shield
-                </button>
-              )}
             </div>
 
             <button
