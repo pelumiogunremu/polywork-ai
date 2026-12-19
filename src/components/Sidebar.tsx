@@ -222,7 +222,7 @@ export function Sidebar({
         <div className="mt-3 border-t border-[#DCE3ED] pt-3 lg:mt-5 lg:pt-4">
           {!collapsed && (
             <p className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-              My Jobs
+              My Work
             </p>
           )}
 
