@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import {
   AlertTriangle,
+  ArrowUpRight,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -45,6 +46,42 @@ interface ReviewCardProps {
   ) => void;
 }
 
+function resolveLaunchApp(
+  targetApp: string,
+  title: string,
+  routineTrigger: string,
+  githubRepo?: string
+): { label: string; href: string } | null {
+  const haystack = `${targetApp} ${title} ${routineTrigger}`.toLowerCase();
+
+  if (haystack.includes("figma")) {
+    return { label: "Figma", href: "https://www.figma.com/files/recents" };
+  }
+  if (haystack.includes("linear")) {
+    return { label: "Linear", href: "https://linear.app" };
+  }
+  if (haystack.includes("github")) {
+    const repoSlug = githubRepo || "pelumiogunremu/polywork-ai";
+    return { label: "GitHub", href: `https://github.com/${repoSlug}` };
+  }
+  if (haystack.includes("buffer")) {
+    return { label: "Buffer", href: "https://publish.buffer.com" };
+  }
+  if (haystack.includes("classroom")) {
+    return { label: "Google Classroom", href: "https://classroom.google.com" };
+  }
+  if (haystack.includes("slack")) {
+    return { label: "Slack", href: "https://app.slack.com" };
+  }
+  if (haystack.includes("whatsapp")) {
+    return { label: "WhatsApp", href: "https://web.whatsapp.com" };
+  }
+  if (haystack.includes("sheets") || haystack.includes("spreadsheet")) {
+    return { label: "Google Sheets", href: "https://sheets.google.com" };
+  }
+  return null;
+}
+
 export function ReviewCard({
   item,
   workspace,
@@ -74,6 +111,12 @@ export function ReviewCard({
     item.dispatchTarget?.recipient || workspace.people.reportsTo || "Team";
   const accountUsed =
     item.dispatchTarget?.accountUsed || workspace.accountIdentity;
+  const launchApp = resolveLaunchApp(
+    targetApp,
+    item.title,
+    item.routineTrigger,
+    workspace.connectors?.githubRepo
+  );
 
   const handleTestMixUpShield = () => {
     const sibling = siblingWorkspaces[0];
@@ -454,9 +497,22 @@ export function ReviewCard({
               <p className="mt-1 text-[12.5px] leading-relaxed text-[#14532D]">
                 {item.executionReceipt.summary}
               </p>
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-[#166534]">
-                <span>App: {item.executionReceipt.targetApp}</span>
-                <span>Email Used: {item.executionReceipt.accountUsed}</span>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#166534]">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <span>App: {item.executionReceipt.targetApp}</span>
+                  <span>Email Used: {item.executionReceipt.accountUsed}</span>
+                </div>
+                {launchApp && (
+                  <a
+                    href={launchApp.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-[7px] border border-[#147A4B]/25 bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#147A4B] transition hover:bg-[#F6F8FB] active:scale-[0.98]"
+                  >
+                    Open in {launchApp.label}
+                    <ArrowUpRight className="h-3 w-3" />
+                  </a>
+                )}
               </div>
             </div>
           </div>
@@ -535,6 +591,18 @@ export function ReviewCard({
                   <ShieldAlert className="h-3.5 w-3.5 text-[#64748B]" />
                   Test Mix-Up Shield
                 </button>
+              )}
+
+              {launchApp && (
+                <a
+                  href={launchApp.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-[8px] border border-[#CBD5E1] bg-white px-3 py-2 text-[12.5px] font-medium text-[#171717] transition hover:bg-[#F6F8FB] active:scale-[0.98]"
+                >
+                  Open in {launchApp.label}
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[#64748B]" />
+                </a>
               )}
             </div>
 
