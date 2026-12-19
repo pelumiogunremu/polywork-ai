@@ -169,6 +169,17 @@ export function GoogleClassroomLogo() {
   );
 }
 
+export function PaystackLogo() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="4" y="4.5" width="16" height="2.8" rx="1.2" fill="#00C3F7" />
+      <rect x="4" y="9.2" width="16" height="2.8" rx="1.2" fill="#00C3F7" />
+      <rect x="4" y="13.9" width="16" height="2.8" rx="1.2" fill="#00C3F7" />
+      <rect x="4" y="18.5" width="9.5" height="2.6" rx="1.2" fill="#0BA4DB" />
+    </svg>
+  );
+}
+
 export function CustomAppLogo() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -212,6 +223,8 @@ export function AppBrandLogo({ appName }: { appName: string }) {
       return <FigmaLogo />;
     case "Google Classroom":
       return <GoogleClassroomLogo />;
+    case "Paystack":
+      return <PaystackLogo />;
     default:
       return <CustomAppLogo />;
   }

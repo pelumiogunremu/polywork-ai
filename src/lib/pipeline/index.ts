@@ -6,6 +6,7 @@ import {
   PipelineTriggerType,
   Workspace,
 } from "@/types/polywork";
+import { getMcpAppProfile } from "@/lib/mcp-catalog";
 import { processLayer1Input } from "./layer1-input";
 import { runIsolationGate } from "./layer2-isolation";
 import { routeAgentExecution } from "./layer2-router";
@@ -78,7 +79,14 @@ function inferMcpAppInteractions(
       119
     );
   }
-  if (/\b(sheet|crm|deposit|invoice|paystack|tracker|spreadsheet|scorecard|budget)\b/i.test(lower)) {
+  if (/\b(paystack|deposit|invoice|payment|webhook)\b/i.test(lower)) {
+    addApp(
+      "Paystack",
+      "Called Paystack MCP (transactions.verify · invoices.list) · Verified client deposit & webhook status.",
+      118
+    );
+  }
+  if (/\b(sheet|crm|tracker|spreadsheet|scorecard|budget)\b/i.test(lower)) {
     addApp(
       "Google Sheets",
       "Verified live tracker rows & deposit/kickoff status via Google Sheets MCP.",
@@ -265,18 +273,21 @@ export async function runIsolatedAgentPipeline(params: {
       protocol: "SHIELD",
       taskLabel,
     },
-    ...mcpPlan.readSteps.map((spec, idx) => ({
-      id: `step_mcp_read_${baseTs + 1 + idx}`,
-      actor: "BACKEND" as const,
-      actionType: "READ" as const,
-      badge: `MCP → ${spec.appName}`,
-      summary: spec.action,
-      timestamp: now,
-      appName: spec.appName,
-      protocol: "MCP" as const,
-      latencyMs: spec.latencyMs,
-      taskLabel,
-    })),
+    ...mcpPlan.readSteps.map((spec, idx) => {
+      const profile = getMcpAppProfile(spec.appName);
+      return {
+        id: `step_mcp_read_${baseTs + 1 + idx}`,
+        actor: "BACKEND" as const,
+        actionType: "READ" as const,
+        badge: `MCP → ${spec.appName} · ${profile.readMethod}`,
+        summary: spec.action,
+        timestamp: now,
+        appName: spec.appName,
+        protocol: "MCP" as const,
+        latencyMs: spec.latencyMs,
+        taskLabel,
+      };
+    }),
     {
       id: `step_think_${baseTs + 10}`,
       actor: "BACKEND",

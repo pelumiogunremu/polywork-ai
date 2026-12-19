@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 export const maxDuration = 30;
+import { getMcpAppProfile } from "@/lib/mcp-catalog";
 import { buildIsolationManifest, verifyNoContextBleed } from "@/lib/context-engine";
 import {
   listExecutionReceipts,
@@ -160,6 +161,7 @@ export async function POST(req: NextRequest) {
 
     recordExecutionReceipt(receipt);
 
+    const appProfile = getMcpAppProfile(app);
     const sentSteps: ActivityStep[] = [
       {
         id: `step_lock_final_${Date.now()}`,
@@ -176,14 +178,13 @@ export async function POST(req: NextRequest) {
         actionType: "SENT",
         badge:
           liveDelivery.mode === "webhook"
-            ? `MCP → ${app} (Live HTTP ${liveDelivery.httpStatus})`
-            : isExecute
-              ? `MCP → ${app} · Executed`
-              : `MCP → ${app} · Sent`,
+            ? `MCP → ${app} · ${appProfile.writeMethod} (Live ${liveDelivery.httpStatus})`
+            : `MCP → ${app} · ${appProfile.writeMethod}`,
         summary: receipt.summary,
         timestamp: now,
         appName: app,
         protocol: "MCP",
+        latencyMs: appProfile.handshakeMs,
       },
     ];
 

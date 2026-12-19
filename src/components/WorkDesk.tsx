@@ -27,6 +27,7 @@ import {
   WorkspaceRoutine,
 } from "@/types/polywork";
 import { ReviewCard } from "./ReviewCard";
+import { getMcpAppProfile } from "@/lib/mcp-catalog";
 import { cleanPlainEnglish, createFrontendStep, safeJson } from "./ui-helpers";
 
 type ApprovalFilter = "waiting" | "sent" | "all";
@@ -185,6 +186,7 @@ export function WorkDesk({
   const [commandInput, setCommandInput] = useState("");
   const commandInputRef = useRef<HTMLTextAreaElement | null>(null);
   const [isRunningCommand, setIsRunningCommand] = useState(false);
+  const [connectingApp, setConnectingApp] = useState<string | null>(null);
 
   useEffect(() => {
     const el = commandInputRef.current;
@@ -245,14 +247,48 @@ export function WorkDesk({
         : [...waitingItems, ...sentItems];
 
   const handleConnectMissingApp = (appName: string) => {
-    onConnectApp(appName);
-    onLogSteps([
-      createFrontendStep(
-        "READ",
-        `READ · ${appName} Connected`,
-        `Connected ${appName} strictly to ${workspace.org} (${workspace.accountIdentity}). Ready to run.`
-      ),
-    ]);
+    if (connectingApp) return;
+    setConnectingApp(appName);
+    const profile = getMcpAppProfile(appName);
+
+    window.setTimeout(() => {
+      onConnectApp(appName);
+      onLogSteps([
+        {
+          id: `mcp_handshake_${Date.now()}`,
+          actor: "BACKEND",
+          actionType: "LOCK",
+          badge: `MCP → ${appName} · Handshake`,
+          summary: `Connected ${appName} MCP strictly to ${workspace.org} (${workspace.accountIdentity}) — sealed from your other jobs.`,
+          timestamp: new Date().toLocaleTimeString("en-GB", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hour12: false,
+          }),
+          appName,
+          protocol: "MCP",
+          latencyMs: profile.handshakeMs,
+        },
+        {
+          id: `mcp_tools_${Date.now() + 1}`,
+          actor: "BACKEND",
+          actionType: "READ",
+          badge: `MCP → ${appName} · ${profile.tools.length} Tools Ready`,
+          summary: `Discovered live MCP tools: ${profile.tools.join(", ")}.`,
+          timestamp: new Date().toLocaleTimeString("en-GB", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hour12: false,
+          }),
+          appName,
+          protocol: "MCP",
+          latencyMs: profile.discoverMs,
+        },
+      ]);
+      setConnectingApp(null);
+    }, 450);
   };
 
   const executeTextInstruction = async (
@@ -649,10 +685,20 @@ export function WorkDesk({
             <button
               type="button"
               onClick={() => handleConnectMissingApp(missingApp)}
-              className="inline-flex items-center gap-1 rounded-[8px] border border-[#CBD5E1] bg-white px-3 py-1 text-[12px] font-medium text-[#171717] transition hover:bg-[#F6F8FB] active:scale-[0.97]"
+              disabled={Boolean(connectingApp)}
+              className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#CBD5E1] bg-white px-3 py-1 text-[12px] font-medium text-[#171717] transition hover:bg-[#F6F8FB] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <Plus className="h-3.5 w-3.5" />
-              Connect {missingApp}
+              {connectingApp === missingApp ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Connecting MCP...
+                </>
+              ) : (
+                <>
+                  <Plus className="h-3.5 w-3.5" />
+                  Connect {missingApp}
+                </>
+              )}
             </button>
           </div>
         )}
