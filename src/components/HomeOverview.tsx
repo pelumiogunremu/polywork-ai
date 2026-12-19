@@ -1,8 +1,17 @@
 "use client";
 
-import React, { useMemo } from "react";
-import { ArrowRight, CheckCircle2, Clock, Flame, ShieldCheck } from "lucide-react";
-import { ReviewItem, Workspace } from "@/types/polywork";
+import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  Flame,
+  Play,
+  ShieldCheck,
+  X,
+} from "lucide-react";
+import { ReviewItem, Workspace, WorkspaceRoutine } from "@/types/polywork";
 import {
   ACCENT_DOT,
   formatPriorityClass,
@@ -38,6 +47,25 @@ export function HomeOverview({
   isDemoUser,
   onQuickOpenJob,
 }: HomeOverviewProps) {
+  const [selectedBrief, setSelectedBrief] = useState<{
+    workspace: Workspace;
+    routine: WorkspaceRoutine;
+  } | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!selectedBrief) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedBrief(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedBrief]);
+
   const pendingItems = reviewItems.filter((i) => i.status !== "approved");
   const completedItems = reviewItems.filter((i) => i.status === "approved");
 
@@ -246,11 +274,10 @@ export function HomeOverview({
 
                   <button
                     type="button"
-                    onClick={() => onQuickOpenJob(workspace)}
-                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[8px] border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-[12.5px] font-medium text-[#171717] transition hover:bg-[#F6F8FB] active:scale-[0.98]"
+                    onClick={() => setSelectedBrief({ workspace, routine })}
+                    className="inline-flex shrink-0 items-center justify-center rounded-[8px] border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-[12.5px] font-medium text-[#171717] transition hover:border-[#171717] hover:bg-[#F6F8FB] active:scale-[0.98]"
                   >
-                    Open &amp; Run
-                    <ArrowRight className="h-3.5 w-3.5" />
+                    Open
                   </button>
                 </div>
               );
@@ -386,6 +413,131 @@ export function HomeOverview({
           )}
         </div>
       </section>
+
+      {/* Daily Brief Pop-up Modal */}
+      {selectedBrief &&
+        mounted &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-[#0F172A]/45 p-4 backdrop-blur-[2px] animate-slide-fade"
+            role="dialog"
+            aria-modal="true"
+            aria-label={selectedBrief.routine.name}
+            onClick={() => setSelectedBrief(null)}
+          >
+            <div
+              className="w-full max-w-[520px] overflow-hidden rounded-2xl border border-[#DCE3ED] bg-white shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Header */}
+              <div className="flex items-start justify-between gap-3 border-b border-[#E6ECF4] px-5 py-4">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 text-[12px] text-[#64748B]">
+                    <span
+                      className={`h-2 w-2 shrink-0 rounded-full ${
+                        ACCENT_DOT[selectedBrief.workspace.accent] ||
+                        ACCENT_DOT.blue
+                      }`}
+                    />
+                    <span className="font-semibold text-[#334155]">
+                      {selectedBrief.workspace.org}
+                    </span>
+                    <span className="text-[#CBD5E1]">·</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3 w-3" />
+                      {selectedBrief.routine.cadence}
+                    </span>
+                  </div>
+                  <h3 className="mt-1.5 font-serif text-[20px] font-medium leading-snug text-[#171717]">
+                    {selectedBrief.routine.name}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedBrief(null)}
+                  aria-label="Close"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#DCE3ED] text-[#475569] transition hover:border-[#171717] hover:text-[#171717]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Body */}
+              <div className="space-y-4 px-5 py-4">
+                <p className="text-[13.5px] leading-relaxed text-[#475569]">
+                  {selectedBrief.routine.description}
+                </p>
+
+                <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#E6ECF4] bg-[#F6F8FB] p-3 text-[12px]">
+                  <div>
+                    <p className="text-[#64748B]">Target App</p>
+                    <p className="mt-0.5 font-medium text-[#171717]">
+                      {selectedBrief.routine.targetApp}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[#64748B]">Recipient</p>
+                    <p className="mt-0.5 truncate font-medium text-[#171717]">
+                      {selectedBrief.routine.recipient}
+                    </p>
+                  </div>
+                </div>
+
+                {selectedBrief.routine.sampleSignals.length > 0 && (
+                  <div>
+                    <p className="mb-2 text-[11.5px] font-medium uppercase tracking-wide text-[#64748B]">
+                      Signals Checked
+                    </p>
+                    <ul className="space-y-1.5">
+                      {selectedBrief.routine.sampleSignals.map((signal, idx) => (
+                        <li
+                          key={idx}
+                          className="flex items-start gap-2 text-[12.5px] text-[#334155]"
+                        >
+                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#147A4B]" />
+                          <span>{signal}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+
+              {/* Footer */}
+              <div className="flex items-center justify-between gap-3 border-t border-[#E6ECF4] bg-[#F6F8FB] px-5 py-3">
+                <span
+                  className="inline-flex items-center gap-1.5 text-[11.5px] text-[#147A4B]"
+                  title={`Scoped strictly to ${selectedBrief.workspace.org}`}
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  Isolated to {selectedBrief.workspace.org}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedBrief(null)}
+                    className="rounded-[8px] border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-[12.5px] font-medium text-[#475569] transition hover:text-[#171717]"
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = selectedBrief.workspace;
+                      setSelectedBrief(null);
+                      onQuickOpenJob(target);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#171717] px-4 py-1.5 text-[12.5px] font-medium text-white transition hover:bg-[#334155] active:scale-[0.98]"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-current" />
+                    Run
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
