@@ -1,0 +1,1621 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PolyWork AI — Kwara AI Summit 2.0 Pitch Deck</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F6F8FB;
+      --rail: #EDF1F7;
+      --rail-hover: #E3E9F2;
+      --surface: #FFFFFF;
+      --hairline: #DCE3ED;
+      --hairline-soft: #E6ECF4;
+      --ink: #171717;
+      --muted: #475569;
+      --subtle: #64748B;
+      --live: #147A4B;
+      --live-bg: #E6F6EE;
+      --live-border: #BFE6D2;
+      --amber: #92400E;
+      --amber-bg: #FEF3DC;
+      --amber-border: #F5DEB0;
+      --rose: #991B1B;
+      --rose-bg: #FEF2F2;
+      --rose-border: #FECACA;
+      --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+      --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    @page {
+      size: 1280px 720px;
+      margin: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background: #D8DFE8;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+
+    .slide {
+      width: 1280px;
+      height: 720px;
+      background: var(--bg);
+      position: relative;
+      overflow: hidden;
+      page-break-after: always;
+      break-after: page;
+      margin: 0 auto;
+    }
+
+    .slide:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+
+    @media screen {
+      body {
+        padding: 24px 0;
+      }
+      .slide {
+        margin-bottom: 24px;
+        box-shadow: 0 12px 36px rgba(15, 23, 42, 0.12);
+      }
+    }
+
+    /* Shared editorial elements */
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--subtle);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--hairline);
+      background: var(--surface);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .pill-live {
+      background: var(--live-bg);
+      border-color: var(--live-border);
+      color: var(--live);
+    }
+
+    .pill-amber {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      color: var(--amber);
+    }
+
+    .pill-rose {
+      background: var(--rose-bg);
+      border-color: var(--rose-border);
+      color: var(--rose);
+    }
+
+    .dot-live {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--live);
+      display: inline-block;
+      box-shadow: 0 0 0 3px rgba(20, 122, 75, 0.18);
+    }
+
+    .slide-num {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--subtle);
+      letter-spacing: 0.06em;
+    }
+
+    /* ================= SLIDE 1 ================= */
+    .s1 {
+      display: grid;
+      grid-template-columns: 38.5% 61.5%;
+    }
+
+    .s1-rail {
+      background: var(--rail);
+      border-right: 1px solid var(--hairline);
+      padding: 46px 46px 40px 48px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .s1-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--ink);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .s1-title {
+      font-family: var(--font-serif);
+      font-size: 62px;
+      font-weight: 500;
+      line-height: 1.02;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      margin-bottom: 18px;
+    }
+
+    .s1-sub {
+      font-size: 20px;
+      font-weight: 500;
+      line-height: 1.32;
+      color: #334155;
+      margin-bottom: 14px;
+    }
+
+    .s1-tag {
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .s1-footer {
+      border-top: 1px solid var(--hairline);
+      padding-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .s1-main {
+      padding: 46px 52px 40px 52px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .s1-hook {
+      font-size: 25px;
+      font-weight: 500;
+      line-height: 1.32;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      max-width: 650px;
+    }
+
+    .s1-hook em {
+      font-style: normal;
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      color: var(--amber);
+      padding: 1px 8px;
+      border-radius: 7px;
+      font-weight: 600;
+    }
+
+    .s1-hook-sub {
+      margin-top: 12px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--muted);
+      max-width: 630px;
+    }
+
+    .pain-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 26px 0;
+    }
+
+    .pain-card {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      padding: 22px 22px 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pain-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--rail);
+      border: 1px solid var(--hairline);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+    }
+
+    .pain-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .pain-desc {
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .s1-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid var(--hairline-soft);
+      padding-top: 16px;
+    }
+
+    /* ================= SLIDE 2 ================= */
+    .s2 {
+      padding: 38px 46px 32px 46px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .slide-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .h-serif {
+      font-family: var(--font-serif);
+      font-size: 38px;
+      font-weight: 500;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      margin-top: 6px;
+    }
+
+    .h-sub {
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--muted);
+      margin-top: 7px;
+      max-width: 820px;
+    }
+
+    .flow-row {
+      display: grid;
+      grid-template-columns: 1fr 18px 1fr 18px 1fr 18px 1.12fr 18px 1fr;
+      align-items: stretch;
+      margin: 18px 0 14px 0;
+      height: 416px;
+    }
+
+    .flow-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #94A3B8;
+    }
+
+    .step-card {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      padding: 16px 15px 14px 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .step-card.anchor {
+      border: 1.5px solid var(--ink);
+    }
+
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--subtle);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+
+    .step-title {
+      font-family: var(--font-serif);
+      font-size: 19px;
+      font-weight: 500;
+      line-height: 1.15;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+
+    .step-body {
+      font-size: 11.8px;
+      line-height: 1.42;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .mini-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .mini-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      background: var(--bg);
+      border: 1px solid var(--hairline-soft);
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .mini-pill .lock {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--live);
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 6px;
+    }
+
+    .micro-chip {
+      font-family: var(--font-mono);
+      font-size: 9.2px;
+      padding: 2.5px 6px;
+      border-radius: 5px;
+      background: var(--rail);
+      border: 1px solid var(--hairline);
+      color: var(--muted);
+    }
+
+    .collapsed-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--live-bg);
+      border: 1px solid var(--live-border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 10px;
+      color: var(--live);
+      font-weight: 500;
+      margin-top: 8px;
+    }
+
+    .thread-box {
+      border-left: 2px solid var(--hairline);
+      padding-left: 10px;
+      margin: 6px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .thread-item {
+      position: relative;
+      font-size: 10.2px;
+      line-height: 1.32;
+      color: var(--muted);
+    }
+
+    .thread-item::before {
+      content: "";
+      position: absolute;
+      left: -14.5px;
+      top: 3px;
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #94A3B8;
+    }
+
+    .thread-item.you::before {
+      background: var(--ink);
+    }
+
+    .thread-item.file::before {
+      background: var(--live);
+    }
+
+    .thread-item strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .mcp-strip {
+      background: var(--rail);
+      border: 1px solid var(--hairline);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-family: var(--font-mono);
+      font-size: 9.4px;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .fly-item {
+      background: var(--bg);
+      border: 1px solid var(--hairline-soft);
+      border-radius: 7px;
+      padding: 7px 8px;
+      font-size: 10.4px;
+      line-height: 1.32;
+      color: var(--muted);
+    }
+
+    .fly-item strong {
+      color: var(--ink);
+      display: block;
+      font-size: 10.6px;
+      margin-bottom: 1px;
+    }
+
+    .step-foot {
+      border-top: 1px solid var(--hairline-soft);
+      padding-top: 8px;
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 9.2px;
+      color: var(--subtle);
+    }
+
+    .proof-strip {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      padding: 13px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .proof-anchor {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ================= SLIDE 3 ================= */
+    .s3 {
+      padding: 36px 46px 30px 46px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .pipeline-bar {
+      background: var(--rail);
+      border: 1px solid var(--hairline);
+      border-radius: 11px;
+      padding: 12px 16px;
+      margin: 14px 0 12px 0;
+    }
+
+    .pipeline-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .pipe-nodes {
+      display: grid;
+      grid-template-columns: 1fr 16px 1fr 16px 1fr 16px 1fr 16px 1fr;
+      align-items: center;
+    }
+
+    .pipe-node {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .pipe-node-title {
+      font-size: 11.2px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+
+    .pipe-node-sub {
+      font-size: 9.6px;
+      color: var(--subtle);
+      line-height: 1.25;
+    }
+
+    .bug-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 11px 14px;
+      flex: 1;
+    }
+
+    .bug-card {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .bug-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .bug-title {
+      font-size: 12.6px;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .hash {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--muted);
+      background: var(--rail);
+      border: 1px solid var(--hairline);
+      border-radius: 5px;
+      padding: 2px 6px;
+      white-space: nowrap;
+    }
+
+    .bug-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      line-height: 1.35;
+      color: var(--muted);
+    }
+
+    .tag-c {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--rose);
+      background: var(--rose-bg);
+      border: 1px solid var(--rose-border);
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-right: 5px;
+    }
+
+    .tag-f {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--live);
+      background: var(--live-bg);
+      border: 1px solid var(--live-border);
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-right: 5px;
+    }
+
+    .commit-bar {
+      background: var(--rail);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      padding: 11px 18px;
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10.6px;
+      color: var(--ink);
+    }
+
+    .commit-bar span.sep {
+      color: #94A3B8;
+      margin: 0 8px;
+    }
+
+    /* ================= SLIDE 4 ================= */
+    .s4 {
+      padding: 36px 46px 30px 46px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .matrix-wrap {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      overflow: hidden;
+      margin: 14px 0 12px 0;
+    }
+
+    table.matrix {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    table.matrix th {
+      text-align: left;
+      font-size: 11.4px;
+      font-weight: 600;
+      color: var(--ink);
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--hairline);
+      background: var(--surface);
+      vertical-align: bottom;
+    }
+
+    table.matrix th.poly {
+      background: var(--rail);
+      border-top: 2.5px solid var(--live);
+      border-left: 1px solid var(--hairline);
+      border-right: 1px solid var(--hairline);
+    }
+
+    table.matrix td {
+      padding: 9.5px 12px;
+      border-bottom: 1px solid var(--hairline-soft);
+      font-size: 10.3px;
+      line-height: 1.32;
+      color: #5B6777;
+      vertical-align: top;
+    }
+
+    table.matrix tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.matrix td.dim {
+      font-size: 10.9px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    table.matrix td.dim small {
+      display: block;
+      font-weight: 400;
+      font-size: 9.5px;
+      color: var(--subtle);
+      margin-top: 2px;
+    }
+
+    table.matrix td.poly {
+      background: #F4F7FB;
+      border-left: 1px solid var(--hairline);
+      border-right: 1px solid var(--hairline);
+      color: #334155;
+    }
+
+    .st-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 2px;
+      font-size: 10.4px;
+    }
+
+    .st-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .st-full { background: var(--live); }
+    .st-part {
+      background: linear-gradient(90deg, #B45309 50%, #FDE68A 50%);
+      border: 1px solid #B45309;
+    }
+    .st-none {
+      background: transparent;
+      border: 1.5px solid #94A3B8;
+    }
+
+    .moat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .moat-card {
+      background: var(--rail);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .moat-tag {
+      font-family: var(--font-mono);
+      font-size: 9.4px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--live);
+      margin-bottom: 4px;
+    }
+
+    .moat-title {
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 500;
+      color: var(--ink);
+      margin-bottom: 5px;
+      line-height: 1.18;
+    }
+
+    .moat-desc {
+      font-size: 10.8px;
+      line-height: 1.38;
+      color: #3B4756;
+    }
+
+    .s4-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 9.6px;
+      color: var(--subtle);
+    }
+
+    /* ================= SLIDE 5 ================= */
+    .s5 {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .s5-inner {
+      padding: 34px 46px 18px 46px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .progress-rail {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 12px;
+      flex-shrink: 0;
+    }
+
+    .pr-node {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 9.2px;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      color: var(--subtle);
+      white-space: nowrap;
+    }
+
+    .pr-node.active {
+      background: var(--live-bg);
+      border-color: var(--live-border);
+      color: var(--live);
+      font-weight: 600;
+    }
+
+    .pr-line {
+      width: 10px;
+      height: 1px;
+      background: var(--hairline);
+    }
+
+    .road-wrap {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 12px;
+      overflow: hidden;
+      margin: 14px 0 12px 0;
+    }
+
+    table.road {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    table.road th {
+      text-align: left;
+      font-family: var(--font-mono);
+      font-size: 9.6px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      background: var(--rail);
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    table.road td {
+      padding: 9.5px 12px;
+      border-bottom: 1px solid var(--hairline-soft);
+      font-size: 10.6px;
+      line-height: 1.36;
+      color: #475569;
+      vertical-align: top;
+    }
+
+    table.road tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.road tr.live-row td {
+      background: #F4FBF7;
+    }
+
+    .stage-name {
+      font-weight: 600;
+      color: var(--ink);
+      font-size: 11.2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stage-sub {
+      font-size: 9.5px;
+      color: var(--subtle);
+      margin-top: 2px;
+    }
+
+    .time-mono {
+      font-family: var(--font-mono);
+      font-size: 10.1px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .iih-pill {
+      display: inline-block;
+      background: var(--rail);
+      border: 1px solid var(--hairline);
+      border-radius: 4px;
+      padding: 0 5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .closing-quote {
+      border-top: 1px solid var(--hairline);
+      padding-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .closing-quote p {
+      font-family: var(--font-serif);
+      font-size: 17px;
+      line-height: 1.38;
+      color: var(--ink);
+      max-width: 960px;
+    }
+
+    .s5-footer {
+      background: var(--rail);
+      border-top: 1px solid var(--hairline);
+      padding: 14px 46px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .link-group {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink);
+    }
+
+    .link-group span.lbl {
+      color: var(--subtle);
+      margin-right: 6px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .footer-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= SLIDE 1: FRONT + RAW PROBLEM ================= -->
+  <section class="slide s1">
+    <aside class="s1-rail">
+      <div>
+        <div class="eyebrow">Kwara AI Summit 2.0 · Track: Work</div>
+        <div style="height: 62px;"></div>
+        <div class="s1-brand">
+          <div class="brand-mark">P</div>
+          <span style="font-family: var(--font-mono); font-size: 11px; color: var(--subtle); letter-spacing: 0.05em;">MULTI-AGENTIC WORKSPACE</span>
+        </div>
+        <h1 class="s1-title">PolyWork AI</h1>
+        <p class="s1-sub">One Workspace for the Five-Gig Reality</p>
+        <p class="s1-tag">Your private team of AI assistants — keeping every gig, client, and deadline cleanly separated.</p>
+      </div>
+      <div class="s1-footer">
+        <span class="eyebrow" style="color: var(--ink);">Theme</span>
+        <span style="font-family: var(--font-serif); font-size: 15px; color: var(--muted);">Agentic AI: Building Skills, Creating Wealth</span>
+        <span class="slide-num" style="margin-top: 6px;">01 / 05 · IMPACT (25%)</span>
+      </div>
+    </aside>
+
+    <main class="s1-main">
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:22px;">
+          <span class="eyebrow">The Raw Problem</span>
+          <span class="pill pill-amber">4–5 Active Gigs · 1 Human</span>
+        </div>
+        <p class="s1-hook">
+          Nigeria has world-class, affordable talent. Inflation forced skilled workers into <em>4–5 gigs at once</em>.
+        </p>
+        <p class="s1-hook-sub">
+          From Ilorin to Lagos, designers, developers, writers, and operators compete globally—but human brains weren’t built to run five separate offices simultaneously.
+        </p>
+      </div>
+
+      <div class="pain-grid">
+        <div class="pain-card">
+          <div class="pain-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+          </div>
+          <div class="pain-title">Context Switching</div>
+          <div class="pain-desc">Hours lost every week hopping between chats, emails, and drives just to remember who needs what.</div>
+        </div>
+
+        <div class="pain-card">
+          <div class="pain-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+          </div>
+          <div class="pain-title">Wrong-Account Leaks</div>
+          <div class="pain-desc">One exhausted click replies to Client A using Client B’s email—putting trust and income at risk.</div>
+        </div>
+
+        <div class="pain-card">
+          <div class="pain-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div class="pain-title">Missed Deadlines</div>
+          <div class="pain-desc">Urgent briefs and deliverables get buried under nonstop notifications across five tools.</div>
+        </div>
+
+        <div class="pain-card">
+          <div class="pain-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+          </div>
+          <div class="pain-title">Quiet Burnout</div>
+          <div class="pain-desc">Great talent stretched dangerously thin around the clock—leaving no room to grow skills or wealth.</div>
+        </div>
+      </div>
+
+      <div class="s1-bottom">
+        <span style="font-size: 12px; color: var(--subtle);">Sample data only · Built onsite for Ilorin Innovation Hub</span>
+        <span class="pill pill-live"><span class="dot-live"></span> Live Prototype Ready</span>
+      </div>
+    </main>
+  </section>
+
+  <!-- ================= SLIDE 2: SOLUTION + END-TO-END FLOW ================= -->
+  <section class="slide s2">
+    <header class="slide-header">
+      <div>
+        <div class="eyebrow">02 / Solution &amp; Working Flow · Impact (25%) + Feasibility (15%)</div>
+        <h2 class="h-serif">One workspace. Four walled-off jobs. Zero cross-job mistakes.</h2>
+        <p class="h-sub">PolyWork AI turns every gig into a private AI desk that reads your apps, drafts actions for approval, executes across tools, and builds your next role automatically.</p>
+      </div>
+      <div style="display:flex; flex-direction:column; align-items:flex-end; gap:8px; padding-top:4px;">
+        <span class="pill pill-live"><span class="dot-live"></span> polywork-ai.vercel.app</span>
+        <span class="slide-num">02 / 05</span>
+      </div>
+    </header>
+
+    <div class="flow-row">
+      <!-- Step 1 -->
+      <div class="step-card">
+        <div>
+          <div class="step-num">Step 01</div>
+          <div class="step-title">Isolated Job Desks</div>
+          <p class="step-body">Separate email identity, rules, red lines, and connected apps per job. Sibling jobs stay blocked.</p>
+          <div class="mini-stack">
+            <div class="mini-pill"><span>NovaStack Digital</span><span class="lock">● Private</span></div>
+            <div class="mini-pill"><span>BrightPath Advisory</span><span class="lock">● Private</span></div>
+            <div class="mini-pill"><span>DeltaTech Academy</span><span class="lock">● Private</span></div>
+            <div class="mini-pill"><span>Independent Gigs</span><span class="lock">● Private</span></div>
+          </div>
+        </div>
+        <div class="step-foot">HTTP 409 Mix-Up Shield</div>
+      </div>
+
+      <div class="flow-arrow">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="step-card">
+        <div>
+          <div class="step-num">Step 02</div>
+          <div class="step-title">Daily Brief</div>
+          <p class="step-body">Scheduled sweep plus offline call &amp; meeting mic notes. Reconciles live state automatically.</p>
+          <div style="background: var(--amber-bg); border: 1px solid var(--amber-border); border-radius: 8px; padding: 8px 9px; margin-bottom: 8px; display:flex; align-items:center; justify-content:space-between;">
+            <span style="font-family: var(--font-mono); font-size: 10px; font-weight:600; color: var(--amber);">☀ 08:00 Sweep</span>
+            <span style="font-family: var(--font-mono); font-size: 9px; color: var(--amber);">+ Mic Note</span>
+          </div>
+          <div class="mini-stack">
+            <div class="mini-pill"><span><span style="color:var(--rose);">●</span> Incident flagged</span><span style="font-family:var(--font-mono); font-size:9px; color:var(--subtle);">ENG-214</span></div>
+            <div class="mini-pill"><span><span style="color:var(--amber);">●</span> Action required</span><span style="font-family:var(--font-mono); font-size:9px; color:var(--subtle);">6 tasks</span></div>
+            <div class="mini-pill"><span><span style="color:var(--live);">●</span> Upcoming check</span><span style="font-family:var(--font-mono); font-size:9px; color:var(--subtle);">Synced</span></div>
+          </div>
+        </div>
+        <div class="step-foot">MorningBriefCard.tsx</div>
+      </div>
+
+      <div class="flow-arrow">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="step-card">
+        <div>
+          <div class="step-num">Step 03</div>
+          <div class="step-title">Tasks &amp; Pre-Approve Previews</div>
+          <p class="step-body">Inspect the exact email, Slack post, Linear ticket, or Paystack hold <em>before</em> anything sends.</p>
+          <div class="chip-row">
+            <span class="micro-chip">Email</span>
+            <span class="micro-chip">Slack</span>
+            <span class="micro-chip">Linear</span>
+            <span class="micro-chip">Paystack</span>
+          </div>
+          <div style="margin-top: 10px; font-family: var(--font-mono); font-size: 9px; color: var(--subtle); text-transform: uppercase; letter-spacing: 0.05em;">Group By</div>
+          <div class="chip-row">
+            <span class="micro-chip" style="color:var(--ink); background:var(--surface);">Day</span>
+            <span class="micro-chip">Week</span>
+            <span class="micro-chip">Month</span>
+            <span class="micro-chip">App</span>
+          </div>
+          <div class="collapsed-row">
+            <span>✓ 5 completed auto-collapsed</span>
+            <span>▾</span>
+          </div>
+        </div>
+        <div class="step-foot">Nothing sends blind</div>
+      </div>
+
+      <div class="flow-arrow">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      </div>
+
+      <!-- Step 4 (Anchor) -->
+      <div class="step-card anchor">
+        <div>
+          <div class="step-num" style="color:var(--ink);">Step 04 · Live Action</div>
+          <div class="step-title">Approve → Live Execution &amp; Threads</div>
+          <p class="step-body">One click runs across connected apps. Teammate replies &amp; uploads sync straight back inside PolyWork.</p>
+          <div class="thread-box">
+            <div class="thread-item you"><strong>You (via MCP)</strong> · Sent QA brief from <code>ops@novastack.example</code></div>
+            <div class="thread-item"><strong>Tunde Adeyemi</strong> · “Hold kickoff until webhook check PDF is attached.”</div>
+            <div class="thread-item file"><strong>Synced Upload</strong> · <code>qa-webhook-check.pdf</code> · Auto-sync 3s</div>
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <div class="mcp-strip">
+            <span>Orchestrator · MCP</span>
+            <span style="color:var(--live);">● ~70ms · Synced</span>
+          </div>
+          <div class="step-foot" style="border-top:none; padding-top:0; margin-top:0;">Zero tab-switching</div>
+        </div>
+      </div>
+
+      <div class="flow-arrow">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      </div>
+
+      <!-- Step 5 -->
+      <div class="step-card">
+        <div>
+          <div class="step-num">Step 05 · Flywheel</div>
+          <div class="step-title">Routines, Memory &amp; Next Work</div>
+          <p class="step-body">Every completed task sharpens your agents and quietly compounds your career.</p>
+          <div class="mini-stack">
+            <div class="fly-item"><strong>Routines + Calendar</strong>Reorderable Routine Flow mapped to 7 specialist agents.</div>
+            <div class="fly-item"><strong>Memory &amp; Skills</strong>Deduplicated habits + global-market Verified Skills.</div>
+            <div class="fly-item"><strong>Next Work</strong>Matched · per-role CV · per-role Portfolio · Career.</div>
+          </div>
+        </div>
+        <div class="step-foot" style="color:var(--live);">↻ Feeds back to Step 01</div>
+      </div>
+    </div>
+
+    <div class="proof-strip">
+      <div class="proof-anchor"><span class="dot-live"></span> Nothing sends without your approval</div>
+      <div class="proof-anchor"><span class="dot-live"></span> Cross-job privacy strictly enforced</div>
+      <div class="proof-anchor"><span class="dot-live"></span> Verified work auto-builds your CV &amp; portfolio</div>
+    </div>
+  </section>
+
+  <!-- ================= SLIDE 3: HOW AI AGENTS BUILT & WERE AUDITED ================= -->
+  <section class="slide s3">
+    <header class="slide-header">
+      <div>
+        <div class="eyebrow">03 / Building with AI Agents · 25% Rubric Weight</div>
+        <h2 class="h-serif">Directed. Audited. Hardened.</h2>
+        <p class="h-sub">We didn’t vibe-code a demo — we orchestrated a 5-specialist AI pipeline, audited every layer independently, and caught &amp; fixed 6 real production bugs before shipping.</p>
+      </div>
+      <div style="display:flex; flex-direction:column; align-items:flex-end; gap:7px; padding-top:4px;">
+        <span class="pill pill-live" style="font-size:11.5px; padding:6px 12px;">Predictability Audit: 6.5/10 → 9.5/10</span>
+        <span class="slide-num">03 / 05</span>
+      </div>
+    </header>
+
+    <div class="pipeline-bar">
+      <div class="pipeline-top">
+        <span class="eyebrow" style="color:var(--ink);">Orchestrated Specialist Pipeline</span>
+        <span class="pill" style="font-size:9.6px; padding:3px 8px;">Human Sign-Off at Every Gate</span>
+      </div>
+      <div class="pipe-nodes">
+        <div class="pipe-node">
+          <div class="pipe-node-title">1. Context &amp; Prompt</div>
+          <div class="pipe-node-sub">Isolation manifest, XML engine &amp; anti-bleed verifier</div>
+        </div>
+        <div class="flow-arrow"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></div>
+        <div class="pipe-node">
+          <div class="pipe-node-title">2. Systems Architect</div>
+          <div class="pipe-node-sub">6-block kernel, API routes &amp; offline fallback</div>
+        </div>
+        <div class="flow-arrow"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></div>
+        <div class="pipe-node">
+          <div class="pipe-node-title">3. Frontend Specialist</div>
+          <div class="pipe-node-sub">Cool-Paper UI, Live MCP rail, threads &amp; demo entry</div>
+        </div>
+        <div class="flow-arrow"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></div>
+        <div class="pipe-node" style="border-color: var(--live-border); background: #F4FBF7;">
+          <div class="pipe-node-title" style="color:var(--live);">4. Reliability Auditor</div>
+          <div class="pipe-node-sub">Independent read-only audit (6.5 → 9.5/10)</div>
+        </div>
+        <div class="flow-arrow"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></div>
+        <div class="pipe-node">
+          <div class="pipe-node-title">5. Slide Specialists</div>
+          <div class="pipe-node-sub">Evidence-backed deck synced to real commits</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bug-grid">
+      <div class="bug-card">
+        <div class="bug-head">
+          <span class="bug-title">1. Dark-Mode Jargon UI → Cool-Paper Plain English</span>
+          <span class="hash">DESIGN PIVOT</span>
+        </div>
+        <div class="bug-lines">
+          <div><span class="tag-c">Caught</span>AI shipped a dark dev-heavy UI full of jargon (<code>traceId</code>, <code>SOP-01</code>, <code>L1→L3</code>).</div>
+          <div><span class="tag-f">Fixed</span>Rejected &amp; rebuilt in calm light-mode Cool-Paper (<code>#F6F8FB</code>, <code>Newsreader</code>) for everyday operators.</div>
+        </div>
+      </div>
+
+      <div class="bug-card">
+        <div class="bug-head">
+          <span class="bug-title">2. Figma Task Drafting Emails → Intent-Aware Routing</span>
+          <span class="hash">737f4fc · a89133b</span>
+        </div>
+        <div class="bug-lines">
+          <div><span class="tag-c">Caught</span>Direct work prompts (Figma, design, code) defaulted to drafting outbound emails.</div>
+          <div><span class="tag-f">Fixed</span>Separated <code>actionKind: "execute" | "send"</code> across prompt engine &amp; dispatch receipts.</div>
+        </div>
+      </div>
+
+      <div class="bug-card">
+        <div class="bug-head">
+          <span class="bug-title">3. “UI/UX” Regex Hijacking into GitHub 404 (P0)</span>
+          <span class="hash">audit fix</span>
+        </div>
+        <div class="bug-lines">
+          <div><span class="tag-c">Caught</span><code>detectLiveTarget()</code> matched any <code>word/word</code> (<code>UI/UX</code>, <code>CI/CD</code>, <code>Q1/Q2</code>) as a repo slug.</div>
+          <div><span class="tag-f">Fixed</span>Tightened regex so repo calls only fire when GitHub, repo, PR, or commit is explicit.</div>
+        </div>
+      </div>
+
+      <div class="bug-card">
+        <div class="bug-head">
+          <span class="bug-title">4. React Render-Phase Crash &amp; Duplicate Keys</span>
+          <span class="hash">5a80fd9 · 67ea367</span>
+        </div>
+        <div class="bug-lines">
+          <div><span class="tag-c">Caught</span>Thread sync triggered a <code>setState</code>-in-render crash and duplicate step keys live.</div>
+          <div><span class="tag-f">Fixed</span>Refactored timer refs inside <code>useEffect</code>, enforced unique keys, portaled thread modal.</div>
+        </div>
+      </div>
+
+      <div class="bug-card">
+        <div class="bug-head">
+          <span class="bug-title">5. Cross-Workspace Bleed Race Condition (P0)</span>
+          <span class="hash">a1130ed · 717ed29</span>
+        </div>
+        <div class="bug-lines">
+          <div><span class="tag-c">Caught</span>Switching jobs mid-request could commit drafts or connectors to the wrong job.</div>
+          <div><span class="tag-f">Fixed</span>Locked mutations to explicit <code>workspaceId</code> + word-boundary <code>\b</code> &amp; sibling email guards.</div>
+        </div>
+      </div>
+
+      <div class="bug-card">
+        <div class="bug-head">
+          <span class="bug-title">6. Timeouts, JSON Fences &amp; Zero-Login Demo Entry</span>
+          <span class="hash">0250ee6 · b28bab2</span>
+        </div>
+        <div class="bug-lines">
+          <div><span class="tag-c">Caught</span>Missing <code>fetch()</code> timeouts, unstripped LLM JSON fences, &amp; a login wall blocking judges.</div>
+          <div><span class="tag-f">Fixed</span>Added <code>AbortSignal.timeout()</code>, <code>extractJson()</code>, <code>safeJson()</code>, cron cleanup &amp; public demo entry.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="commit-bar">
+      <div>
+        <strong>github.com/pelumiogunremu/polywork-ai</strong>
+        <span class="sep">·</span>71 clean commits on <code>main</code>
+        <span class="sep">·</span>Latest: <strong>b28bab2</strong> (Dec 19, 2026)
+      </div>
+      <div style="color:var(--live); font-weight:600;">
+        npm run build: 0 TS errors · 10 routes · AGENT_BUILD_LOG.md
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SLIDE 4: DIFFERENTIATION & MOAT ================= -->
+  <section class="slide s4">
+    <header class="slide-header">
+      <div>
+        <div class="eyebrow">04 / Innovation &amp; Differentiation · 20% Rubric Weight</div>
+        <h2 class="h-serif">Built for five jobs at once — not one chat window.</h2>
+        <p class="h-sub">Chatbots answer questions. Zapier moves triggers. Coding agents ship repos. <strong>PolyWork AI</strong> is the first isolated, approval-first multi-agent workspace that turns multi-gig work into compounding memory and verified proof-of-work.</p>
+      </div>
+      <div style="display:flex; flex-direction:column; align-items:flex-end; gap:7px; padding-top:4px;">
+        <div style="display:flex; gap:10px; font-family:var(--font-mono); font-size:9.6px; color:var(--subtle); align-items:center;">
+          <span style="display:inline-flex; align-items:center; gap:4px;"><span class="st-dot st-full"></span> Native</span>
+          <span style="display:inline-flex; align-items:center; gap:4px;"><span class="st-dot st-part"></span> Partial</span>
+          <span style="display:inline-flex; align-items:center; gap:4px;"><span class="st-dot st-none"></span> Not built</span>
+        </div>
+        <span class="slide-num">04 / 05</span>
+      </div>
+    </header>
+
+    <div class="matrix-wrap">
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th style="width: 24%;">Capability Dimension</th>
+            <th class="poly" style="width: 20%;"><span style="display:inline-flex; align-items:center; gap:6px;"><span class="dot-live"></span> PolyWork AI</span></th>
+            <th style="width: 14%;">ChatGPT / Claude</th>
+            <th style="width: 14%;">Notion / Linear</th>
+            <th style="width: 13%;">Zapier</th>
+            <th style="width: 15%;">Coding Agents</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="dim">1. Hard Per-Job Isolation<small>Zero mix-ups / HTTP 409 Shield</small></td>
+            <td class="poly"><div class="st-row"><span class="st-dot st-full"></span> Hard 409 Shield</div>Server blocks sibling-org or email leaks before write.</td>
+            <td><div class="st-row"><span class="st-dot st-part"></span> Manual folders</div>Shared memory risk; no write-time block.</td>
+            <td><div class="st-row"><span class="st-dot st-part"></span> Org tabs</div>No AI cross-org leak guard.</td>
+            <td><div class="st-row"><span class="st-dot st-none"></span> No guard</div>Moves payloads blindly if mapped wrong.</td>
+            <td><div class="st-row"><span class="st-dot st-part"></span> Repo-scoped</div>Isolates code folders, not client identities.</td>
+          </tr>
+          <tr>
+            <td class="dim">2. Pre-Approve Previews &amp; Threads<small>Review exact outbound actions</small></td>
+            <td class="poly"><div class="st-row"><span class="st-dot st-full"></span> Approve-First</div>Edit draft → verify → execute to Slack, Linear, Email.</td>
+            <td><div class="st-row"><span class="st-dot st-none"></span> Copy-paste out</div>Drafts only; no live app threads.</td>
+            <td><div class="st-row"><span class="st-dot st-part"></span> In-app only</div>No cross-app send previews.</td>
+            <td><div class="st-row"><span class="st-dot st-none"></span> Auto-fires blind</div>Rigid triggers; no editable review card.</td>
+            <td><div class="st-row"><span class="st-dot st-part"></span> Code/PR diffs</div>Built for git diffs, not ops or client threads.</td>
+          </tr>
+          <tr>
+            <td class="dim">3. Daily Brief + Offline Capture<small>App sweep + call/meeting notes</small></td>
+            <td class="poly"><div class="st-row"><span class="st-dot st-full"></span> Unified Brief</div>1 morning sweep + mic notes turned into tasks.</td>
+            <td><div class="st-row"><span class="st-dot st-part"></span> Manual paste</div>Must prompt each transcript separately.</td>
+            <td><div class="st-row"><span class="st-dot st-part"></span> Passive notes</div>Meeting AI scoped to one workspace only.</td>
+            <td><div class="st-row"><span class="st-dot st-none"></span> DIY webhooks</div>No native brief or capture flow.</td>
+            <td><div class="st-row"><span class="st-dot st-none"></span> Dev-only</div>Not designed for client calls or daily briefs.</td>
+          </tr>
+          <tr>
+            <td class="dim">4. Memory → Skills → CV Flywheel<small>Compounding career proof graph</small></td>
+            <td class="poly"><div class="st-row"><span class="st-dot st-full"></span> Compounding Loop</div>Edits become rules, global skills &amp; role-specific CV.</td>
+            <td><div class="st-row"><span class="st-dot st-part"></span> Flat memory</div>No rules → verified CV graph.</td>
+            <td><div class="st-row"><span class="st-dot st-none"></span> Static docs</div>You still write CVs &amp; case studies manually.</td>
+            <td><div class="st-row"><span class="st-dot st-none"></span> Zero memory</div>Runs stateless automations only.</td>
+            <td><div class="st-row"><span class="st-dot st-part"></span> Code rules</div>Learns code prefs; no career/CV graph.</td>
+          </tr>
+          <tr>
+            <td class="dim">5. Live Agent + MCP Transparency<small>Real-time action explainability</small></td>
+            <td class="poly"><div class="st-row"><span class="st-dot st-full"></span> Live MCP Feed</div>Plain-English step trace across every tool call.</td>
+            <td><div class="st-row"><span class="st-dot st-none"></span> Black-box chat</div>Hidden tool calls; no audit trail.</td>
+            <td><div class="st-row"><span class="st-dot st-none"></span> No agent trace</div>Standard notifications only.</td>
+            <td><div class="st-row"><span class="st-dot st-part"></span> Post-run log</div>Flat history; no live reasoning trace.</td>
+            <td><div class="st-row"><span class="st-dot st-full"></span> Dev-grade</div>Great for engineers, jargon-heavy for others.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="moat-grid">
+      <div class="moat-card">
+        <div class="moat-tag">01 · COMPOUNDING MEMORY</div>
+        <div class="moat-title">Private Per-Job Rules Graph</div>
+        <p class="moat-desc">Every edit, tone tweak, and routine tightens that specific job’s rulebook and promotes reusable skills. Switching away means rebuilding months of calibrated context across 4–5 employers.</p>
+      </div>
+      <div class="moat-card">
+        <div class="moat-tag">02 · VERIFIED PROOF GRAPH</div>
+        <div class="moat-title">Per-Role CV &amp; Portfolio</div>
+        <p class="moat-desc">Real approved execution receipts quietly compile into employer-safe, role-specific CVs and portfolios—zero client leaks, zero blank-page resume writing.</p>
+      </div>
+      <div class="moat-card">
+        <div class="moat-tag">03 · AFRICA-FIRST FIT</div>
+        <div class="moat-title">Multi-Gig &amp; Low-Bandwidth Ready</div>
+        <p class="moat-desc">Deterministic offline fallback + strict timeouts keep work moving on flaky Wi-Fi, with plain-English UX built for non-technical operators serving local &amp; global clients.</p>
+      </div>
+    </div>
+
+    <div class="s4-foot">
+      <span>Balanced comparison — Coding Agents earn full credit for dev-grade trace transparency.</span>
+      <span>HTTP 409 Mix-Up Shield · Verified in src/app/api/actions/dispatch/route.ts</span>
+    </div>
+  </section>
+
+  <!-- ================= SLIDE 5: SCALABILITY ROADMAP & CLOSE ================= -->
+  <section class="slide s5">
+    <div class="s5-inner">
+      <header class="slide-header">
+        <div>
+          <div class="eyebrow">05 / Scalability Roadmap · Live Now → Sep 2027+ · Feasibility (15%) + Presentation (15%)</div>
+          <h2 class="h-serif">From Live Prototype to Pan-African Scale</h2>
+          <p class="h-sub">A staged, capital-efficient rollout — starting with a working product today, validated at Ilorin Innovation Hub, and built for multi-gig talent everywhere.</p>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:flex-end;">
+          <span class="slide-num">05 / 05</span>
+          <div class="progress-rail">
+            <span class="pr-node active">● Build</span><span class="pr-line"></span>
+            <span class="pr-node">○ Alpha</span><span class="pr-line"></span>
+            <span class="pr-node">○ Beta</span><span class="pr-line"></span>
+            <span class="pr-node">○ IIH Pilot</span><span class="pr-line"></span>
+            <span class="pr-node">○ Soft</span><span class="pr-line"></span>
+            <span class="pr-node">○ Hard</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="road-wrap">
+        <table class="road">
+          <thead>
+            <tr>
+              <th style="width: 17%;">Stage</th>
+              <th style="width: 11%;">Timeline</th>
+              <th style="width: 34%;">Focus / Milestone</th>
+              <th style="width: 20%;">Resources Needed</th>
+              <th style="width: 18%;">People Involved</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="live-row">
+              <td>
+                <div class="stage-name"><span class="dot-live"></span> 1. Build</div>
+                <div class="stage-sub" style="color:var(--live); font-family:var(--font-mono); font-weight:600;">LIVE NOW</div>
+              </td>
+              <td class="time-mono">Dec 2026</td>
+              <td>Live Next.js app on Vercel (<code>polywork-ai.vercel.app</code>), Chrome Side Panel extension (<code>chrome-extension/</code>), anonymized 4-job demo.</td>
+              <td>Vercel hosting, GitHub repo, LLM API credits, Chrome Web Store dev account.</td>
+              <td>Core PolyWork AI build team.</td>
+            </tr>
+            <tr>
+              <td>
+                <div class="stage-name">2. Alpha Testing</div>
+                <div class="stage-sub">Among the team</div>
+              </td>
+              <td class="time-mono">Jan 2027</td>
+              <td>Stress-test daily workflows, rules engine, HTTP 409 isolation shield &amp; live MCP connectors across real concurrent tasks.</td>
+              <td>Internal bug tracker, API logging, sandboxed Gmail, Slack, Calendar &amp; Linear test orgs.</td>
+              <td>Core team (daily dogfooding across live gigs).</td>
+            </tr>
+            <tr>
+              <td>
+                <div class="stage-name">3. Beta Testing</div>
+                <div class="stage-sub">Among the waitlist</div>
+              </td>
+              <td class="time-mono">Feb–Mar 2027</td>
+              <td>Waitlist users onboard real multi-gig roles; desktop OS bridge (Tauri/Electron) for native desktop apps + live OAuth / Zapier MCP auth.</td>
+              <td>Tauri/Electron pipeline, OAuth verification, managed DB &amp; encrypted token vault.</td>
+              <td>Core team + early waitlist cohort (devs, designers, writers).</td>
+            </tr>
+            <tr>
+              <td>
+                <div class="stage-name">4. Pilot Launch</div>
+                <div class="stage-sub">Among IIH community</div>
+              </td>
+              <td class="time-mono">Apr–May 2027</td>
+              <td>Structured pilot at <span class="iih-pill">Ilorin Innovation Hub (IIH)</span> measuring hours saved, zero context leaks &amp; gigs landed.</td>
+              <td>Hub workshop space, pilot analytics dashboard, cloud inference budget.</td>
+              <td>Core team + IIH leads, Fellows, Builders &amp; mentors.</td>
+            </tr>
+            <tr>
+              <td>
+                <div class="stage-name">5. Soft Launch</div>
+                <div class="stage-sub">Public early access</div>
+              </td>
+              <td class="time-mono">Jun–Aug 2027</td>
+              <td>Roll out to Nigerian remote agencies, freelancers &amp; tech instructors (Ilorin, Lagos, Abuja) with freemium SaaS pricing.</td>
+              <td>Paystack/Stripe billing, support playbook, onboarding docs &amp; creator demos.</td>
+              <td>Core team + agency partners, freelance communities &amp; instructors.</td>
+            </tr>
+            <tr>
+              <td>
+                <div class="stage-name">6. Hard Launch</div>
+                <div class="stage-sub">Scale &amp; expansion</div>
+              </td>
+              <td class="time-mono">Sep 2027+</td>
+              <td>Pan-African &amp; global multi-gig rollout, team workspaces, marketplace integrations &amp; hiring partner feeds.</td>
+              <td>Multi-region cloud infra, security audit, job board partner APIs &amp; GTM budget.</td>
+              <td>Full product, eng &amp; growth team + regional hub partners.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="closing-quote">
+        <p>“One mind. Four gigs. Zero leaks. PolyWork AI turns agentic AI from a novelty into daily leverage—helping talent build sharper skills and create real wealth across every role they hold.”</p>
+        <div style="text-align:right; flex-shrink:0;">
+          <div class="eyebrow">Kwara AI Summit 2.0</div>
+          <div style="font-size:11px; color:var(--subtle); margin-top:2px;">Agentic AI: Building Skills, Creating Wealth</div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="s5-footer">
+      <div class="link-group">
+        <div><span class="lbl">Live Demo</span><strong>https://polywork-ai.vercel.app/</strong></div>
+        <div><span class="lbl">GitHub</span><strong>https://github.com/pelumiogunremu/polywork-ai</strong></div>
+      </div>
+      <div class="footer-right">
+        <span class="pill pill-live" style="font-weight:600; padding:6px 12px;"><span class="dot-live"></span> ZERO LOGIN REQUIRED</span>
+      </div>
+    </footer>
+  </section>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const isEmbed = params.get("embed") === "1";
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      if (!slides.length) return;
+
+      function applyScale() {
+        const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+        slides.forEach((s) => {
+          s.style.position = "absolute";
+          s.style.left = "50%";
+          s.style.top = "50%";
+          s.style.margin = "0";
+          s.style.boxShadow = "none";
+          s.style.transformOrigin = "center center";
+          s.style.transform = `translate(-50%, -50%) scale(${scale})`;
+        });
+      }
+
+      const originalDisplays = slides.map((s) => window.getComputedStyle(s).display || "flex");
+
+      function showSlide(n) {
+        const idx = Math.max(1, Math.min(slides.length, Number(n) || 1));
+        slides.forEach((s, i) => {
+          s.style.display = i + 1 === idx ? originalDisplays[i] : "none";
+        });
+      }
+
+      if (isEmbed) {
+        document.documentElement.style.overflow = "hidden";
+        document.body.style.overflow = "hidden";
+        document.body.style.padding = "0";
+        document.body.style.margin = "0";
+        document.body.style.background = "#F6F8FB";
+        document.body.style.width = "100vw";
+        document.body.style.height = "100vh";
+        applyScale();
+        window.addEventListener("resize", applyScale);
+
+        const initial = parseInt(params.get("slide") || "1", 10);
+        showSlide(initial);
+
+        window.addEventListener("message", function (e) {
+          if (e.data && e.data.type === "setSlide") {
+            showSlide(e.data.slide);
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

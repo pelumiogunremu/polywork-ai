@@ -28,6 +28,7 @@ import { WorkDesk } from "@/components/WorkDesk";
 import { NextGigTab } from "@/components/NextGigTab";
 import { NewUserOnboarding } from "@/components/NewUserOnboarding";
 import { AuthScreen } from "@/components/AuthScreen";
+import { PitchDeckModal } from "@/components/PitchDeckModal";
 import {
   createFrontendStep,
   getSiblingWorkspaces,
@@ -88,6 +89,7 @@ export default function HomePage() {
 
   const [isFullScreen, setIsFullScreen] = useState(true);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
+  const [deckOpen, setDeckOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<NavSection>("home");
   const [nextWorkSubTab, setNextWorkSubTab] = useState<
     "matched" | "cv" | "portfolio" | "career"
@@ -603,16 +605,15 @@ export default function HomePage() {
             {/* Header Right Controls: Pitch Deck icon (Home) + Split View | Full Screen */}
             <div className="flex shrink-0 items-center gap-2">
               {activeSection === "home" && (
-                <a
-                  href="/polywork-ai-pitch-deck.pdf"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="Pitch Deck (5-Slide PDF)"
-                  aria-label="Open 5-slide pitch deck PDF"
+                <button
+                  type="button"
+                  onClick={() => setDeckOpen(true)}
+                  title="Open 5-Slide Pitch Deck"
+                  aria-label="Open 5-slide pitch deck"
                   className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#DCE3ED] bg-white text-[#475569] transition hover:border-[#171717] hover:text-[#171717] active:scale-[0.97]"
                 >
                   <Presentation className="h-3.5 w-3.5" />
-                </a>
+                </button>
               )}
               <div
                 role="group"
@@ -763,6 +764,8 @@ export default function HomePage() {
           />
         </div>
       </div>
+
+      <PitchDeckModal open={deckOpen} onClose={() => setDeckOpen(false)} />
     </div>
   );
 }
