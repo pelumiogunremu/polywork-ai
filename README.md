@@ -3,6 +3,7 @@
 Isolated, approval-first AI desks for people juggling 4–5 gigs at once — zero cross-job leaks, live Orchestrator · MCP execution traces, Twitter/X-style action threads, and auto-built per-role CVs & portfolios.
 
 - **Live Public Demo (zero login required):** https://polywork-ai.vercel.app/
+- **Demo Video (≤ 2 min):** https://docs.google.com/videos/d/1qasB1wKv187IUSgXN4nZ-ZLJb2wimyGhKW9PuUnff7A/play?usp=sharing
 - **In-App Pitch Deck:** Click the presentation icon on the Home header (or download `/polywork-ai-pitch-deck.pdf`)
 - **Hackathon:** Kwara AI Summit 2.0 AI Hackathon (Dec 18–19, 2026 · Ilorin Innovation Hub) — **Track: Work**
 - **Theme:** *"Agentic AI: Building Skills, Creating Wealth"*
