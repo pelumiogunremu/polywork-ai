@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
+  Check,
   ChevronDown,
   ChevronUp,
   Clock,
@@ -184,6 +185,36 @@ interface WorkDeskProps {
   onFocusLiveActivity?: () => void;
 }
 
+function getDynamicPromptsForWorkspace(workspace: Workspace): string[] {
+  const hay = `${workspace.role} ${workspace.name} ${workspace.org}`.toLowerCase();
+  if (/market|growth|media|content|social|brand/.test(hay)) {
+    return [
+      "Audit Monday's Buffer post queue for typos, missing UTM links, and combined reach errors.",
+      "Draft a crisp Friday growth scorecard keeping LinkedIn and Instagram metrics separate.",
+      "Check the senior partner calendar and flag any unvetted leads booked with <72h notice.",
+    ];
+  }
+  if (/teach|instruct|data|ml|academy|cohort|faculty/.test(hay)) {
+    return [
+      "Review Week 4 Python & ML lab submissions on real understanding and flag wrong file uploads.",
+      "Draft warm, practical feedback notes for students who struggled with model evaluation.",
+      "Summarize cohort attendance and pending rubric scores for the program lead.",
+    ];
+  }
+  if (/design|figma|freelance|product|build|dev|client/.test(hay)) {
+    return [
+      "Design the checkout flow screens in Figma and list the core UI components needed.",
+      "Compare the client's new feature request against signed scope and draft Phase 1 vs Phase 2 options.",
+      "Audit recent GitHub commits and open PRs before sending our weekly client demo update.",
+    ];
+  }
+  return [
+    "Prepare Monday strategy brief for the MD: RetailFlow deposit is pending, and ENG-214 is still In Review on Linear.",
+    "Cross-check Slack #eng-standup claims against live Linear tickets ahead of tomorrow's 10 AM client demo.",
+    "Create a Q1 delivery roadmap table comparing active client builds by owner, risk, and kickoff gate status.",
+  ];
+}
+
 export function WorkDesk({
   workspace,
   siblingWorkspaces,
@@ -250,7 +281,36 @@ export function WorkDesk({
   >({});
   const [approvalFilter, setApprovalFilter] = useState<ApprovalFilter>("all");
   const [groupBy, setGroupBy] = useState<"none" | "day" | "app">("none");
+  const [groupMenuOpen, setGroupMenuOpen] = useState(false);
+  const groupMenuRef = useRef<HTMLDivElement | null>(null);
+  const [placeholderIdx, setPlaceholderIdx] = useState(0);
   const [profileOpen, setProfileOpen] = useState(false);
+
+  const dynamicPrompts = useMemo(
+    () => getDynamicPromptsForWorkspace(workspace),
+    [workspace]
+  );
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setPlaceholderIdx((prev) => (prev + 1) % dynamicPrompts.length);
+    }, 5000);
+    return () => clearInterval(id);
+  }, [dynamicPrompts.length]);
+
+  useEffect(() => {
+    if (!groupMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (
+        groupMenuRef.current &&
+        !groupMenuRef.current.contains(e.target as Node)
+      ) {
+        setGroupMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [groupMenuOpen]);
   const [deskError, setDeskError] = useState<string | null>(null);
 
   // Clean up any active cron intervals on unmount
@@ -618,7 +678,7 @@ export function WorkDesk({
             [
               {
                 id: "work" as const,
-                label: "Work",
+                label: "Workspace",
                 count: items.length,
               },
               {
@@ -685,7 +745,7 @@ export function WorkDesk({
               }
             }}
             disabled={isRunningCommand}
-            placeholder={`What do you want to do for ${workspace.org} right now?`}
+            placeholder={dynamicPrompts[placeholderIdx]}
             className="max-h-[180px] min-h-[36px] min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-2 text-[13.5px] leading-relaxed text-[#171717] placeholder:text-[#94A3B8] focus:outline-none disabled:opacity-60"
           />
 
@@ -707,6 +767,24 @@ export function WorkDesk({
             )}
           </button>
         </form>
+
+        {/* Dynamic Case-Study Prompt Chips (click to drop straight into command bar) */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11.5px] font-medium text-[#64748B]">
+            Try:
+          </span>
+          {dynamicPrompts.map((promptText, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => setCommandInput(promptText)}
+              className="max-w-[260px] truncate rounded-full border border-[#DCE3ED] bg-white px-3 py-1 text-[11.5px] text-[#475569] transition hover:border-[#94A3B8] hover:text-[#171717]"
+              title={promptText}
+            >
+              {promptText}
+            </button>
+          ))}
+        </div>
 
         {/* "Pick Up Where You Left Off" — only from a previous session, content cleanly between label & Continue */}
         {resumeContext && (
@@ -780,11 +858,11 @@ export function WorkDesk({
         </div>
       )}
 
-      {/* 3. Workspace Tasks — Clean Filter Chips + Group Selector */}
+      {/* 3. Tasks — Clean Filter Chips (All · Waiting · Completed) + Custom Group Menu */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-serif text-[20px] font-medium tracking-[-0.02em] text-[#171717] sm:text-[22px]">
-            Workspace Tasks
+            Tasks
           </h2>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -796,6 +874,11 @@ export function WorkDesk({
               {(
                 [
                   {
+                    id: "all" as const,
+                    label: "All",
+                    count: items.length,
+                  },
+                  {
                     id: "waiting" as const,
                     label: "Waiting",
                     count: waitingItems.length,
@@ -804,11 +887,6 @@ export function WorkDesk({
                     id: "sent" as const,
                     label: "Completed",
                     count: sentItems.length,
-                  },
-                  {
-                    id: "all" as const,
-                    label: "All",
-                    count: items.length,
                   },
                 ]
               ).map((chip) => {
@@ -837,18 +915,67 @@ export function WorkDesk({
               })}
             </div>
 
-            <select
-              aria-label="Group tasks"
-              value={groupBy}
-              onChange={(e) =>
-                setGroupBy(e.target.value as "none" | "day" | "app")
-              }
-              className="rounded-full border border-[#DCE3ED] bg-white px-3 py-1 text-[12px] font-medium text-[#334155] focus:border-[#171717] focus:outline-none"
-            >
-              <option value="none">Group: None</option>
-              <option value="day">Group: By Day</option>
-              <option value="app">Group: By App</option>
-            </select>
+            {/* Custom Cool-Paper Group Dropdown */}
+            <div ref={groupMenuRef} className="relative">
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={groupMenuOpen}
+                onClick={() => setGroupMenuOpen((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE3ED] bg-white px-3 py-1 text-[12px] font-medium text-[#334155] transition hover:border-[#94A3B8] hover:text-[#171717]"
+              >
+                <span>
+                  {groupBy === "none"
+                    ? "Group: None"
+                    : groupBy === "day"
+                      ? "Group: By Day"
+                      : "Group: By App"}
+                </span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 text-[#64748B] transition-transform ${
+                    groupMenuOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {groupMenuOpen && (
+                <div
+                  role="menu"
+                  className="animate-slide-fade absolute right-0 z-30 mt-1.5 w-40 overflow-hidden rounded-xl border border-[#DCE3ED] bg-white p-1 shadow-lg"
+                >
+                  {(
+                    [
+                      { id: "none" as const, label: "None" },
+                      { id: "day" as const, label: "By Day" },
+                      { id: "app" as const, label: "By App" },
+                    ]
+                  ).map((opt) => {
+                    const selected = groupBy === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setGroupBy(opt.id);
+                          setGroupMenuOpen(false);
+                        }}
+                        className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[12px] font-medium transition ${
+                          selected
+                            ? "bg-[#EDF1F7] text-[#171717]"
+                            : "text-[#475569] hover:bg-[#F6F8FB] hover:text-[#171717]"
+                        }`}
+                      >
+                        <span>{opt.label}</span>
+                        {selected && (
+                          <Check className="h-3.5 w-3.5 text-[#171717]" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
 
             {onClearItems && items.length > 0 && (
               <button
