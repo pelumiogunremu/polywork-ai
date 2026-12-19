@@ -162,7 +162,7 @@ export function LiveStepMapper({
                           : "Workspace Agent");
 
                 return (
-                  <div key={step.id} className="animate-step-in relative">
+                  <div key={`${step.id}_${index}`} className="animate-step-in relative">
                     {/* 10px Connected Flow Node Dot */}
                     <span
                       aria-hidden="true"

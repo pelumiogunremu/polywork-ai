@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowUpRight,
   Clock,
@@ -150,10 +151,10 @@ export function AppActionThreadModal({
   const [countdown, setCountdown] = useState(12);
 
   const pushSimulatedSync = () => {
-    const newId = `sync_${Date.now()}`;
+    const uniq = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     const teammate = workspace.people.collaboratesWith[1] || "Reviewer";
     const incoming: ThreadEntry = {
-      id: newId,
+      id: `sync_${uniq}`,
       author: teammate,
       role: action.appName,
       time: nowTimeLabel(),
@@ -163,7 +164,7 @@ export function AppActionThreadModal({
     setThread((prev) => [...prev, incoming]);
     onLogSteps?.([
       {
-        id: `cron_${Date.now()}`,
+        id: `cron_${uniq}`,
         actor: "BACKEND",
         actionType: "READ",
         agentName: "Thread Sync Cron · MCP",
@@ -202,10 +203,11 @@ export function AppActionThreadModal({
     e.preventDefault();
     const clean = replyText.trim();
     if (!clean) return;
+    const uniq = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     setThread((prev) => [
       ...prev,
       {
-        id: `you_${Date.now()}`,
+        id: `you_${uniq}`,
         author: "You (via PolyWork MCP)",
         role: accountUsed,
         time: nowTimeLabel(),
@@ -215,7 +217,7 @@ export function AppActionThreadModal({
     ]);
     onLogSteps?.([
       {
-        id: `reply_${Date.now()}`,
+        id: `reply_${uniq}`,
         actor: "BACKEND",
         actionType: "SENT",
         agentName: "Comms Sub-Agent · MCP",
@@ -230,11 +232,11 @@ export function AppActionThreadModal({
     setReplyText("");
   };
 
-  return (
+  const modalContent = (
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/40 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#0F172A]/45 p-4 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div
@@ -385,4 +387,7 @@ export function AppActionThreadModal({
       </div>
     </div>
   );
+
+  if (typeof document === "undefined") return null;
+  return createPortal(modalContent, document.body);
 }
