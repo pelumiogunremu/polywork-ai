@@ -987,16 +987,6 @@ export function WorkDesk({
                 </div>
               )}
             </div>
-
-            {onClearItems && items.length > 0 && (
-              <button
-                type="button"
-                onClick={onClearItems}
-                className="text-[12px] font-medium text-[#64748B] transition hover:text-[#B91C1C]"
-              >
-                Clear all
-              </button>
-            )}
           </div>
         </div>
 

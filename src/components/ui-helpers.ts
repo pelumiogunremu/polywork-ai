@@ -52,6 +52,7 @@ export function formatPriorityClass(priority: PriorityLevel): string {
 export function cleanPlainEnglish(text: string): string {
   return text
     .replace(/^\[[A-Z]+-\d+\]\s*/i, "")
+    .replace(/^(?:rules|rule|sop|red|mem)-\d+\s*[:\-]\s*/i, "")
     .replace(/\bSOPs?\b/g, "rules")
     .replace(/\bP0\b/g, "Urgent")
     .replace(/\bP1\b/g, "Important")

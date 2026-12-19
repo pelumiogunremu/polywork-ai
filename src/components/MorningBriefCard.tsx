@@ -257,6 +257,7 @@ export function MorningBriefCard({
   const [showCallNote, setShowCallNote] = useState(false);
   const [callNoteText, setCallNoteText] = useState("");
   const [lastPulledAt, setLastPulledAt] = useState<string | null>(null);
+  const [expandedBrief, setExpandedBrief] = useState(false);
 
   useEffect(() => {
     try {
@@ -371,9 +372,10 @@ export function MorningBriefCard({
 
   return (
     <section className="rounded-xl border border-[#DCE3ED] bg-white p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FEF3DC] text-[#92400E]">
+      {/* Top Row: Icon + Title + Subtitle on left | Sweep Time on extreme right */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-2.5">
+          <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FEF3DC] text-[#92400E]">
             <Sun className="h-4 w-4" />
           </span>
           <div>
@@ -381,67 +383,65 @@ export function MorningBriefCard({
               <h3 className="text-[14px] font-semibold text-[#171717]">
                 Daily Brief
               </h3>
-              <label className="inline-flex items-center gap-1 rounded-full border border-[#DCE3ED] bg-[#F6F8FB] px-2 py-0.5 text-[10.5px] font-medium text-[#475569]">
-                <Clock className="h-3 w-3" />
-                <span>Sweep</span>
-                <input
-                  type="time"
-                  aria-label="Daily Brief sweep time"
-                  value={sweepTime}
-                  onChange={(e) => setSweepTime(e.target.value)}
-                  className="bg-transparent font-mono text-[10.5px] text-[#171717] focus:outline-none"
-                />
-              </label>
-              <span className="rounded-full bg-[#E6F6EE] px-2 py-0.5 text-[10.5px] font-medium text-[#147A4B]">
-                Reconciliation On
-              </span>
               {lastPulledAt && (
                 <span className="font-mono text-[10.5px] text-[#64748B]">
                   Updated {lastPulledAt}
                 </span>
               )}
             </div>
-            <p className="text-[12px] text-[#64748B]">
-              Sweep &amp; reconcile updates across {workspace.org}&apos;s apps —
-              preview every email &amp; Slack post here before sending.
+            <p className="mt-0.5 text-[12px] text-[#64748B]">
+              Sweep &amp; reconcile updates across all connected apps — review
+              every action here before approving.
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowCallNote((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#DCE3ED] bg-white px-3 py-1.5 text-[12px] font-medium text-[#334155] transition hover:border-[#94A3B8] hover:text-[#171717]"
-          >
-            <Mic className="h-3.5 w-3.5 text-[#64748B]" />
-            Add Call / Meeting
-          </button>
+        <label className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#DCE3ED] bg-[#F6F8FB] px-2.5 py-1 text-[11px] font-medium text-[#475569]">
+          <Clock className="h-3 w-3 text-[#64748B]" />
+          <input
+            type="time"
+            aria-label="Daily Brief sweep time"
+            value={sweepTime}
+            onChange={(e) => setSweepTime(e.target.value)}
+            className="bg-transparent font-mono text-[11px] text-[#171717] focus:outline-none"
+          />
+        </label>
+      </div>
 
-          <button
-            type="button"
-            onClick={handleRunMorningBrief}
-            disabled={isPulling}
-            className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#171717] px-3.5 py-1.5 text-[12px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98] disabled:opacity-55"
-          >
-            {isPulling ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Reconciling…
-              </>
-            ) : items.length > 0 ? (
-              <>
-                <RefreshCw className="h-3.5 w-3.5" />
-                Refresh Brief
-              </>
-            ) : (
-              <>
-                <Sun className="h-3.5 w-3.5" />
-                Run Daily Brief
-              </>
-            )}
-          </button>
-        </div>
+      {/* Action Buttons Row */}
+      <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+        <button
+          type="button"
+          onClick={() => setShowCallNote((prev) => !prev)}
+          className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#DCE3ED] bg-white px-3 py-1.5 text-[12px] font-medium text-[#334155] transition hover:border-[#94A3B8] hover:text-[#171717]"
+        >
+          <Mic className="h-3.5 w-3.5 text-[#64748B]" />
+          Add Call / Meeting
+        </button>
+
+        <button
+          type="button"
+          onClick={handleRunMorningBrief}
+          disabled={isPulling}
+          className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#171717] px-3.5 py-1.5 text-[12px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98] disabled:opacity-55"
+        >
+          {isPulling ? (
+            <>
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Sweeping…
+            </>
+          ) : items.length > 0 ? (
+            <>
+              <RefreshCw className="h-3.5 w-3.5" />
+              Refresh Brief
+            </>
+          ) : (
+            <>
+              <Sun className="h-3.5 w-3.5" />
+              Run Daily Brief
+            </>
+          )}
+        </button>
       </div>
 
       {/* Inline Offline Call / Meeting Capture */}
@@ -468,72 +468,86 @@ export function MorningBriefCard({
         </form>
       )}
 
-      {/* Pulled Overnight Updates & Incidents */}
+      {/* Pulled Overnight Updates & Incidents (shows top 2 collapsed by default) */}
       {items.length > 0 && (
-        <div className="mt-3.5 divide-y divide-[#E6ECF4] overflow-hidden rounded-lg border border-[#DCE3ED]">
-          {items.map((item) => (
-            <div
-              key={item.id}
-              className="flex flex-wrap items-center justify-between gap-2.5 bg-white px-3.5 py-2.5 transition hover:bg-[#F6F8FB]/60"
-            >
-              <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[#DCE3ED] bg-[#F8FAFC] [&>svg]:h-3.5 [&>svg]:w-3.5">
-                  {item.source === "Call / Meeting" ? (
-                    <Mic className="h-3.5 w-3.5 text-[#475569]" />
-                  ) : (
-                    <AppBrandLogo appName={item.source} />
-                  )}
-                </span>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11.5px] font-semibold text-[#171717]">
-                      {item.source}
-                    </span>
-                    {item.severity === "incident" ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#FEECEC] px-2 py-0.5 text-[10px] font-semibold text-[#B91C1C]">
-                        <AlertTriangle className="h-2.5 w-2.5" />
-                        Incident
-                      </span>
-                    ) : item.severity === "action" ? (
-                      <span className="rounded-full bg-[#FEF3DC] px-2 py-0.5 text-[10px] font-semibold text-[#92400E]">
-                        Action Needed
-                      </span>
+        <div className="mt-3.5 overflow-hidden rounded-lg border border-[#DCE3ED]">
+          <div className="divide-y divide-[#E6ECF4]">
+            {(expandedBrief ? items : items.slice(0, 2)).map((item) => (
+              <div
+                key={item.id}
+                className="flex flex-wrap items-center justify-between gap-2.5 bg-white px-3.5 py-2.5 transition hover:bg-[#F6F8FB]/60"
+              >
+                <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                  <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[#DCE3ED] bg-[#F8FAFC] [&>svg]:h-3.5 [&>svg]:w-3.5">
+                    {item.source === "Call / Meeting" ? (
+                      <Mic className="h-3.5 w-3.5 text-[#475569]" />
                     ) : (
-                      <span className="rounded-full bg-[#EDF1F7] px-2 py-0.5 text-[10px] font-medium text-[#475569]">
-                        Today
-                      </span>
+                      <AppBrandLogo appName={item.source} />
                     )}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11.5px] font-semibold text-[#171717]">
+                        {item.source}
+                      </span>
+                      {item.severity === "incident" ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#FEECEC] px-2 py-0.5 text-[10px] font-semibold text-[#B91C1C]">
+                          <AlertTriangle className="h-2.5 w-2.5" />
+                          Incident
+                        </span>
+                      ) : item.severity === "action" ? (
+                        <span className="rounded-full bg-[#FEF3DC] px-2 py-0.5 text-[10px] font-semibold text-[#92400E]">
+                          Action Needed
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-[#EDF1F7] px-2 py-0.5 text-[10px] font-medium text-[#475569]">
+                          Today
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-[12.5px] leading-snug text-[#334155]">
+                      {item.summary}
+                    </p>
                   </div>
-                  <p className="mt-0.5 text-[12.5px] leading-snug text-[#334155]">
-                    {item.summary}
-                  </p>
                 </div>
-              </div>
 
-              {item.added ? (
-                <span className="inline-flex shrink-0 items-center gap-1 text-[11.5px] font-medium text-[#147A4B]">
-                  <Check className="h-3.5 w-3.5" />
-                  Sent to Tasks
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setItems((prev) =>
-                      prev.map((x) =>
-                        x.id === item.id ? { ...x, added: true } : x
-                      )
-                    );
-                    onExecuteBriefItem(item.prompt);
-                  }}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-[7px] border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#171717] transition hover:bg-[#F6F8FB] active:scale-[0.97]"
-                >
-                  Run Task
-                  <ArrowRight className="h-3 w-3" />
-                </button>
-              )}
-            </div>
-          ))}
+                {item.added ? (
+                  <span className="inline-flex shrink-0 items-center gap-1 text-[11.5px] font-medium text-[#147A4B]">
+                    <Check className="h-3.5 w-3.5" />
+                    Sent to Tasks
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setItems((prev) =>
+                        prev.map((x) =>
+                          x.id === item.id ? { ...x, added: true } : x
+                        )
+                      );
+                      onExecuteBriefItem(item.prompt);
+                    }}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-[7px] border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#171717] transition hover:bg-[#F6F8FB] active:scale-[0.97]"
+                  >
+                    Run Task
+                    <ArrowRight className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {items.length > 2 && (
+            <button
+              type="button"
+              onClick={() => setExpandedBrief((prev) => !prev)}
+              className="flex w-full items-center justify-center border-t border-[#E6ECF4] bg-[#F6F8FB]/70 py-2 text-[12px] font-medium text-[#475569] transition hover:bg-[#EDF1F7] hover:text-[#171717]"
+            >
+              {expandedBrief
+                ? "Show fewer updates ↑"
+                : `Show ${items.length - 2} more updates ↓`}
+            </button>
+          )}
         </div>
       )}
     </section>

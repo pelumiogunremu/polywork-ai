@@ -436,15 +436,16 @@ export function ReviewCard({
             </span>
           ) : (
             <span className="inline-flex items-center rounded-full bg-[#FEF3DC] px-2.5 py-1 text-[12px] font-medium text-[#92400E]">
-              Waiting for your click
+              Waiting
             </span>
           )}
           {onSaveRoutine && (
             <button
               type="button"
               onClick={() => setShowRoutineBox((prev) => !prev)}
-              title="Schedule this task as a recurring routine"
-              className={`inline-flex items-center gap-1 rounded-[7px] border px-2.5 py-1 text-[11.5px] font-medium transition active:scale-[0.98] ${
+              title={routineSaved ? "Routine saved" : "Save as routine"}
+              aria-label={routineSaved ? "Routine saved" : "Save as routine"}
+              className={`inline-flex h-7 w-7 items-center justify-center rounded-[7px] border transition active:scale-[0.98] ${
                 routineSaved
                   ? "border-[#147A4B]/30 bg-[#E6F6EE] text-[#147A4B]"
                   : showRoutineBox
@@ -452,8 +453,7 @@ export function ReviewCard({
                     : "border-[#DCE3ED] bg-white text-[#475569] hover:border-[#94A3B8] hover:text-[#171717]"
               }`}
             >
-              <Clock className="h-3 w-3" />
-              {routineSaved ? "Routine Saved" : "Save as Routine"}
+              <Clock className="h-3.5 w-3.5" />
             </button>
           )}
           {isSent && (
@@ -834,12 +834,8 @@ export function ReviewCard({
           className="mb-1.5 block text-[12px] font-semibold text-[#334155]"
         >
           {isSent
-            ? isExecution
-              ? "Executed Plan & Deliverable"
-              : "Sent Message"
-            : isExecution
-              ? "Proposed Plan & Deliverable (Edit Freely)"
-              : "Draft Message (Edit Freely)"}
+            ? "Executed Deliverable"
+            : "Master Deliverable (Edit Freely)"}
         </label>
         <textarea
           id={`draft-${item.id}`}
@@ -881,14 +877,14 @@ export function ReviewCard({
               </div>
             )}
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <p className="font-semibold text-[#334155]">Rules Followed</p>
-                <ul className="mt-1.5 space-y-1 text-[#475569]">
+                <ul className="mt-1.5 space-y-1.5 text-[#475569]">
                   {item.reasoning.sopApplied.map((rule, i) => (
-                    <li key={i} className="flex items-start gap-1.5">
-                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#147A4B]" />
-                      <span>{cleanPlainEnglish(rule)}</span>
+                    <li key={i} className="flex items-start gap-2">
+                      <span className="mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#147A4B]" />
+                      <span className="leading-snug">{cleanPlainEnglish(rule)}</span>
                     </li>
                   ))}
                 </ul>
@@ -896,11 +892,11 @@ export function ReviewCard({
 
               <div>
                 <p className="font-semibold text-[#334155]">Checked Items</p>
-                <ul className="mt-1.5 space-y-1 text-[#475569]">
+                <ul className="mt-1.5 space-y-1.5 text-[#475569]">
                   {item.reasoning.evidenceChecked.map((ev, i) => (
-                    <li key={i} className="flex items-start gap-1.5">
-                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#64748B]" />
-                      <span>{cleanPlainEnglish(ev)}</span>
+                    <li key={i} className="flex items-start gap-2">
+                      <span className="mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#64748B]" />
+                      <span className="leading-snug">{cleanPlainEnglish(ev)}</span>
                     </li>
                   ))}
                 </ul>
@@ -1022,18 +1018,6 @@ export function ReviewCard({
                   <ShieldAlert className="h-3.5 w-3.5 text-[#64748B]" />
                   Test Mix-Up Shield
                 </button>
-              )}
-
-              {launchApp && (
-                <a
-                  href={launchApp.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-[8px] border border-[#CBD5E1] bg-white px-3 py-2 text-[12.5px] font-medium text-[#171717] transition hover:bg-[#F6F8FB] active:scale-[0.98]"
-                >
-                  Open in {launchApp.label}
-                  <ArrowUpRight className="h-3.5 w-3.5 text-[#64748B]" />
-                </a>
               )}
             </div>
 
