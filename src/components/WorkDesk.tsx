@@ -686,12 +686,12 @@ export function WorkDesk({
               },
               {
                 id: "routines" as const,
-                label: "Plan & Routines",
+                label: "Routines",
                 count: workspace.routines.length,
               },
               {
                 id: "rules" as const,
-                label: "Rules & Memory",
+                label: "Memory",
                 count: habitsCount,
               },
             ]
@@ -1239,6 +1239,18 @@ export function WorkDesk({
                       </span>
                     ))}
                   </div>
+                </div>
+
+                {/* Growth & Quality Coaching */}
+                <div className="mt-3 border-t border-[#147A4B]/15 pt-2.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#166534]">
+                    Next Quality &amp; Tone Improvement
+                  </p>
+                  <p className="mt-1 text-[12px] leading-relaxed text-[#14532D]">
+                    {sentItems.length > 0
+                      ? `Your ${workspace.role} assistant adapts to your tone and standards after every edit — next suggestion: bundle recurring checks into a single weekly executive snapshot to save ~45 mins/week.`
+                      : `Run and approve a few tasks so your assistant learns your exact tone, standards, and blind spots — then suggests sharper ways to work.`}
+                  </p>
                 </div>
               </div>
             </div>

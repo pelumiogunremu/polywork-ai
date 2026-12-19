@@ -348,56 +348,18 @@ export function RoutinePlanTab({
     setNewNodeTitle("");
   };
 
-  const activeTeam: SpecialistAgent[] = [
-    "Orchestrator",
-    "Context & MCP Agent",
-    "Rules & Gate Agent",
-    "Execution Agent",
-    "Comms Agent",
-    "Privacy & QA Agent",
-  ];
-
   return (
     <div className="animate-slide-fade space-y-6">
-      {/* 1. Workspace Multi-Agent Team Strip */}
-      <section className="rounded-xl border border-[#DCE3ED] bg-white px-4 py-3.5 sm:px-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Bot className="h-4 w-4 text-[#171717]" />
-            <span className="text-[13px] font-semibold text-[#171717]">
-              {workspace.org} Agent Team
-            </span>
-          </div>
-          <span className="text-[11.5px] text-[#64748B]">
-            Orchestrator delegates each task to the right specialist
-          </span>
-        </div>
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
-          {activeTeam.map((agent, idx) => (
-            <span
-              key={agent}
-              className={`rounded-md px-2.5 py-1 text-[11.5px] font-medium ${
-                idx === 0
-                  ? "bg-[#171717] text-white"
-                  : "border border-[#DCE3ED] bg-[#F6F8FB] text-[#334155]"
-              }`}
-            >
-              {agent}
-            </span>
-          ))}
-        </div>
-      </section>
-
-      {/* 2. Today's To-Dos + Calendar Sync */}
+      {/* 1. To Dos + Calendar Sync */}
       <section className="rounded-xl border border-[#DCE3ED] bg-white p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="font-serif text-[20px] font-medium tracking-[-0.02em] text-[#171717]">
-              Today&apos;s To-Dos
+              To Dos
             </h2>
             <p className="mt-0.5 text-[12.5px] text-[#64748B]">
-              List tasks for {workspace.org} or sync your calendar — the
-              Orchestrator routes each one to the best specialist.
+              Add personal tasks or sync your calendar. Incidents found by your
+              Daily Brief can also be sent right into Tasks.
             </p>
           </div>
 
@@ -542,20 +504,20 @@ export function RoutinePlanTab({
         )}
       </section>
 
-      {/* 3. Readjustable Routine Map (Learned by Workspace Agent) */}
+      {/* 2. Readjustable Routine Flow Map */}
       <section className="rounded-xl border border-[#DCE3ED] bg-white p-5 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="font-serif text-[20px] font-medium tracking-[-0.02em] text-[#171717]">
               Routine Flow Map
             </h2>
             <p className="mt-0.5 text-[12.5px] text-[#64748B]">
-              Built from what your {workspace.org} agents have learned. Reorder
-              nodes, reassign specialists, or pause any step.
+              Learned from how you work in {workspace.org}. Reorder steps, swap
+              helpers, or toggle any step on or off.
             </p>
           </div>
-          <span className="tabular-nums rounded-full bg-[#E6F6EE] px-2.5 py-0.5 text-[11px] font-medium text-[#147A4B]">
-            {mapNodes.filter((n) => n.enabled).length} active nodes
+          <span className="shrink-0 tabular-nums rounded-full bg-[#E6F6EE] px-2.5 py-0.5 text-[11px] font-medium text-[#147A4B]">
+            {mapNodes.filter((n) => n.enabled).length} active
           </span>
         </div>
 
