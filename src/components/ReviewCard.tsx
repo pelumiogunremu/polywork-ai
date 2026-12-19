@@ -504,7 +504,7 @@ export function ReviewCard({
         />
       </div>
 
-      {/* Why Your Assistant Wrote This — Collapsed Below Draft */}
+      {/* Rules & Sources Checked — Collapsed Below Draft */}
       <div className="mt-3 rounded-[10px] border border-[#E6ECF4] bg-[#F6F8FB]/70">
         <button
           type="button"
@@ -512,10 +512,8 @@ export function ReviewCard({
           className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-[12px] font-semibold text-[#334155] transition hover:text-[#171717]"
         >
           <span className="inline-flex items-center gap-2">
-            <span className="inline-flex h-5 w-5 items-center justify-center rounded-md bg-[#F1ECFD] text-[#6B3FC2]">
-              <Sparkles className="h-3 w-3" />
-            </span>
-            Why Your Assistant Wrote This
+            <ShieldCheck className="h-3.5 w-3.5 text-[#147A4B]" />
+            Rules &amp; Sources Checked
           </span>
           {showWhy ? (
             <ChevronUp className="h-4 w-4 text-[#64748B]" />
@@ -645,7 +643,7 @@ export function ReviewCard({
               <p className="mt-1.5 text-[11px] text-[#64748B]">
                 Your assistant will also remember this preference under{" "}
                 <strong className="font-medium text-[#334155]">
-                  What It Learned About You
+                  Rules &amp; Habits
                 </strong>
                 .
               </p>
@@ -698,19 +696,12 @@ export function ReviewCard({
               {isSending ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  {isExecution
-                    ? "Checking Privacy & Executing..."
-                    : "Checking Privacy & Sending..."}
-                </>
-              ) : isExecution ? (
-                <>
-                  <Play className="h-3.5 w-3.5 fill-current" />
-                  Approve &amp; Execute
+                  Approving...
                 </>
               ) : (
                 <>
-                  <Send className="h-3.5 w-3.5" />
-                  Approve &amp; Send
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Approve
                 </>
               )}
             </button>
