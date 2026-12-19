@@ -141,6 +141,9 @@ export function ReviewCard({
   const [blockedTokens, setBlockedTokens] = useState<string[] | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [learnedNotice, setLearnedNotice] = useState<string | null>(null);
+  const [selectedPreviewApp, setSelectedPreviewApp] = useState<string | null>(
+    null
+  );
 
   useEffect(() => {
     setDraftText(item.draftContent);
@@ -660,6 +663,99 @@ export function ReviewCard({
           {errorMessage}
         </div>
       )}
+
+      {/* Pre-Approve Staged App Previews — inspect exact Email, Slack post, Linear update BEFORE approving */}
+      {!isSent &&
+        (() => {
+          const apps =
+            item.dispatchTarget?.apps && item.dispatchTarget.apps.length > 0
+              ? item.dispatchTarget.apps
+              : [targetApp];
+          if (apps.length === 0) return null;
+
+          const activeApp =
+            selectedPreviewApp && apps.includes(selectedPreviewApp)
+              ? selectedPreviewApp
+              : apps[0];
+
+          const ticketMatch = `${item.title} ${draftText}`.match(
+            /\b([A-Z]{2,6}-\d{2,5})\b/
+          );
+          const ticketId = ticketMatch ? ticketMatch[1] : null;
+          const lower = activeApp.toLowerCase();
+
+          let headerLine = `Action staged in ${activeApp}`;
+          let bodyPreview = draftText;
+
+          if (/mail|gmail/.test(lower)) {
+            headerLine = `To: ${recipient}  ·  From: ${accountUsed}  ·  Subject: ${item.title}`;
+          } else if (/slack/.test(lower)) {
+            headerLine = `Channel: #${/market|growth/.test(workspace.role.toLowerCase()) ? "growth-ops" : /teach|data|ml/.test(workspace.role.toLowerCase()) ? "cohort-ops" : "eng-standup"}  ·  As: ${accountUsed}`;
+            bodyPreview = ticketId
+              ? `Update on ${ticketId} — holding "Done" status until live ticket verification & owner assignment are confirmed. Full brief queued with ${recipient}.`
+              : `Quick update for ${workspace.org}: ${draftText.slice(0, 260).trim()}${draftText.length > 260 ? "…" : ""}`;
+          } else if (/linear/.test(lower)) {
+            headerLine = ticketId
+              ? `Ticket: ${ticketId}  ·  Status: Blocker Flagged  ·  Owner Needed`
+              : `Board: ${workspace.org} Active Sprint  ·  Action: Add Comment & Owner`;
+            bodyPreview = ticketId
+              ? `Comment to post on ${ticketId}:\n"Flagged as Urgent blocker prior to upcoming demo. Status held in In Review until owner is assigned and live verification is attached."`
+              : `Ticket comment staged for ${workspace.org} sprint board based on the plan below.`;
+          } else if (/paystack/.test(lower)) {
+            headerLine = `Verification: Deposit / Invoice Status  ·  Action: Place Kickoff Gate Hold`;
+            bodyPreview = `Read-only check confirmed pending invoice/deposit status. Kickoff Gate hold note prepared until payment receipt clears.`;
+          } else if (/calendar/.test(lower)) {
+            headerLine = `Event Note: Pre-Flight Risk Checklist Attached`;
+            bodyPreview = `Attached summary & blocker checklist to the upcoming ${workspace.org} calendar event (${accountUsed}).`;
+          } else if (/github/.test(lower)) {
+            headerLine = `Repo Comment / PR Check  ·  Scoped to ${workspace.org}`;
+            bodyPreview = `Linked verification comment referencing latest commits & open PR review status.`;
+          } else if (/figma/.test(lower)) {
+            headerLine = `Figma File Comment & Component Spec`;
+            bodyPreview = `Ready to log frame specs, missing states, and handoff checklist inside ${workspace.org}'s Figma file.`;
+          }
+
+          return (
+            <div className="mt-4 overflow-hidden rounded-xl border border-[#DCE3ED] bg-[#F8FAFC]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6ECF4] bg-white px-3.5 py-2">
+                <span className="text-[11.5px] font-semibold text-[#334155]">
+                  Preview Every App Action Before Approving
+                </span>
+                <div className="flex flex-wrap gap-1">
+                  {apps.map((appName) => {
+                    const active = activeApp === appName;
+                    return (
+                      <button
+                        key={appName}
+                        type="button"
+                        onClick={() => setSelectedPreviewApp(appName)}
+                        className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-medium transition ${
+                          active
+                            ? "bg-[#171717] text-white"
+                            : "bg-[#EDF1F7] text-[#475569] hover:text-[#171717]"
+                        }`}
+                      >
+                        <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-sm bg-white p-[1px] [&>svg]:h-3 [&>svg]:w-3">
+                          <AppBrandLogo appName={appName} />
+                        </span>
+                        {appName}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-1.5 p-3.5 text-[12px]">
+                <p className="font-mono text-[11px] text-[#475569]">
+                  {headerLine}
+                </p>
+                <p className="whitespace-pre-wrap leading-relaxed text-[#1E293B]">
+                  {bodyPreview}
+                </p>
+              </div>
+            </div>
+          );
+        })()}
 
       {/* Multi-App MCP Execution Results (shown right at top after Approve) */}
       {isSent &&

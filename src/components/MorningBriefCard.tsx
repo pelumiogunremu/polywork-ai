@@ -231,6 +231,17 @@ export function MorningBriefCard({
   onExecuteBriefItem,
 }: MorningBriefCardProps) {
   const storageKey = `polywork_brief_${workspace.id}`;
+  const timeKey = `polywork_brief_time_${workspace.id}`;
+  const [sweepTime, setSweepTime] = useState<string>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        return localStorage.getItem(timeKey) || "08:00";
+      } catch {
+        // ignore storage errors
+      }
+    }
+    return "08:00";
+  });
   const [items, setItems] = useState<BriefItem[]>(() => {
     if (typeof window !== "undefined") {
       try {
@@ -255,6 +266,14 @@ export function MorningBriefCard({
     }
   }, [items, storageKey]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(timeKey, sweepTime);
+    } catch {
+      // ignore storage errors
+    }
+  }, [sweepTime, timeKey]);
+
   const handleRunMorningBrief = () => {
     if (isPulling) return;
     setIsPulling(true);
@@ -273,9 +292,9 @@ export function MorningBriefCard({
         id: `mb_lock_${Date.now()}`,
         actor: "BACKEND",
         actionType: "LOCK",
-        agentName: "Morning Brief Orchestrator",
-        badge: `Daily Scan · ${workspace.org}`,
-        summary: `Starting morning check across ${appsToPull.join(", ")} strictly under ${workspace.accountIdentity}.`,
+        agentName: "Daily Brief Orchestrator",
+        badge: `Daily Sweep & Reconciliation · ${sweepTime}`,
+        summary: `Sweeping ${appsToPull.join(", ")} and cross-checking claims vs live evidence strictly under ${workspace.accountIdentity}.`,
         timestamp: nowTimeLabel(),
         protocol: "SHIELD",
         latencyMs: 31,
@@ -299,9 +318,9 @@ export function MorningBriefCard({
         id: `mb_synth_${Date.now() + 10}`,
         actor: "BACKEND",
         actionType: "THINK",
-        agentName: "Rules & Gate Agent",
-        badge: `${pulled.length} Cross-App Tasks Found`,
-        summary: `Flagged ${pulled.filter((p) => p.severity === "incident").length} incidents, ${pulled.filter((p) => p.severity === "action").length} action items & ${pulled.filter((p) => p.severity === "fyi").length} upcoming checks spanning mail, chat, trackers & calendar.`,
+        agentName: "Rules & Reconciliation Agent",
+        badge: `${pulled.length} Reconciled Tasks`,
+        summary: `Reconciled claims vs live status across apps — flagged ${pulled.filter((p) => p.severity === "incident").length} incidents, ${pulled.filter((p) => p.severity === "action").length} actions & ${pulled.filter((p) => p.severity === "fyi").length} upcoming checks.`,
         timestamp: nowTimeLabel(),
         protocol: "GATE",
         latencyMs: 74,
@@ -360,11 +379,21 @@ export function MorningBriefCard({
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-[14px] font-semibold text-[#171717]">
-                Morning Brief
+                Daily Brief
               </h3>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#EDF1F7] px-2 py-0.5 text-[10.5px] font-medium text-[#475569]">
+              <label className="inline-flex items-center gap-1 rounded-full border border-[#DCE3ED] bg-[#F6F8FB] px-2 py-0.5 text-[10.5px] font-medium text-[#475569]">
                 <Clock className="h-3 w-3" />
-                Daily · 08:00 AM
+                <span>Sweep</span>
+                <input
+                  type="time"
+                  aria-label="Daily Brief sweep time"
+                  value={sweepTime}
+                  onChange={(e) => setSweepTime(e.target.value)}
+                  className="bg-transparent font-mono text-[10.5px] text-[#171717] focus:outline-none"
+                />
+              </label>
+              <span className="rounded-full bg-[#E6F6EE] px-2 py-0.5 text-[10.5px] font-medium text-[#147A4B]">
+                Reconciliation On
               </span>
               {lastPulledAt && (
                 <span className="font-mono text-[10.5px] text-[#64748B]">
@@ -373,8 +402,8 @@ export function MorningBriefCard({
               )}
             </div>
             <p className="text-[12px] text-[#64748B]">
-              Pull overnight updates &amp; incidents across {workspace.org}&apos;s
-              connected apps before you start.
+              Sweep &amp; reconcile updates across {workspace.org}&apos;s apps —
+              preview every email &amp; Slack post here before sending.
             </p>
           </div>
         </div>
@@ -398,7 +427,7 @@ export function MorningBriefCard({
             {isPulling ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Pulling updates…
+                Reconciling…
               </>
             ) : items.length > 0 ? (
               <>
@@ -408,7 +437,7 @@ export function MorningBriefCard({
             ) : (
               <>
                 <Sun className="h-3.5 w-3.5" />
-                Run Morning Brief
+                Run Daily Brief
               </>
             )}
           </button>
