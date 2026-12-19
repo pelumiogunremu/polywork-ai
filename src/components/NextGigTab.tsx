@@ -65,21 +65,46 @@ export function NextGigTab({
   const [selectedCvWsId, setSelectedCvWsId] = useState<string>(
     workspaces[0]?.id || ""
   );
-  const [portfolioUrl, setPortfolioUrl] = useState<string>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        return localStorage.getItem("polywork_portfolio_url") || "";
-      } catch {
-        return "";
+  const [selectedPortfolioWsId, setSelectedPortfolioWsId] = useState<string>(
+    workspaces[0]?.id || ""
+  );
+  const activePortfolioWorkspace =
+    workspaces.find((w) => w.id === selectedPortfolioWsId) || workspaces[0];
+  const [portfolioUrls, setPortfolioUrls] = useState<Record<string, string>>(
+    () => {
+      if (typeof window !== "undefined") {
+        const map: Record<string, string> = {};
+        workspaces.forEach((w) => {
+          try {
+            const val = localStorage.getItem(`polywork_portfolio_url_${w.id}`);
+            if (val) map[w.id] = val;
+          } catch {
+            // ignore
+          }
+        });
+        return map;
       }
+      return {};
     }
-    return "";
-  });
+  );
+  const portfolioUrl = activePortfolioWorkspace
+    ? portfolioUrls[activePortfolioWorkspace.id] || ""
+    : "";
   const [portfolioDraftUrl, setPortfolioDraftUrl] = useState(portfolioUrl);
 
   const completedItems = useMemo(
     () => reviewItems.filter((i) => i.status === "approved"),
     [reviewItems]
+  );
+
+  const portfolioCompletedItems = useMemo(
+    () =>
+      activePortfolioWorkspace
+        ? completedItems.filter(
+            (i) => i.workspaceId === activePortfolioWorkspace.id
+          )
+        : [],
+    [completedItems, activePortfolioWorkspace]
   );
 
   const activeCvWorkspace =
@@ -216,13 +241,20 @@ export function NextGigTab({
 
   const handleSavePortfolioUrl = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!activePortfolioWorkspace) return;
     const clean = portfolioDraftUrl.trim();
     const normalized =
       clean && !/^https?:\/\//i.test(clean) ? `https://${clean}` : clean;
-    setPortfolioUrl(normalized);
+    setPortfolioUrls((prev) => ({
+      ...prev,
+      [activePortfolioWorkspace.id]: normalized,
+    }));
     setPortfolioDraftUrl(normalized);
     try {
-      localStorage.setItem("polywork_portfolio_url", normalized);
+      localStorage.setItem(
+        `polywork_portfolio_url_${activePortfolioWorkspace.id}`,
+        normalized
+      );
     } catch {
       // ignore storage errors
     }
@@ -230,8 +262,8 @@ export function NextGigTab({
       onLogSteps([
         createFrontendStep(
           "READ",
-          "Portfolio Agent · Site Linked",
-          `Connected ${normalized} — new verified deliverables will sync into your portfolio updates.`,
+          `Portfolio Agent · ${activePortfolioWorkspace.role}`,
+          `Linked ${normalized} strictly to ${activePortfolioWorkspace.org} — completed deliverables from this role sync here.`,
           { protocol: "AI" }
         ),
       ]);
@@ -651,16 +683,39 @@ export function NextGigTab({
         </section>
       )}
 
-      {/* TAB 3: LIVE PORTFOLIO WEBSITE & PROOF OF WORK */}
-      {subTab === "portfolio" && (
+      {/* TAB 3: PER-ROLE LIVE PORTFOLIO WEBSITE & PROOF OF WORK */}
+      {subTab === "portfolio" && activePortfolioWorkspace && (
         <section className="animate-slide-fade space-y-5 rounded-xl border border-[#DCE3ED] bg-white p-6">
+          <div className="flex flex-wrap gap-1.5 border-b border-[#E6ECF4] pb-4">
+            {workspaces.map((ws) => {
+              const active = ws.id === activePortfolioWorkspace.id;
+              return (
+                <button
+                  key={ws.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedPortfolioWsId(ws.id);
+                    setPortfolioDraftUrl(portfolioUrls[ws.id] || "");
+                  }}
+                  className={`rounded-full px-3 py-1 text-[12px] font-medium transition ${
+                    active
+                      ? "bg-[#171717] text-white"
+                      : "bg-[#EDF1F7] text-[#475569] hover:text-[#171717]"
+                  }`}
+                >
+                  {ws.role}
+                </button>
+              );
+            })}
+          </div>
+
           <div>
             <h2 className="font-serif text-[22px] font-medium tracking-[-0.02em] text-[#171717]">
-              Portfolio
+              Portfolio — {activePortfolioWorkspace.role}
             </h2>
             <p className="mt-1 text-[13px] text-[#64748B]">
-              Link your portfolio website — your agent tracks completed work and
-              keeps case studies ready to publish automatically.
+              Linked strictly to {activePortfolioWorkspace.org} — completed work
+              here queues as publish-ready case studies.
             </p>
           </div>
 
@@ -710,36 +765,35 @@ export function NextGigTab({
 
           <div>
             <h3 className="text-[11.5px] font-semibold uppercase tracking-wide text-[#64748B]">
-              Recent Work Ready for Your Portfolio ({completedItems.length})
+              Case Studies from {activePortfolioWorkspace.org} (
+              {portfolioCompletedItems.length})
             </h3>
-            {completedItems.length === 0 ? (
+            {portfolioCompletedItems.length === 0 ? (
               <div className="mt-2 rounded-xl border border-dashed border-[#CBD5E1] bg-[#F6F8FB] px-4 py-6 text-center text-[12.5px] text-[#64748B]">
-                Completed tasks across all jobs will queue here as publish-ready
-                case studies.
+                Completed tasks inside {activePortfolioWorkspace.org} queue here
+                as publish-ready case studies.
               </div>
             ) : (
               <div className="mt-2 space-y-2">
-                {completedItems.slice(0, 6).map((item) => {
-                  const ws = workspaces.find((w) => w.id === item.workspaceId);
-                  return (
-                    <div
-                      key={item.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DCE3ED] bg-[#F6F8FB]/70 px-4 py-3"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-[13px] font-medium text-[#171717]">
-                          {item.title}
-                        </p>
-                        <p className="mt-0.5 text-[12px] text-[#64748B]">
-                          {ws ? `${ws.org} · ${ws.role}` : "Completed Delivery"}
-                        </p>
-                      </div>
-                      <span className="rounded-full bg-[#E6F6EE] px-2.5 py-0.5 text-[11px] font-medium text-[#147A4B]">
-                        Ready
-                      </span>
+                {portfolioCompletedItems.slice(0, 6).map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DCE3ED] bg-[#F6F8FB]/70 px-4 py-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-medium text-[#171717]">
+                        {item.title}
+                      </p>
+                      <p className="mt-0.5 text-[12px] text-[#64748B]">
+                        {activePortfolioWorkspace.org} ·{" "}
+                        {activePortfolioWorkspace.role}
+                      </p>
                     </div>
-                  );
-                })}
+                    <span className="rounded-full bg-[#E6F6EE] px-2.5 py-0.5 text-[11px] font-medium text-[#147A4B]">
+                      Ready
+                    </span>
+                  </div>
+                ))}
               </div>
             )}
           </div>
