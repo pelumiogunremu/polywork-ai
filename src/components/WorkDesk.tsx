@@ -910,7 +910,7 @@ export function WorkDesk({
                   },
                   {
                     id: "waiting" as const,
-                    label: "Waiting",
+                    label: "Review",
                     count: waitingItems.length,
                   },
                   {

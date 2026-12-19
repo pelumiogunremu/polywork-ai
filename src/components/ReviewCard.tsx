@@ -444,7 +444,7 @@ export function ReviewCard({
             </span>
           ) : (
             <span className="inline-flex items-center rounded-full bg-[#FEF3DC] px-2.5 py-1 text-[12px] font-medium text-[#92400E]">
-              Waiting
+              Review
             </span>
           )}
           {onSaveRoutine && (
