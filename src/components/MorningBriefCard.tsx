@@ -372,20 +372,20 @@ export function MorningBriefCard({
 
   return (
     <section className="rounded-xl border border-[#DCE3ED] bg-white p-4 sm:p-5">
-      {/* Top Row: Icon + Title + Subtitle on left | Sweep Time on extreme right */}
+      {/* Single Compact Header Row: Icon + Title + Subtitle | Time + Icon Controls */}
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-2.5">
+        <div className="flex min-w-0 items-start gap-2.5">
           <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FEF3DC] text-[#92400E]">
             <Sun className="h-4 w-4" />
           </span>
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-[14px] font-semibold text-[#171717]">
                 Daily Brief
               </h3>
               {lastPulledAt && (
                 <span className="font-mono text-[10.5px] text-[#64748B]">
-                  Updated {lastPulledAt}
+                  {lastPulledAt}
                 </span>
               )}
             </div>
@@ -396,52 +396,49 @@ export function MorningBriefCard({
           </div>
         </div>
 
-        <label className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#DCE3ED] bg-[#F6F8FB] px-2.5 py-1 text-[11px] font-medium text-[#475569]">
-          <Clock className="h-3 w-3 text-[#64748B]" />
-          <input
-            type="time"
-            aria-label="Daily Brief sweep time"
-            value={sweepTime}
-            onChange={(e) => setSweepTime(e.target.value)}
-            className="bg-transparent font-mono text-[11px] text-[#171717] focus:outline-none"
-          />
-        </label>
-      </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <label className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-[#DCE3ED] bg-[#F6F8FB] px-2.5 text-[11px] font-medium text-[#475569]">
+            <Clock className="h-3.5 w-3.5 text-[#64748B]" />
+            <input
+              type="time"
+              aria-label="Daily Brief sweep time"
+              value={sweepTime}
+              onChange={(e) => setSweepTime(e.target.value)}
+              className="bg-transparent font-mono text-[11px] text-[#171717] focus:outline-none"
+            />
+          </label>
 
-      {/* Action Buttons Row */}
-      <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-        <button
-          type="button"
-          onClick={() => setShowCallNote((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 rounded-[8px] border border-[#DCE3ED] bg-white px-3 py-1.5 text-[12px] font-medium text-[#334155] transition hover:border-[#94A3B8] hover:text-[#171717]"
-        >
-          <Mic className="h-3.5 w-3.5 text-[#64748B]" />
-          Add Call / Meeting
-        </button>
+          <button
+            type="button"
+            onClick={() => setShowCallNote((prev) => !prev)}
+            title="Add call or meeting note"
+            aria-label="Add call or meeting note"
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-[8px] border transition active:scale-[0.96] ${
+              showCallNote
+                ? "border-[#171717] bg-[#171717] text-white"
+                : "border-[#DCE3ED] bg-white text-[#475569] hover:border-[#94A3B8] hover:text-[#171717]"
+            }`}
+          >
+            <Mic className="h-3.5 w-3.5" />
+          </button>
 
-        <button
-          type="button"
-          onClick={handleRunMorningBrief}
-          disabled={isPulling}
-          className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#171717] px-3.5 py-1.5 text-[12px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98] disabled:opacity-55"
-        >
-          {isPulling ? (
-            <>
+          <button
+            type="button"
+            onClick={handleRunMorningBrief}
+            disabled={isPulling}
+            title={items.length > 0 ? "Refresh Daily Brief" : "Run Daily Brief"}
+            aria-label={items.length > 0 ? "Refresh Daily Brief" : "Run Daily Brief"}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#171717] text-white transition hover:bg-[#292929] active:scale-[0.96] disabled:opacity-55"
+          >
+            {isPulling ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              Sweeping…
-            </>
-          ) : items.length > 0 ? (
-            <>
+            ) : items.length > 0 ? (
               <RefreshCw className="h-3.5 w-3.5" />
-              Refresh Brief
-            </>
-          ) : (
-            <>
+            ) : (
               <Sun className="h-3.5 w-3.5" />
-              Run Daily Brief
-            </>
-          )}
-        </button>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Inline Offline Call / Meeting Capture */}

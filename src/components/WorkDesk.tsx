@@ -281,7 +281,9 @@ export function WorkDesk({
     Record<string, ReturnType<typeof setInterval>>
   >({});
   const [approvalFilter, setApprovalFilter] = useState<ApprovalFilter>("all");
-  const [groupBy, setGroupBy] = useState<"none" | "day" | "app">("none");
+  const [groupBy, setGroupBy] = useState<
+    "none" | "day" | "week" | "month" | "app"
+  >("none");
   const [groupMenuOpen, setGroupMenuOpen] = useState(false);
   const groupMenuRef = useRef<HTMLDivElement | null>(null);
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
@@ -940,7 +942,11 @@ export function WorkDesk({
                     ? "Group: None"
                     : groupBy === "day"
                       ? "Group: By Day"
-                      : "Group: By App"}
+                      : groupBy === "week"
+                        ? "Group: By Week"
+                        : groupBy === "month"
+                          ? "Group: By Month"
+                          : "Group: By App"}
                 </span>
                 <ChevronDown
                   className={`h-3.5 w-3.5 text-[#64748B] transition-transform ${
@@ -958,6 +964,8 @@ export function WorkDesk({
                     [
                       { id: "none" as const, label: "None" },
                       { id: "day" as const, label: "By Day" },
+                      { id: "week" as const, label: "By Week" },
+                      { id: "month" as const, label: "By Month" },
                       { id: "app" as const, label: "By App" },
                     ]
                   ).map((opt) => {
@@ -1003,8 +1011,8 @@ export function WorkDesk({
             </p>
           </div>
         ) : groupBy === "none" ? (
-          <div className="space-y-4">
-            {visibleItems.map((item, idx) => (
+          <div className="space-y-3">
+            {visibleItems.map((item) => (
               <ReviewCard
                 key={item.id}
                 item={item}
@@ -1016,7 +1024,7 @@ export function WorkDesk({
                 onDeleteItem={onDeleteItem}
                 onSaveRoutine={onSaveRoutine}
                 onFocusLiveActivity={onFocusLiveActivity}
-                defaultCollapsed={idx > 0 && item.status === "approved"}
+                defaultCollapsed={item.status === "approved"}
               />
             ))}
           </div>
@@ -1029,9 +1037,18 @@ export function WorkDesk({
                     ? /just now|today|mins? ago|hours? ago/i.test(item.createdAt)
                       ? "Today"
                       : item.createdAt || "Earlier"
-                    : item.dispatchTarget?.app ||
-                      workspace.connectedTools[0] ||
-                      "Workspace";
+                    : groupBy === "week"
+                      ? /just now|today|mins? ago|hours? ago|yesterday/i.test(item.createdAt)
+                        ? "This Week"
+                        : "Earlier Weeks"
+                      : groupBy === "month"
+                        ? new Date().toLocaleDateString("en-US", {
+                            month: "long",
+                            year: "numeric",
+                          })
+                        : item.dispatchTarget?.app ||
+                          workspace.connectedTools[0] ||
+                          "Workspace";
                 if (!acc[key]) acc[key] = [];
                 acc[key].push(item);
                 return acc;
@@ -1048,7 +1065,7 @@ export function WorkDesk({
                   </span>
                 </div>
                 <div className="space-y-3">
-                  {groupItems.map((item, idx) => (
+                  {groupItems.map((item) => (
                     <ReviewCard
                       key={item.id}
                       item={item}
@@ -1060,7 +1077,7 @@ export function WorkDesk({
                       onDeleteItem={onDeleteItem}
                       onSaveRoutine={onSaveRoutine}
                       onFocusLiveActivity={onFocusLiveActivity}
-                      defaultCollapsed={idx > 0 && item.status === "approved"}
+                      defaultCollapsed={item.status === "approved"}
                     />
                   ))}
                 </div>

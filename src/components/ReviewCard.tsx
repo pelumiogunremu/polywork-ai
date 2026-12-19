@@ -771,8 +771,12 @@ export function ReviewCard({
                   {item.executionReceipt.appActions.length === 1 ? "App" : "Apps"}
                 </span>
               </div>
-              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#147A4B] ring-1 ring-[#147A4B]/20">
-                Privacy Shield Passed · {item.executionReceipt.accountUsed}
+              <span
+                title="Verified — zero cross-job mix-ups"
+                aria-label="Verified — zero cross-job mix-ups"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#147A4B] ring-1 ring-[#147A4B]/20"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
               </span>
             </div>
 
@@ -827,15 +831,14 @@ export function ReviewCard({
           </div>
         )}
 
-      {/* Editable Draft — Front & Center, Auto-Sized so You Read the Whole Message */}
+      {/* Editable Draft — shown before approving (avoids duplicating app cards once executed) */}
+      {!isSent && (
       <div className="mt-4">
         <label
           htmlFor={`draft-${item.id}`}
           className="mb-1.5 block text-[12px] font-semibold text-[#334155]"
         >
-          {isSent
-            ? "Executed Deliverable"
-            : "Master Deliverable (Edit Freely)"}
+          Final Deliverable
         </label>
         <textarea
           id={`draft-${item.id}`}
@@ -849,6 +852,7 @@ export function ReviewCard({
           className="w-full rounded-[10px] border border-[#DCE3ED] bg-white px-4 py-3.5 text-[13.5px] leading-relaxed text-[#171717] transition focus:border-[#94A3B8] focus:outline-none disabled:bg-[#F6F8FB] disabled:text-[#475569]"
         />
       </div>
+      )}
 
       {/* Rules & Sources Checked — Collapsed Below Draft */}
       <div className="mt-3 rounded-[10px] border border-[#E6ECF4] bg-[#F6F8FB]/70">
@@ -906,46 +910,9 @@ export function ReviewCard({
         )}
       </div>
 
-      {/* Send Receipt (when approved & sent) */}
-      {isSent && item.executionReceipt ? (
-        <div className="mt-4 rounded-[10px] bg-[#E6F6EE] p-4">
-          <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#147A4B]" />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-[13px] font-semibold text-[#147A4B]">
-                  {isExecution ? "Execution Receipt" : "Send Receipt"}
-                </p>
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-medium text-[#147A4B]">
-                  <ShieldCheck className="h-3 w-3" />
-                  Privacy Shield Passed
-                </span>
-              </div>
-              <p className="mt-1 text-[12.5px] leading-relaxed text-[#14532D]">
-                {item.executionReceipt.summary}
-              </p>
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#166534]">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  <span>App: {item.executionReceipt.targetApp}</span>
-                  <span>Email Used: {item.executionReceipt.accountUsed}</span>
-                </div>
-                {launchApp && (
-                  <a
-                    href={launchApp.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-[7px] border border-[#147A4B]/25 bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#147A4B] transition hover:bg-[#F6F8FB] active:scale-[0.98]"
-                  >
-                    Open in {launchApp.label}
-                    <ArrowUpRight className="h-3 w-3" />
-                  </a>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : (
-        /* Action Footer: Approve & Send is the ONLY solid #171717 CTA */
+      {/* Action Footer (hide redundant bottom receipt when app cards already show every executed app) */}
+      {isSent ? null : (
+        /* Action Footer: Approve is the ONLY solid #171717 CTA */
         <div className="mt-4 space-y-3">
           {showChangeBox && (
             <div className="rounded-[10px] border border-[#DCE3ED] bg-[#F6F8FB] p-3">
