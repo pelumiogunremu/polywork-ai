@@ -203,7 +203,7 @@ export function HomeOverview({
       <section>
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <h2 className="font-serif text-[20px] font-medium tracking-[-0.02em] text-[#171717] sm:text-[22px]">
-            Routines Across All Jobs
+            Daily Briefs
           </h2>
           <span className="tabular-nums text-[12px] text-[#64748B]">
             {allRoutines.length} scheduled
@@ -212,8 +212,8 @@ export function HomeOverview({
 
         {allRoutines.length === 0 ? (
           <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-white px-6 py-7 text-center text-[13px] text-[#64748B]">
-            No recurring routines saved yet. Open any job desk and run a task to
-            save your first routine.
+            No daily briefs scheduled yet. Open any job and save a routine or
+            set your Daily Brief time.
           </div>
         ) : (
           <div className="overflow-hidden rounded-xl border border-[#DCE3ED] bg-white divide-y divide-[#E6ECF4]">
@@ -265,7 +265,7 @@ export function HomeOverview({
         <div className="flex flex-col">
           <div className="mb-3 flex items-baseline justify-between gap-2">
             <h2 className="font-serif text-[20px] font-medium tracking-[-0.02em] text-[#171717]">
-              Pending Tasks Across All Jobs
+              Pending Tasks
             </h2>
             <span className="tabular-nums text-[12px] text-[#64748B]">
               {pendingItems.length} waiting
@@ -332,10 +332,10 @@ export function HomeOverview({
         <div className="flex flex-col">
           <div className="mb-3 flex items-baseline justify-between gap-2">
             <h2 className="font-serif text-[20px] font-medium tracking-[-0.02em] text-[#171717]">
-              Completed Activities
+              Completed Tasks
             </h2>
             <span className="tabular-nums text-[12px] text-[#64748B]">
-              {completedItems.length} sent
+              {completedItems.length} done
             </span>
           </div>
 
