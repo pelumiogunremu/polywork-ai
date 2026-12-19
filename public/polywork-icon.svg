@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#171717"/>
+  <!-- 4 cleanly separated desks (zero cross-job leaks); top-right active emerald desk -->
+  <rect x="14" y="14" width="16" height="16" rx="4.5" fill="#FFFFFF"/>
+  <rect x="34" y="14" width="16" height="16" rx="4.5" fill="#147A4B"/>
+  <rect x="14" y="34" width="16" height="16" rx="4.5" fill="#FFFFFF" fill-opacity="0.88"/>
+  <rect x="34" y="34" width="16" height="16" rx="4.5" fill="#FFFFFF" fill-opacity="0.88"/>
+  <!-- Crisp inner live dot on the active desk -->
+  <circle cx="42" cy="22" r="3.2" fill="#FFFFFF"/>
+</svg>

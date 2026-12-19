@@ -22,6 +22,13 @@ export const metadata: Metadata = {
   title: "PolyWork AI — One desk for all your jobs. Zero mix-ups.",
   description:
     "Keep every job separate with its own rules, apps, and assistant. Review drafts in one calm desk before anything is sent.",
+  icons: {
+    icon: [
+      { url: "/polywork-icon.svg", type: "image/svg+xml" },
+    ],
+    shortcut: "/polywork-icon.svg",
+    apple: "/polywork-icon.svg",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
