@@ -832,18 +832,18 @@ export function WorkDesk({
         )}
       </section>
 
-      {/* 3. Ready to Approve — Pill Filter Chips + Review Cards */}
+      {/* 3. Workspace Tasks — Clean Filter Chips + Group Selector */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-serif text-[20px] font-medium tracking-[-0.02em] text-[#171717] sm:text-[22px]">
-            Ready to Approve
+            Workspace Tasks
           </h2>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             <div
               role="group"
-              aria-label="Filter drafts"
-              className="inline-flex items-center gap-1.5"
+              aria-label="Filter tasks"
+              className="inline-flex items-center rounded-full bg-[#EDF1F7] p-0.5 text-[12px]"
             >
               {(
                 [
@@ -854,7 +854,7 @@ export function WorkDesk({
                   },
                   {
                     id: "sent" as const,
-                    label: "Sent",
+                    label: "Completed",
                     count: sentItems.length,
                   },
                   {
@@ -870,15 +870,15 @@ export function WorkDesk({
                     key={chip.id}
                     type="button"
                     onClick={() => setApprovalFilter(chip.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-medium transition active:scale-[0.98] ${
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-medium transition active:scale-[0.98] ${
                       active
                         ? "bg-[#171717] text-white"
-                        : "bg-[#E3E9F2] text-[#334155] hover:bg-[#DCE3ED] hover:text-[#171717]"
+                        : "text-[#475569] hover:text-[#171717]"
                     }`}
                   >
                     <span>{chip.label}</span>
                     <span
-                      className={`tabular-nums text-[11.5px] ${
+                      className={`tabular-nums text-[11px] ${
                         active ? "text-white/75" : "text-[#64748B]"
                       }`}
                     >
@@ -888,32 +888,20 @@ export function WorkDesk({
                 );
               })}
             </div>
-            <div
-              role="group"
-              aria-label="Group drafts"
-              className="inline-flex items-center rounded-full bg-[#EDF1F7] p-0.5 text-[11.5px]"
+
+            <select
+              aria-label="Group tasks"
+              value={groupBy}
+              onChange={(e) =>
+                setGroupBy(e.target.value as "none" | "day" | "app")
+              }
+              className="rounded-full border border-[#DCE3ED] bg-white px-3 py-1 text-[12px] font-medium text-[#334155] focus:border-[#171717] focus:outline-none"
             >
-              {(
-                [
-                  { id: "none" as const, label: "List" },
-                  { id: "day" as const, label: "By Day" },
-                  { id: "app" as const, label: "By App" },
-                ]
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setGroupBy(opt.id)}
-                  className={`rounded-full px-2.5 py-0.5 font-medium transition ${
-                    groupBy === opt.id
-                      ? "bg-white text-[#171717] shadow-2xs"
-                      : "text-[#64748B] hover:text-[#171717]"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
+              <option value="none">Group: None</option>
+              <option value="day">Group: By Day</option>
+              <option value="app">Group: By App</option>
+            </select>
+
             {onClearItems && items.length > 0 && (
               <button
                 type="button"
