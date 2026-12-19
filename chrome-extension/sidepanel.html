@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PolyWork Companion</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: #f6f8fb;
+        color: #171717;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+      .shell { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid #dce3ed;
+        padding-bottom: 12px;
+      }
+      .brand {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 20px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+      }
+      .shield {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: #e6f6ee;
+        color: #147a4b;
+        border-radius: 999px;
+        padding: 3px 10px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      .dot { width: 6px; height: 6px; border-radius: 50%; background: #147a4b; }
+      .card {
+        background: #ffffff;
+        border: 1px solid #dce3ed;
+        border-radius: 12px;
+        padding: 12px 14px;
+      }
+      .label {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #64748b;
+        margin-bottom: 6px;
+      }
+      select, input, textarea {
+        width: 100%;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
+        padding: 8px 10px;
+        font-family: inherit;
+        font-size: 13px;
+        color: #171717;
+        background: #ffffff;
+        outline: none;
+      }
+      select:focus, input:focus, textarea:focus { border-color: #171717; }
+      .tab-title { font-weight: 600; color: #171717; word-break: break-word; }
+      .tab-url { font-size: 11.5px; color: #64748b; word-break: break-all; margin-top: 2px; }
+      .btn-primary {
+        width: 100%;
+        margin-top: 10px;
+        background: #171717;
+        color: #ffffff;
+        border: none;
+        border-radius: 9px;
+        padding: 10px 14px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .btn-primary:hover { background: #292929; }
+      .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+      .btn-secondary {
+        width: 100%;
+        margin-top: 8px;
+        background: #ffffff;
+        color: #171717;
+        border: 1px solid #cbd5e1;
+        border-radius: 9px;
+        padding: 8px 12px;
+        font-size: 12.5px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .btn-secondary:hover { background: #f6f8fb; }
+      .draft-box {
+        white-space: pre-wrap;
+        background: #f6f8fb;
+        border: 1px solid #e6ecf4;
+        border-radius: 9px;
+        padding: 10px;
+        margin-top: 8px;
+        font-size: 12.5px;
+        color: #1e293b;
+        max-height: 220px;
+        overflow-y: auto;
+      }
+      .receipt {
+        background: #e6f6ee;
+        color: #147a4b;
+        border-radius: 9px;
+        padding: 10px;
+        font-size: 12px;
+        margin-top: 10px;
+      }
+      .error {
+        background: #feecec;
+        color: #b91c1c;
+        border-radius: 9px;
+        padding: 10px;
+        font-size: 12px;
+        margin-top: 8px;
+      }
+      .hidden { display: none; }
+      .footer-link { font-size: 11px; color: #64748b; }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <div class="header">
+        <span class="brand">PolyWork</span>
+        <span class="shield"><span class="dot"></span>Private</span>
+      </div>
+
+      <div class="card">
+        <div class="label">Active Job</div>
+        <select id="workspaceSelect">
+          <option value="ops">NovaStack Digital — Ops &amp; Eng Manager</option>
+          <option value="marketing">BrightPath Advisory — Marketing Lead</option>
+          <option value="instructor">DeltaTech Academy — Data &amp; ML Instructor</option>
+          <option value="freelance">Independent Client Gigs — Freelance Builder</option>
+        </select>
+      </div>
+
+      <div class="card">
+        <div class="label">Current Browser Tab</div>
+        <div id="tabTitle" class="tab-title">Detecting open tab…</div>
+        <div id="tabUrl" class="tab-url"></div>
+        <button id="refreshTabBtn" class="btn-secondary" type="button">
+          Refresh Current Tab
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="label">Assist &amp; Log to PolyWork</div>
+        <textarea
+          id="taskInput"
+          rows="3"
+          placeholder="What are you working on in this tab?"
+        ></textarea>
+        <button id="runBtn" class="btn-primary" type="button">
+          Run Assistant on This Tab
+        </button>
+        <div id="errorBox" class="error hidden"></div>
+      </div>
+
+      <div id="resultCard" class="card hidden">
+        <div class="label">Ready to Approve</div>
+        <div id="resultTitle" class="tab-title"></div>
+        <div id="resultDraft" class="draft-box"></div>
+        <button id="approveBtn" class="btn-primary" type="button">
+          Approve &amp; Log Receipt
+        </button>
+        <div id="receiptBox" class="receipt hidden"></div>
+      </div>
+
+      <div class="card">
+        <div class="label">PolyWork Server URL</div>
+        <input id="apiBaseInput" type="url" value="http://localhost:3000" />
+        <p class="footer-link">
+          Switch to your live Vercel URL anytime. All work stays isolated to
+          the active job above.
+        </p>
+      </div>
+    </div>
+
+    <script src="sidepanel.js"></script>
+  </body>
+</html>

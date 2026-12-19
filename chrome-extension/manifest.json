@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "PolyWork Companion",
+  "version": "1.0.0",
+  "description": "Your isolated multi-job assistant riding alongside Figma, Linear, GitHub, and Gmail — synced back to PolyWork.",
+  "permissions": ["sidePanel", "activeTab", "tabs", "storage"],
+  "host_permissions": [
+    "http://localhost:3000/*",
+    "https://*.vercel.app/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Open PolyWork Companion"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  }
+}
