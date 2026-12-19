@@ -246,6 +246,7 @@ export function WorkDesk({
     Record<string, ReturnType<typeof setInterval>>
   >({});
   const [approvalFilter, setApprovalFilter] = useState<ApprovalFilter>("all");
+  const [groupBy, setGroupBy] = useState<"none" | "day" | "app">("none");
   const [profileOpen, setProfileOpen] = useState(false);
   const [deskError, setDeskError] = useState<string | null>(null);
 
@@ -887,6 +888,32 @@ export function WorkDesk({
                 );
               })}
             </div>
+            <div
+              role="group"
+              aria-label="Group drafts"
+              className="inline-flex items-center rounded-full bg-[#EDF1F7] p-0.5 text-[11.5px]"
+            >
+              {(
+                [
+                  { id: "none" as const, label: "List" },
+                  { id: "day" as const, label: "By Day" },
+                  { id: "app" as const, label: "By App" },
+                ]
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setGroupBy(opt.id)}
+                  className={`rounded-full px-2.5 py-0.5 font-medium transition ${
+                    groupBy === opt.id
+                      ? "bg-white text-[#171717] shadow-2xs"
+                      : "text-[#64748B] hover:text-[#171717]"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
             {onClearItems && items.length > 0 && (
               <button
                 type="button"
@@ -911,9 +938,9 @@ export function WorkDesk({
               draft.
             </p>
           </div>
-        ) : (
+        ) : groupBy === "none" ? (
           <div className="space-y-4">
-            {visibleItems.map((item) => (
+            {visibleItems.map((item, idx) => (
               <ReviewCard
                 key={item.id}
                 item={item}
@@ -925,7 +952,55 @@ export function WorkDesk({
                 onDeleteItem={onDeleteItem}
                 onSaveRoutine={onSaveRoutine}
                 onFocusLiveActivity={onFocusLiveActivity}
+                defaultCollapsed={idx > 0 && item.status === "approved"}
               />
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {Object.entries(
+              visibleItems.reduce<Record<string, ReviewItem[]>>((acc, item) => {
+                const key =
+                  groupBy === "day"
+                    ? /just now|today|mins? ago|hours? ago/i.test(item.createdAt)
+                      ? "Today"
+                      : item.createdAt || "Earlier"
+                    : item.dispatchTarget?.app ||
+                      workspace.connectedTools[0] ||
+                      "Workspace";
+                if (!acc[key]) acc[key] = [];
+                acc[key].push(item);
+                return acc;
+              }, {})
+            ).map(([groupLabel, groupItems]) => (
+              <div key={groupLabel} className="space-y-3">
+                <div className="flex items-center justify-between border-b border-[#DCE3ED] pb-1.5">
+                  <span className="text-[12px] font-semibold tracking-wide text-[#475569] uppercase">
+                    {groupLabel}
+                  </span>
+                  <span className="tabular-nums text-[11.5px] text-[#64748B]">
+                    {groupItems.length}{" "}
+                    {groupItems.length === 1 ? "task" : "tasks"}
+                  </span>
+                </div>
+                <div className="space-y-3">
+                  {groupItems.map((item, idx) => (
+                    <ReviewCard
+                      key={item.id}
+                      item={item}
+                      workspace={workspace}
+                      siblingWorkspaces={siblingWorkspaces}
+                      onLogSteps={onLogSteps}
+                      onItemApproved={onItemApproved}
+                      onItemRevised={onItemRevised}
+                      onDeleteItem={onDeleteItem}
+                      onSaveRoutine={onSaveRoutine}
+                      onFocusLiveActivity={onFocusLiveActivity}
+                      defaultCollapsed={idx > 0 && item.status === "approved"}
+                    />
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
         )}
@@ -1010,12 +1085,17 @@ export function WorkDesk({
                 </div>
               </div>
 
-              {/* What It Learned About You */}
+              {/* What It Learned About You + Real-Time Skills Synced to CV */}
               <div className="rounded-[10px] bg-[#E6F6EE]/80 p-3.5">
-                <p className="flex items-center gap-1.5 font-semibold text-[#147A4B]">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  What It Learned About You
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="flex items-center gap-1.5 font-semibold text-[#147A4B]">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    Continuous Learning &amp; Habits
+                  </p>
+                  <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-[#147A4B] ring-1 ring-[#147A4B]/20">
+                    Synced live to CV &amp; Next Gig
+                  </span>
+                </div>
                 <ul className="mt-2 space-y-1.5 text-[#14532D]">
                   {workspace.learnedPatterns.map((habit, idx) => (
                     <li key={idx} className="flex items-start gap-1.5">
@@ -1024,6 +1104,30 @@ export function WorkDesk({
                     </li>
                   ))}
                 </ul>
+
+                {/* Real-Time Skills Extracted From Completed Work */}
+                <div className="mt-3 border-t border-[#147A4B]/15 pt-2.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#166534]">
+                    Verified Skills Built Here ({sentItems.length} completed{" "}
+                    {sentItems.length === 1 ? "task" : "tasks"})
+                  </p>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {Array.from(
+                      new Set([
+                        workspace.role,
+                        ...workspace.connectedTools.slice(0, 3).map((t) => `${t} Ops`),
+                        ...sentItems.slice(0, 3).map((s) => s.title.split(":")[0].trim()),
+                      ])
+                    ).map((skill) => (
+                      <span
+                        key={skill}
+                        className="rounded-md bg-white px-2 py-0.5 text-[11px] font-medium text-[#14532D] ring-1 ring-[#147A4B]/20"
+                      >
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
           )}

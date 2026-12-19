@@ -661,6 +661,8 @@ export default function HomePage() {
           {activeSection === "gigs" && (
             <NextGigTab
               workspaces={workspaces}
+              reviewItems={reviewItems}
+              displayName={displayName || currentUser.email.split("@")[0]}
               gigs={gigs}
               onLogSteps={appendSteps}
               onAddGig={handleAddGig}

@@ -17,10 +17,12 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
+  X,
 } from "lucide-react";
 import {
   ActivityStep,
   BlockedWorkspaceRef,
+  ExecutedAppAction,
   ExecutionReceipt,
   ReviewItem,
   Workspace,
@@ -53,6 +55,7 @@ interface ReviewCardProps {
   onDeleteItem?: (itemId: string) => void;
   onSaveRoutine?: (routine: WorkspaceRoutine) => void;
   onFocusLiveActivity?: () => void;
+  defaultCollapsed?: boolean;
 }
 
 function isExecutionTask(
@@ -127,6 +130,7 @@ export function ReviewCard({
   onDeleteItem,
   onSaveRoutine,
   onFocusLiveActivity,
+  defaultCollapsed = false,
 }: ReviewCardProps) {
   const [draftText, setDraftText] = useState(item.draftContent);
   const [showWhy, setShowWhy] = useState(false);
@@ -162,6 +166,11 @@ export function ReviewCard({
   const [routineDay, setRoutineDay] = useState("Mon");
   const [routineTime, setRoutineTime] = useState("09:00");
   const [routineSaved, setRoutineSaved] = useState(false);
+  const [collapsed, setCollapsed] = useState(
+    defaultCollapsed && item.status === "approved"
+  );
+  const [inspectedAction, setInspectedAction] =
+    useState<ExecutedAppAction | null>(null);
 
   const handleSaveTaskAsRoutine = () => {
     if (!onSaveRoutine) return;
@@ -444,6 +453,26 @@ export function ReviewCard({
               {routineSaved ? "Routine Saved" : "Save as Routine"}
             </button>
           )}
+          {isSent && (
+            <button
+              type="button"
+              onClick={() => setCollapsed((prev) => !prev)}
+              title={collapsed ? "Expand task details" : "Collapse task details"}
+              className="inline-flex items-center gap-1 rounded-[7px] border border-[#DCE3ED] bg-white px-2 py-1 text-[11.5px] font-medium text-[#475569] transition hover:border-[#94A3B8] hover:text-[#171717]"
+            >
+              {collapsed ? (
+                <>
+                  Expand
+                  <ChevronDown className="h-3.5 w-3.5" />
+                </>
+              ) : (
+                <>
+                  Collapse
+                  <ChevronUp className="h-3.5 w-3.5" />
+                </>
+              )}
+            </button>
+          )}
           {onDeleteItem && (
             <button
               type="button"
@@ -516,6 +545,28 @@ export function ReviewCard({
         </div>
       )}
 
+      {/* Collapsed 1-line summary when an executed task is folded */}
+      {isSent && collapsed ? (
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[#E6ECF4] bg-[#F6F8FB] px-3.5 py-2 text-[12px] text-[#475569]">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium text-[#147A4B]">
+              {item.executionReceipt?.appActions?.length
+                ? `${item.executionReceipt.appActions.length} apps updated`
+                : `Completed in ${targetApp}`}
+            </span>
+            <span className="text-[#CBD5E1]">·</span>
+            <span>{accountUsed}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCollapsed(false)}
+            className="text-[11.5px] font-medium text-[#171717] hover:underline"
+          >
+            View results →
+          </button>
+        </div>
+      ) : (
+        <>
       {/* Destination / Multi-App Context Strip */}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[#E6ECF4] bg-[#F6F8FB] px-3.5 py-2 text-[12px] text-[#475569]">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -658,17 +709,14 @@ export function ReviewCard({
                       <CheckCircle2 className="h-3 w-3" />
                       {act.status === "live_webhook" ? "Live" : "Done"}
                     </span>
-                    {act.deepLink && (
-                      <a
-                        href={act.deepLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[#475569] transition hover:text-[#171717]"
-                      >
-                        Open
-                        <ArrowUpRight className="h-3 w-3" />
-                      </a>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => setInspectedAction(act)}
+                      className="inline-flex items-center gap-1 rounded-[6px] border border-[#DCE3ED] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-medium text-[#171717] transition hover:border-[#94A3B8] hover:bg-white"
+                    >
+                      Open
+                      <ArrowUpRight className="h-3 w-3 text-[#64748B]" />
+                    </button>
                   </div>
                 </div>
               ))}
@@ -904,6 +952,91 @@ export function ReviewCard({
                 </>
               )}
             </button>
+          </div>
+        </div>
+      )}
+        </>
+      )}
+
+      {/* Simulated Live App Detail Modal */}
+      {inspectedAction && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/40 p-4 backdrop-blur-[2px]"
+          onClick={() => setInspectedAction(null)}
+        >
+          <div
+            className="animate-slide-fade w-full max-w-lg rounded-2xl border border-[#DCE3ED] bg-white p-5 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-[#E6ECF4] pb-3.5">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#DCE3ED] bg-[#F8FAFC] [&>svg]:h-5 [&>svg]:w-5">
+                  <AppBrandLogo appName={inspectedAction.appName} />
+                </span>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h4 className="text-[15px] font-semibold text-[#171717]">
+                      {inspectedAction.appName}
+                    </h4>
+                    <span className="rounded bg-[#EDF1F7] px-1.5 py-0.5 font-mono text-[10.5px] text-[#475569]">
+                      {inspectedAction.mcpMethod}
+                    </span>
+                  </div>
+                  <p className="text-[11.5px] text-[#64748B]">
+                    {workspace.org} · {accountUsed} · {inspectedAction.latencyMs}ms
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setInspectedAction(null)}
+                aria-label="Close app details"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#64748B] transition hover:bg-[#EDF1F7] hover:text-[#171717]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-3">
+              <div className="rounded-xl border border-[#147A4B]/25 bg-[#F4FBF7] px-3.5 py-2.5">
+                <p className="text-[12.5px] font-semibold text-[#14532D]">
+                  {inspectedAction.actionTitle}
+                </p>
+                <p className="mt-1 text-[12px] leading-relaxed text-[#166534]">
+                  {inspectedAction.resultDetail}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[#DCE3ED] bg-[#F6F8FB] p-3.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
+                  Payload Executed via MCP
+                </p>
+                <pre className="mt-2 max-h-52 overflow-y-auto whitespace-pre-wrap font-sans text-[12.5px] leading-relaxed text-[#1E293B]">
+                  {draftText}
+                </pre>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11.5px] text-[#64748B]">
+                <span className="inline-flex items-center gap-1.5 text-[#147A4B]">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  Chrome Extension tracks live browser follow-ups
+                </span>
+                {inspectedAction.deepLink && (
+                  <a
+                    href={inspectedAction.deepLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-[7px] border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12px] font-medium text-[#171717] transition hover:bg-[#F6F8FB]"
+                  >
+                    Launch {inspectedAction.appName}
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}
