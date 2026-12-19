@@ -892,7 +892,7 @@ export function ReviewCard({
         >
           <span className="inline-flex items-center gap-2">
             <ShieldCheck className="h-3.5 w-3.5 text-[#147A4B]" />
-            Rules &amp; Sources Checked
+            Validated
           </span>
           {showWhy ? (
             <ChevronUp className="h-4 w-4 text-[#64748B]" />
