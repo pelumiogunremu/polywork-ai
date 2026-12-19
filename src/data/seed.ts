@@ -19,7 +19,7 @@ export const INITIAL_WORKSPACES: Workspace[] = [
       reportsTo: "Managing Director",
       collaboratesWith: ["Academy Lead", "Business Lead", "Community Lead", "Engineering Lead"],
     },
-    connectedTools: ["Webmail", "Slack", "Google Sheets", "Calendar", "Linear", "Paystack"],
+    connectedTools: ["Work Mail", "Slack", "Google Sheets", "Calendar", "Linear", "Paystack"],
     gates: [
       {
         id: "gate-a",
@@ -54,7 +54,7 @@ export const INITIAL_WORKSPACES: Workspace[] = [
         cadence: "Fridays · 4:00 PM",
         primitive: "truth_vs_claims",
         description: "Compare each team's chat update against the live monthly tracking sheet before the Monday briefing.",
-        targetApp: "Google Sheets + Webmail",
+        targetApp: "Google Sheets + Work Mail",
         recipient: "Managing Director",
         sampleSignals: [
           "Team chat says the April attendance report and admission list are completely finished.",
@@ -68,7 +68,7 @@ export const INITIAL_WORKSPACES: Workspace[] = [
         cadence: "Daily · 12:30 PM",
         primitive: "pre_flight_gate",
         description: "Check that deposit payment and client files have arrived before putting a new project on Monday's schedule.",
-        targetApp: "Webmail",
+        targetApp: "Work Mail",
         recipient: "Business Lead",
         sampleSignals: [
           "Business Lead asked to start the RetailFlow website project on Monday morning.",
@@ -100,7 +100,7 @@ export const INITIAL_WORKSPACES: Workspace[] = [
       reportsTo: "Programme Director & Sponsors",
       collaboratesWith: ["Trainee Cohort (17 Learners)", "Class Facilitators", "Programme Admin"],
     },
-    connectedTools: ["Google Classroom", "Google Sheets", "Webmail", "Calendar", "Attendance Logs"],
+    connectedTools: ["Google Classroom", "Google Sheets", "Work Mail", "Calendar", "Attendance Logs"],
     gates: [
       {
         id: "inst-publish-gate",
@@ -162,7 +162,7 @@ export const INITIAL_WORKSPACES: Workspace[] = [
       reportsTo: "Managing Partner",
       collaboratesWith: ["Field Team", "Accounts Officer", "Client Contacts"],
     },
-    connectedTools: ["WhatsApp Business", "Webmail", "Google Sheets", "Calendar", "Paystack"],
+    connectedTools: ["WhatsApp Business", "Work Mail", "Google Sheets", "Calendar", "Paystack"],
     gates: [
       {
         id: "mkt-gate-a",
@@ -192,7 +192,7 @@ export const INITIAL_WORKSPACES: Workspace[] = [
         cadence: "Fridays · 3:00 PM",
         primitive: "truth_vs_claims",
         description: "Review open client WhatsApp messages, fix typos or wrong dates, and prepare clear follow-up emails.",
-        targetApp: "WhatsApp Business + Webmail",
+        targetApp: "WhatsApp Business + Work Mail",
         recipient: "Managing Partner & Clients",
         sampleSignals: [
           "Client group chat asked for a delivery date update on their order from Tuesday.",
@@ -224,7 +224,7 @@ export const INITIAL_WORKSPACES: Workspace[] = [
       reportsTo: "Direct Freelance Clients",
       collaboratesWith: ["Small Business Owners", "Contract Designers"],
     },
-    connectedTools: ["Webmail", "WhatsApp Client Chat", "Google Sheets", "Paystack", "Calendar"],
+    connectedTools: ["Work Mail", "WhatsApp Client Chat", "Google Sheets", "Paystack", "Calendar"],
     gates: [
       {
         id: "dev-scope-gate",
@@ -278,7 +278,7 @@ export const INITIAL_REVIEW_ITEMS: ReviewItem[] = [
     createdAt: "12 mins ago",
     confidence: 96,
     dispatchTarget: {
-      app: "Google Sheets + Webmail",
+      app: "Google Sheets + Work Mail",
       recipient: "Managing Director",
       accountUsed: "ops@novastack.example",
     },
@@ -337,7 +337,7 @@ export const INITIAL_REVIEW_ITEMS: ReviewItem[] = [
     createdAt: "40 mins ago",
     confidence: 94,
     dispatchTarget: {
-      app: "WhatsApp Business + Webmail",
+      app: "WhatsApp Business + Work Mail",
       recipient: "Managing Partner & Clients",
       accountUsed: "support@deltalink.example",
     },

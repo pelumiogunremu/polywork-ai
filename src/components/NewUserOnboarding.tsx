@@ -621,7 +621,7 @@ export function NewUserOnboarding({
   const handleSlide2Next = () => {
     const cleanOrg = orgName.trim() || "this job";
     const appsList =
-      selectedApps.length > 0 ? selectedApps.join(", ") : "Work Email (default)";
+      selectedApps.length > 0 ? selectedApps.join(", ") : "Work Mail (default)";
     const appsCount = selectedApps.length > 0 ? selectedApps.length : 1;
     onFocusLiveActivity?.();
     onLogSteps([

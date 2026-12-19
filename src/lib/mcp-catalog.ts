@@ -48,8 +48,16 @@ const MCP_PROFILES: Record<string, McpAppProfile> = {
     handshakeMs: 118,
     discoverMs: 86,
   },
+  "work mail": {
+    appName: "Work Mail",
+    tools: ["threads.list", "drafts.create", "messages.send"],
+    readMethod: "threads.list",
+    writeMethod: "messages.send",
+    handshakeMs: 105,
+    discoverMs: 68,
+  },
   "work webmail": {
-    appName: "Webmail",
+    appName: "Work Mail",
     tools: ["threads.list", "drafts.create", "messages.send"],
     readMethod: "threads.list",
     writeMethod: "messages.send",
@@ -57,7 +65,7 @@ const MCP_PROFILES: Record<string, McpAppProfile> = {
     discoverMs: 68,
   },
   email: {
-    appName: "Email",
+    appName: "Work Mail",
     tools: ["threads.list", "drafts.create", "messages.send"],
     readMethod: "threads.list",
     writeMethod: "messages.send",
@@ -65,7 +73,7 @@ const MCP_PROFILES: Record<string, McpAppProfile> = {
     discoverMs: 68,
   },
   "work email": {
-    appName: "Email",
+    appName: "Work Mail",
     tools: ["threads.list", "drafts.create", "messages.send"],
     readMethod: "threads.list",
     writeMethod: "messages.send",
@@ -73,7 +81,7 @@ const MCP_PROFILES: Record<string, McpAppProfile> = {
     discoverMs: 68,
   },
   "brand webmail": {
-    appName: "Brand Webmail",
+    appName: "Work Mail",
     tools: ["threads.list", "drafts.create", "messages.send"],
     readMethod: "threads.list",
     writeMethod: "messages.send",
