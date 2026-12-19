@@ -69,7 +69,14 @@ export function Sidebar({
           collapsed ? "lg:justify-center lg:px-2" : "lg:justify-between lg:px-4"
         }`}
       >
-        <div className="flex items-center gap-2.5 lg:hidden">
+        <button
+          type="button"
+          onClick={() => onSelectSection("home")}
+          disabled={workspaces.length === 0}
+          aria-label="Go to Home"
+          title="Home"
+          className="flex items-center gap-2.5 rounded-[8px] transition hover:opacity-80 active:scale-[0.98] disabled:pointer-events-none lg:hidden"
+        >
           <img
             src="/polywork-icon.svg"
             alt="PolyWork AI"
@@ -78,9 +85,16 @@ export function Sidebar({
           <span className="font-serif text-[20px] font-medium tracking-[-0.02em] text-[#171717]">
             PolyWork
           </span>
-        </div>
+        </button>
         {!collapsed && (
-          <div className="hidden items-center gap-2.5 lg:flex">
+          <button
+            type="button"
+            onClick={() => onSelectSection("home")}
+            disabled={workspaces.length === 0}
+            aria-label="Go to Home"
+            title="Home"
+            className="hidden items-center gap-2.5 rounded-[8px] transition hover:opacity-80 active:scale-[0.98] disabled:pointer-events-none lg:flex"
+          >
             <img
               src="/polywork-icon.svg"
               alt="PolyWork AI"
@@ -89,7 +103,7 @@ export function Sidebar({
             <span className="font-serif text-[21px] font-medium tracking-[-0.02em] text-[#171717]">
               PolyWork
             </span>
-          </div>
+          </button>
         )}
         <button
           type="button"

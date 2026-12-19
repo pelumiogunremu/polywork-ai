@@ -232,6 +232,7 @@ export function AppBrandLogo({ appName }: { appName: string }) {
       return <LinearLogo />;
     case "Email":
     case "Work Email":
+    case "Webmail":
     case "Work Webmail":
     case "Brand Webmail":
     case "Gmail":

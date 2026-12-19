@@ -49,7 +49,7 @@ const MCP_PROFILES: Record<string, McpAppProfile> = {
     discoverMs: 86,
   },
   "work webmail": {
-    appName: "Work Webmail",
+    appName: "Webmail",
     tools: ["threads.list", "drafts.create", "messages.send"],
     readMethod: "threads.list",
     writeMethod: "messages.send",

@@ -19,7 +19,7 @@ export const INITIAL_WORKSPACES: Workspace[] = [
       reportsTo: "Managing Director & Executive Director",
       collaboratesWith: ["Product Lead", "Engineering Lead", "Business Lead", "Talent Lead"],
     },
-    connectedTools: ["Linear", "GitHub", "Work Webmail", "Slack", "Google Sheets", "Calendar", "Paystack"],
+    connectedTools: ["Linear", "GitHub", "Webmail", "Slack", "Google Sheets", "Calendar", "Paystack"],
     gates: [
       {
         id: "gate-a",
@@ -54,7 +54,7 @@ export const INITIAL_WORKSPACES: Workspace[] = [
         cadence: "Fridays · 4:00 PM",
         primitive: "truth_vs_claims",
         description: "Cross-check team chat claims against live Linear tickets and GitHub commits.",
-        targetApp: "Linear + Work Webmail",
+        targetApp: "Linear + Webmail",
         recipient: "Engineering Lead & MD",
         sampleSignals: [
           "Slack #eng-standup: Backend team claims ENG-214 (Paystack Webhook) and ENG-219 (Onboarding API) are 100% done.",
@@ -68,7 +68,7 @@ export const INITIAL_WORKSPACES: Workspace[] = [
         cadence: "Daily · 12:30 PM",
         primitive: "pre_flight_gate",
         description: "Verify deposit proof and assets before clearing a new client project into Monday sprint.",
-        targetApp: "Work Webmail",
+        targetApp: "Webmail",
         recipient: "Business Lead",
         sampleSignals: [
           "Business Lead requests Monday engineering kickoff for RetailFlow Portal.",
@@ -283,7 +283,7 @@ export const INITIAL_REVIEW_ITEMS: ReviewItem[] = [
     createdAt: "12 mins ago",
     confidence: 96,
     dispatchTarget: {
-      app: "Linear + Work Webmail",
+      app: "Linear + Webmail",
       recipient: "Engineering Lead & MD",
       accountUsed: "ops@novastack.example",
     },
