@@ -7,12 +7,12 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Clock,
   Layers,
   Loader2,
   Mail,
   MessageSquarePlus,
-  Play,
-  Send,
+  Plus,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
@@ -24,6 +24,7 @@ import {
   ExecutionReceipt,
   ReviewItem,
   Workspace,
+  WorkspaceRoutine,
 } from "@/types/polywork";
 import { AppBrandLogo } from "./AppLogos";
 import {
@@ -50,6 +51,7 @@ interface ReviewCardProps {
     revisionNote: string
   ) => void;
   onDeleteItem?: (itemId: string) => void;
+  onSaveRoutine?: (routine: WorkspaceRoutine) => void;
   onFocusLiveActivity?: () => void;
 }
 
@@ -123,6 +125,7 @@ export function ReviewCard({
   onItemApproved,
   onItemRevised,
   onDeleteItem,
+  onSaveRoutine,
   onFocusLiveActivity,
 }: ReviewCardProps) {
   const [draftText, setDraftText] = useState(item.draftContent);
@@ -153,6 +156,44 @@ export function ReviewCard({
     item.routineTrigger,
     workspace.connectors?.githubRepo
   );
+
+  const [showRoutineBox, setShowRoutineBox] = useState(false);
+  const [routineFreq, setRoutineFreq] = useState<"Daily" | "Weekly" | "On Demand">("Weekly");
+  const [routineDay, setRoutineDay] = useState("Mon");
+  const [routineTime, setRoutineTime] = useState("09:00");
+  const [routineSaved, setRoutineSaved] = useState(false);
+
+  const handleSaveTaskAsRoutine = () => {
+    if (!onSaveRoutine) return;
+    const cadenceLabel =
+      routineFreq === "On Demand"
+        ? "On Demand"
+        : routineFreq === "Weekly"
+          ? `Weekly · ${routineDay} · ${routineTime}`
+          : `Daily · ${routineTime}`;
+
+    const newRoutine: WorkspaceRoutine = {
+      id: `routine_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      name: item.title,
+      cadence: cadenceLabel,
+      primitive:
+        workspace.workMode === "Execute"
+          ? "scope_guard"
+          : workspace.workMode === "Hybrid"
+            ? "exception_loop"
+            : "truth_vs_claims",
+      description: `Scheduled from task "${item.title}" (${cadenceLabel}).`,
+      targetApp,
+      recipient,
+      sampleSignals: [
+        `${item.title}: ${draftText.slice(0, 260).replace(/\s+/g, " ").trim()}`,
+      ],
+    };
+
+    onSaveRoutine(newRoutine);
+    setRoutineSaved(true);
+    setShowRoutineBox(false);
+  };
 
   const handleTestMixUpShield = () => {
     const sibling = siblingWorkspaces[0];
@@ -386,6 +427,23 @@ export function ReviewCard({
               Waiting for your click
             </span>
           )}
+          {onSaveRoutine && (
+            <button
+              type="button"
+              onClick={() => setShowRoutineBox((prev) => !prev)}
+              title="Schedule this task as a recurring routine"
+              className={`inline-flex items-center gap-1 rounded-[7px] border px-2.5 py-1 text-[11.5px] font-medium transition active:scale-[0.98] ${
+                routineSaved
+                  ? "border-[#147A4B]/30 bg-[#E6F6EE] text-[#147A4B]"
+                  : showRoutineBox
+                    ? "border-[#171717] bg-[#171717] text-white"
+                    : "border-[#DCE3ED] bg-white text-[#475569] hover:border-[#94A3B8] hover:text-[#171717]"
+              }`}
+            >
+              <Clock className="h-3 w-3" />
+              {routineSaved ? "Routine Saved" : "Save as Routine"}
+            </button>
+          )}
           {onDeleteItem && (
             <button
               type="button"
@@ -399,6 +457,64 @@ export function ReviewCard({
           )}
         </div>
       </div>
+
+      {/* Inline Timed Routine Scheduler for This Task */}
+      {showRoutineBox && onSaveRoutine && (
+        <div className="animate-slide-fade mt-3 flex flex-wrap items-center justify-between gap-2.5 rounded-[10px] border border-[#DCE3ED] bg-[#F6F8FB] px-3.5 py-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-[7px] bg-[#E3E9F2] p-0.5 text-[11.5px]">
+              {(["Daily", "Weekly", "On Demand"] as const).map((freq) => (
+                <button
+                  key={freq}
+                  type="button"
+                  onClick={() => setRoutineFreq(freq)}
+                  className={`rounded-[5px] px-2 py-1 font-medium transition ${
+                    routineFreq === freq
+                      ? "bg-white text-[#171717] shadow-2xs"
+                      : "text-[#64748B] hover:text-[#171717]"
+                  }`}
+                >
+                  {freq}
+                </button>
+              ))}
+            </div>
+
+            {routineFreq === "Weekly" && (
+              <select
+                aria-label="Day of week"
+                value={routineDay}
+                onChange={(e) => setRoutineDay(e.target.value)}
+                className="rounded-[7px] border border-[#CBD5E1] bg-white px-2 py-1 text-[12px] font-medium text-[#171717] focus:border-[#171717] focus:outline-none"
+              >
+                {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {routineFreq !== "On Demand" && (
+              <input
+                type="time"
+                aria-label="Scheduled time"
+                value={routineTime}
+                onChange={(e) => setRoutineTime(e.target.value)}
+                className="rounded-[7px] border border-[#CBD5E1] bg-white px-2 py-1 font-mono text-[12px] text-[#171717] focus:border-[#171717] focus:outline-none"
+              />
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSaveTaskAsRoutine}
+            className="inline-flex items-center gap-1 rounded-[7px] bg-[#171717] px-3 py-1.5 text-[12px] font-medium text-white transition hover:bg-[#292929] active:scale-[0.98]"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Save Schedule
+          </button>
+        </div>
+      )}
 
       {/* Destination / Execution Context Strip */}
       {isExecution ? (

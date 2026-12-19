@@ -30,8 +30,21 @@ import { ReviewCard } from "./ReviewCard";
 import { getMcpAppProfile } from "@/lib/mcp-catalog";
 import { cleanPlainEnglish, createFrontendStep, safeJson } from "./ui-helpers";
 
+function getCurrentSessionId(): string {
+  if (typeof window === "undefined") return "ssr";
+  try {
+    let sid = sessionStorage.getItem("polywork_session_id");
+    if (!sid) {
+      sid = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      sessionStorage.setItem("polywork_session_id", sid);
+    }
+    return sid;
+  } catch {
+    return "fallback";
+  }
+}
+
 type ApprovalFilter = "waiting" | "sent" | "all";
-type RoutineCadenceChoice = "Daily" | "Weekly" | "On Demand";
 
 const DEMO_RESUME_CONTEXT: Record<string, string> = {
   ops: "Finish ENG-214 client demo check in Linear",
@@ -197,16 +210,27 @@ export function WorkDesk({
     el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
   }, [commandInput]);
   const [isContinuing, setIsContinuing] = useState(false);
-  const [lastCommand, setLastCommand] = useState<string | null>(null);
-  const [routineCadence, setRoutineCadence] =
-    useState<RoutineCadenceChoice>("Daily");
 
-  // Single-row "Pick Up Where You Left Off" context (hidden on brand-new workspaces until they run a command)
+  // Only show "Pick up where you left off" from a PREVIOUS session (not for tasks just run in this session)
   const [resumeContext, setResumeContext] = useState<string | null>(() => {
     if (typeof window !== "undefined") {
       try {
-        const stored = localStorage.getItem(`polywork_resume_${workspace.id}`);
-        if (stored) return stored;
+        const currentSession = getCurrentSessionId();
+        const raw = localStorage.getItem(`polywork_resume_${workspace.id}`);
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw) as {
+              text?: string;
+              sessionId?: string;
+            };
+            if (parsed.text && parsed.sessionId) {
+              return parsed.sessionId !== currentSession ? parsed.text : null;
+            }
+          } catch {
+            // Legacy plain string from an earlier session
+            return raw;
+          }
+        }
       } catch {
         // ignore storage errors
       }
@@ -420,10 +444,15 @@ export function WorkDesk({
       };
 
       onAddReviewItem(newItem);
-      setLastCommand(trimmed);
-      setResumeContext(trimmed);
+      setResumeContext(null);
       try {
-        localStorage.setItem(`polywork_resume_${workspace.id}`, trimmed);
+        localStorage.setItem(
+          `polywork_resume_${workspace.id}`,
+          JSON.stringify({
+            text: trimmed,
+            sessionId: getCurrentSessionId(),
+          })
+        );
       } catch {
         // ignore storage errors
       }
@@ -445,40 +474,6 @@ export function WorkDesk({
   const handleContinueResume = async () => {
     if (!resumeContext) return;
     await executeTextInstruction(resumeContext, { fromResume: true });
-  };
-
-  const handleSaveAsRoutine = () => {
-    if (!lastCommand) return;
-    const cleanName =
-      lastCommand.length > 52
-        ? `${lastCommand.slice(0, 49).trim()}…`
-        : lastCommand;
-
-    const newRoutine: WorkspaceRoutine = {
-      id: `routine_${Date.now()}`,
-      name: cleanName,
-      cadence: routineCadence,
-      primitive:
-        workspace.workMode === "Execute"
-          ? "scope_guard"
-          : workspace.workMode === "Hybrid"
-            ? "exception_loop"
-            : "truth_vs_claims",
-      description: `Saved from your command: "${lastCommand}"`,
-      targetApp: workspace.connectedTools[0] || "Work Email",
-      recipient: workspace.people.reportsTo || "Team",
-      sampleSignals: [lastCommand],
-    };
-
-    onSaveRoutine(newRoutine);
-    onLogSteps([
-      createFrontendStep(
-        "WRITE",
-        "WRITE · Routine Saved",
-        `Saved "${cleanName}" (${routineCadence}) to ${workspace.org}'s 1-click routines.`
-      ),
-    ]);
-    setLastCommand(null);
   };
 
   const handleRunRoutine = async (
@@ -646,36 +641,38 @@ export function WorkDesk({
           </button>
         </form>
 
-        {/* Ultra-Compact Single-Row "Pick Up Where You Left Off" */}
+        {/* "Pick Up Where You Left Off" — only from a previous session, content cleanly between label & Continue */}
         {resumeContext && (
-          <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-[#DCE3ED] bg-white px-4 py-2.5">
-            <div className="flex min-w-0 items-center gap-2 text-[12.5px]">
+          <div className="rounded-xl border border-[#DCE3ED] bg-white px-4 py-3.5">
+            <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#64748B]">
               <History className="h-3.5 w-3.5 shrink-0 text-[#94A3B8]" />
-              <span className="shrink-0 font-medium text-[#64748B]">
-                Pick up where you left off:
-              </span>
-              <span className="truncate font-medium text-[#171717]">
-                {resumeContext}
-              </span>
+              <span>Pick up where you left off</span>
             </div>
-            <button
-              type="button"
-              onClick={handleContinueResume}
-              disabled={isRunningCommand}
-              className="inline-flex shrink-0 items-center gap-1 rounded-[8px] border border-[#CBD5E1] bg-white px-3 py-1 text-[12px] font-medium text-[#171717] transition hover:bg-[#F6F8FB] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isContinuing ? (
-                <>
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                  Running...
-                </>
-              ) : (
-                <>
-                  Continue
-                  <ArrowRight className="h-3 w-3" />
-                </>
-              )}
-            </button>
+
+            <p className="mt-1.5 text-[13.5px] leading-relaxed font-medium text-[#171717]">
+              {resumeContext}
+            </p>
+
+            <div className="mt-3 flex items-center justify-end">
+              <button
+                type="button"
+                onClick={handleContinueResume}
+                disabled={isRunningCommand}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-[8px] border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-[12px] font-medium text-[#171717] transition hover:bg-[#F6F8FB] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isContinuing ? (
+                  <>
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    Running...
+                  </>
+                ) : (
+                  <>
+                    Continue
+                    <ArrowRight className="h-3 w-3" />
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         )}
 
@@ -706,61 +703,6 @@ export function WorkDesk({
                 </>
               )}
             </button>
-          </div>
-        )}
-
-        {/* Organic Living Routine Suggestion Strip */}
-        {lastCommand && (
-          <div className="animate-slide-fade flex flex-col gap-2.5 rounded-xl border border-[#DCE3ED] bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex min-w-0 items-center gap-2 text-[12.5px] text-[#334155]">
-              <span className="shrink-0 text-[#6B3FC2]">✦</span>
-              <span className="truncate">
-                Save{" "}
-                <strong className="font-medium text-[#171717]">
-                  &ldquo;{lastCommand}&rdquo;
-                </strong>{" "}
-                as a recurring routine?
-              </span>
-            </div>
-
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
-              <div className="inline-flex rounded-[8px] bg-[#EDF1F7] p-0.5 text-[11.5px]">
-                {(["Daily", "Weekly", "On Demand"] as RoutineCadenceChoice[]).map(
-                  (cadence) => (
-                    <button
-                      key={cadence}
-                      type="button"
-                      onClick={() => setRoutineCadence(cadence)}
-                      className={`rounded-[6px] px-2 py-1 font-medium transition ${
-                        routineCadence === cadence
-                          ? "bg-white text-[#171717] shadow-2xs"
-                          : "text-[#64748B] hover:text-[#171717]"
-                      }`}
-                    >
-                      {cadence}
-                    </button>
-                  )
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={handleSaveAsRoutine}
-                className="inline-flex items-center gap-1 rounded-[8px] border border-[#CBD5E1] bg-white px-3 py-1.5 text-[12px] font-medium text-[#171717] transition hover:bg-[#F6F8FB] active:scale-[0.97]"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Save Routine
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setLastCommand(null)}
-                aria-label="Dismiss routine suggestion"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-[7px] text-[#94A3B8] transition hover:bg-[#EDF1F7] hover:text-[#171717]"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
           </div>
         )}
       </section>
@@ -977,6 +919,7 @@ export function WorkDesk({
                 onItemApproved={onItemApproved}
                 onItemRevised={onItemRevised}
                 onDeleteItem={onDeleteItem}
+                onSaveRoutine={onSaveRoutine}
                 onFocusLiveActivity={onFocusLiveActivity}
               />
             ))}
