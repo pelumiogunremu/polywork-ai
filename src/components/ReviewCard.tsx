@@ -91,7 +91,7 @@ export function ReviewCard({
   onItemRevised,
 }: ReviewCardProps) {
   const [draftText, setDraftText] = useState(item.draftContent);
-  const [showWhy, setShowWhy] = useState(true);
+  const [showWhy, setShowWhy] = useState(false);
   const [showChangeBox, setShowChangeBox] = useState(false);
   const [changeNote, setChangeNote] = useState("");
   const [isRevising, setIsRevising] = useState(false);
@@ -355,8 +355,74 @@ export function ReviewCard({
         </span>
       </div>
 
-      {/* Why Your Assistant Wrote This */}
-      <div className="mt-3.5 rounded-[10px] border border-[#E6ECF4] bg-[#F6F8FB]/70">
+      {/* Cross-Job Mix-Up Blocked Banner (409) */}
+      {blockedTokens && (
+        <div className="mt-4 rounded-[10px] border border-[#FCA5A5] bg-[#FEECEC] p-4">
+          <div className="flex items-start gap-3">
+            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#B91C1C]" />
+            <div className="flex-1">
+              <p className="text-[13px] font-semibold text-[#B91C1C]">
+                Cross-Job Mix-Up Blocked
+              </p>
+              <p className="mt-1 text-[12px] leading-relaxed text-[#7F1D1D]">
+                Nothing was sent. Privacy Shield caught a reference to another
+                job (
+                <strong className="font-semibold">
+                  {blockedTokens.join(", ")}
+                </strong>
+                ) inside your {workspace.org} draft. Edit the text below or
+                remove it, then click Approve &amp; Send again.
+              </p>
+              <button
+                type="button"
+                onClick={handleRemoveBlockedTokens}
+                className="mt-2.5 inline-flex items-center gap-1.5 rounded-[8px] border border-[#FCA5A5] bg-white px-3 py-1.5 text-[12px] font-medium text-[#B91C1C] transition hover:bg-[#FEF2F2] active:scale-[0.98]"
+              >
+                Remove Mix-Up &amp; Clean Draft
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Learned Habit Notice */}
+      {learnedNotice && (
+        <div className="mt-3 flex items-center gap-2 rounded-[8px] bg-[#E6F6EE] px-3.5 py-2 text-[12px] font-medium text-[#147A4B]">
+          <Sparkles className="h-3.5 w-3.5 shrink-0" />
+          <span>{learnedNotice}</span>
+        </div>
+      )}
+
+      {/* Generic Error */}
+      {errorMessage && (
+        <div className="mt-3 rounded-[8px] bg-[#FEECEC] px-3.5 py-2 text-[12px] text-[#B91C1C]">
+          {errorMessage}
+        </div>
+      )}
+
+      {/* Editable Draft — Front & Center, Auto-Sized so You Read the Whole Message */}
+      <div className="mt-4">
+        <label
+          htmlFor={`draft-${item.id}`}
+          className="mb-1.5 block text-[12px] font-semibold text-[#334155]"
+        >
+          {isSent ? "Sent Message" : "Draft Message (Edit Freely)"}
+        </label>
+        <textarea
+          id={`draft-${item.id}`}
+          rows={Math.max(8, Math.min(20, draftText.split("\n").length + 3))}
+          value={draftText}
+          disabled={isSent || isRevising || isSending}
+          onChange={(e) => {
+            setDraftText(e.target.value);
+            if (blockedTokens) setBlockedTokens(null);
+          }}
+          className="w-full rounded-[10px] border border-[#DCE3ED] bg-white px-4 py-3.5 text-[13.5px] leading-relaxed text-[#171717] transition focus:border-[#94A3B8] focus:outline-none disabled:bg-[#F6F8FB] disabled:text-[#475569]"
+        />
+      </div>
+
+      {/* Why Your Assistant Wrote This — Collapsed Below Draft */}
+      <div className="mt-3 rounded-[10px] border border-[#E6ECF4] bg-[#F6F8FB]/70">
         <button
           type="button"
           onClick={() => setShowWhy((prev) => !prev)}
@@ -411,72 +477,6 @@ export function ReviewCard({
             </div>
           </div>
         )}
-      </div>
-
-      {/* Cross-Job Mix-Up Blocked Banner (409) */}
-      {blockedTokens && (
-        <div className="mt-4 rounded-[10px] border border-[#FCA5A5] bg-[#FEECEC] p-4">
-          <div className="flex items-start gap-3">
-            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#B91C1C]" />
-            <div className="flex-1">
-              <p className="text-[13px] font-semibold text-[#B91C1C]">
-                Cross-Job Mix-Up Blocked
-              </p>
-              <p className="mt-1 text-[12px] leading-relaxed text-[#7F1D1D]">
-                Nothing was sent. Privacy Shield caught a reference to another
-                job (
-                <strong className="font-semibold">
-                  {blockedTokens.join(", ")}
-                </strong>
-                ) inside your {workspace.name} draft. Edit the text below or
-                remove it, then click Approve &amp; Send again.
-              </p>
-              <button
-                type="button"
-                onClick={handleRemoveBlockedTokens}
-                className="mt-2.5 inline-flex items-center gap-1.5 rounded-[8px] border border-[#FCA5A5] bg-white px-3 py-1.5 text-[12px] font-medium text-[#B91C1C] transition hover:bg-[#FEF2F2] active:scale-[0.98]"
-              >
-                Remove Mix-Up &amp; Clean Draft
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Learned Habit Notice */}
-      {learnedNotice && (
-        <div className="mt-3 flex items-center gap-2 rounded-[8px] bg-[#E6F6EE] px-3.5 py-2 text-[12px] font-medium text-[#147A4B]">
-          <Sparkles className="h-3.5 w-3.5 shrink-0" />
-          <span>{learnedNotice}</span>
-        </div>
-      )}
-
-      {/* Generic Error */}
-      {errorMessage && (
-        <div className="mt-3 rounded-[8px] bg-[#FEECEC] px-3.5 py-2 text-[12px] text-[#B91C1C]">
-          {errorMessage}
-        </div>
-      )}
-
-      {/* Editable Draft */}
-      <div className="mt-4">
-        <label
-          htmlFor={`draft-${item.id}`}
-          className="mb-1.5 block text-[12px] font-semibold text-[#334155]"
-        >
-          {isSent ? "Sent Message" : "Draft Message (Edit Freely)"}
-        </label>
-        <textarea
-          id={`draft-${item.id}`}
-          rows={5}
-          value={draftText}
-          disabled={isSent || isRevising || isSending}
-          onChange={(e) => {
-            setDraftText(e.target.value);
-            if (blockedTokens) setBlockedTokens(null);
-          }}
-          className="w-full rounded-[10px] border border-[#DCE3ED] bg-white px-3.5 py-3 text-[13.5px] leading-relaxed text-[#171717] transition focus:border-[#94A3B8] focus:outline-none disabled:bg-[#F6F8FB] disabled:text-[#475569]"
-        />
       </div>
 
       {/* Send Receipt (when approved & sent) */}

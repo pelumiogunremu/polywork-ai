@@ -301,7 +301,9 @@ export function WorkDesk({
         confidence: data.result.confidence,
         draftContent: data.result.draftContent,
         dispatchTarget: {
-          app: workspace.connectedTools[0] || "Work Email",
+          app: /\b(email|mail)\b/i.test(trimmed)
+            ? "Work Email"
+            : workspace.connectedTools[0] || "Work Email",
           recipient: workspace.people.reportsTo || "Team",
           accountUsed: workspace.accountIdentity,
         },
