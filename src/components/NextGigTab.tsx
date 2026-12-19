@@ -40,6 +40,7 @@ interface NextGigTabProps {
   onLogSteps: (steps: ActivityStep[]) => void;
   onAddGig: (gig: GigOpportunity, draftPitch?: string) => void;
   onWriteApplication: (gig: GigOpportunity, customPitch?: string) => void;
+  initialSubTab?: GrowthSubTab;
 }
 
 type GrowthSubTab = "matched" | "cv" | "portfolio" | "career";
@@ -55,8 +56,9 @@ export function NextGigTab({
   onLogSteps,
   onAddGig,
   onWriteApplication,
+  initialSubTab = "matched",
 }: NextGigTabProps) {
-  const [subTab, setSubTab] = useState<GrowthSubTab>("matched");
+  const [subTab, setSubTab] = useState<GrowthSubTab>(initialSubTab);
   const [gigText, setGigText] = useState("");
   const [isChecking, setIsChecking] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);

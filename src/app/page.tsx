@@ -89,6 +89,9 @@ export default function HomePage() {
   const [isFullScreen, setIsFullScreen] = useState(true);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [activeSection, setActiveSection] = useState<NavSection>("home");
+  const [nextWorkSubTab, setNextWorkSubTab] = useState<
+    "matched" | "cv" | "portfolio" | "career"
+  >("matched");
 
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>("");
@@ -693,15 +696,21 @@ export default function HomePage() {
               onItemApproved={handleItemApproved}
               onItemRevised={handleItemRevised}
               onFocusLiveActivity={focusLiveActivity}
+              onOpenCareer={() => {
+                setNextWorkSubTab("career");
+                setActiveSection("gigs");
+              }}
             />
           )}
 
           {activeSection === "gigs" && (
             <NextGigTab
+              key={nextWorkSubTab}
               workspaces={workspaces}
               reviewItems={reviewItems}
               displayName={displayName || currentUser.email.split("@")[0]}
               gigs={gigs}
+              initialSubTab={nextWorkSubTab}
               onLogSteps={appendSteps}
               onAddGig={handleAddGig}
               onWriteApplication={handleWriteApplication}
