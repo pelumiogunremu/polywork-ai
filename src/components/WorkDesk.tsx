@@ -669,7 +669,19 @@ export function WorkDesk({
     cronTimersRef.current[routine.id] = timerId;
   };
 
-  const habitsCount = workspace.learnedPatterns.length;
+  const habitsCount = useMemo(() => {
+    const seen = new Set<string>();
+    for (const h of workspace.learnedPatterns) {
+      const normalized = cleanPlainEnglish(h)
+        .replace(/^(?:confirmed rules preference|revision rule):\s*/i, "")
+        .replace(/^(?:rules|rule|sop|red|mem)-\d+\s*[:\-]\s*/i, "")
+        .replace(/^["“]|["”]$/g, "")
+        .trim()
+        .toLowerCase();
+      if (normalized) seen.add(normalized);
+    }
+    return seen.size;
+  }, [workspace.learnedPatterns]);
 
   return (
     <div className="space-y-6">
@@ -1150,32 +1162,32 @@ export function WorkDesk({
         />
       )}
 
-      {/* TAB 3: DEDICATED MEMORY, STANDARDS & COACHING */}
+      {/* TAB 3: DEDICATED MEMORY */}
       {deskTab === "rules" && (
         <section className="animate-slide-fade">
           {(() => {
-            const uniqueHabits = Array.from(
-              new Set(
-                workspace.learnedPatterns
-                  .map((h) =>
-                    cleanPlainEnglish(h)
-                      .replace(/^Confirmed rules preference:\s*/i, "")
-                      .replace(/^Revision rule:\s*/i, "")
-                      .replace(/^["“]|["”]$/g, "")
-                      .trim()
-                  )
-                  .filter(Boolean)
-              )
-            );
+            const seenHabits = new Set<string>();
+            const uniqueHabits: string[] = [];
+            for (const h of workspace.learnedPatterns) {
+              const cleaned = cleanPlainEnglish(h)
+                .replace(/^(?:confirmed rules preference|revision rule):\s*/i, "")
+                .replace(/^(?:rules|rule|sop|red|mem)-\d+\s*[:\-]\s*/i, "")
+                .replace(/^["“]|["”]$/g, "")
+                .trim();
+              const key = cleaned.toLowerCase();
+              if (cleaned && !seenHabits.has(key)) {
+                seenHabits.add(key);
+                uniqueHabits.push(cleaned);
+              }
+            }
             return (
           <div className="overflow-hidden rounded-xl border border-[#DCE3ED] bg-white">
-            <div className="flex items-center justify-between border-b border-[#E6ECF4] px-4 py-3.5 sm:px-5">
+            <div className="flex items-center justify-between border-b border-[#E6ECF4] px-4 py-4 sm:px-5">
               <div className="flex flex-wrap items-center gap-2.5">
-                <ShieldCheck className="h-4 w-4 text-[#147A4B]" />
-                <span className="text-[14px] font-semibold text-[#171717]">
-                  Memory &amp; Standards
-                </span>
-                <span className="tabular-nums rounded-full bg-[#EDF1F7] px-2 py-0.5 text-[11.5px] font-medium text-[#475569]">
+                <h2 className="font-serif text-[20px] font-medium tracking-[-0.02em] text-[#171717]">
+                  Memory
+                </h2>
+                <span className="tabular-nums rounded-full bg-[#EDF1F7] px-2.5 py-0.5 text-[11.5px] font-medium text-[#475569]">
                   {uniqueHabits.length} learned{" "}
                   {uniqueHabits.length === 1 ? "habit" : "habits"}
                 </span>
@@ -1242,8 +1254,8 @@ export function WorkDesk({
                     <ShieldCheck className="h-3.5 w-3.5" />
                     What It Learned About You
                   </p>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-[#147A4B] ring-1 ring-[#147A4B]/20">
-                    Synced live to CV &amp; Next Gig
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#147A4B] ring-1 ring-[#147A4B]/20">
+                    Synced
                   </span>
                 </div>
                 <ul className="mt-2 space-y-1.5 text-[#14532D]">
@@ -1257,10 +1269,15 @@ export function WorkDesk({
 
                 {/* Real-Time Skills Extracted From Completed Work */}
                 <div className="mt-3 border-t border-[#147A4B]/15 pt-2.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#166534]">
-                    Verified Skills Built Here ({sentItems.length} completed{" "}
-                    {sentItems.length === 1 ? "task" : "tasks"})
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-[#166534]">
+                      Verified Skills
+                    </p>
+                    <span className="tabular-nums text-[11px] font-medium text-[#166534]">
+                      {sentItems.length} completed{" "}
+                      {sentItems.length === 1 ? "task" : "tasks"}
+                    </span>
+                  </div>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {Array.from(
                       new Set([
