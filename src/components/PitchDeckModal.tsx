@@ -13,10 +13,10 @@ import {
 
 const SLIDE_META = [
   { num: 1, label: "Problem" },
-  { num: 2, label: "Solution & Flow" },
-  { num: 3, label: "AI Build & Audit" },
-  { num: 4, label: "Moat & Compare" },
-  { num: 5, label: "Roadmap & Close" },
+  { num: 2, label: "Solution" },
+  { num: 3, label: "Build" },
+  { num: 4, label: "Moat" },
+  { num: 5, label: "Roadmap" },
 ];
 
 interface PitchDeckModalProps {
