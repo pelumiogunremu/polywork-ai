@@ -27,6 +27,7 @@ import {
   WorkspaceConnectors,
   WorkspaceRoutine,
 } from "@/types/polywork";
+import type { SimWorld } from "@/lib/sim/types";
 import { ReviewCard } from "./ReviewCard";
 import { RoutinePlanTab } from "./RoutinePlanTab";
 import { MorningBriefCard } from "./MorningBriefCard";
@@ -177,7 +178,8 @@ interface WorkDeskProps {
   onItemApproved: (
     itemId: string,
     finalContent: string,
-    receipt: ExecutionReceipt
+    receipt: ExecutionReceipt,
+    simWorld?: SimWorld
   ) => void;
   onItemRevised: (
     itemId: string,

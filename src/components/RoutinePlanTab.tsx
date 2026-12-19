@@ -21,6 +21,8 @@ import {
   WorkspaceRoutine,
 } from "@/types/polywork";
 import { nowTimeLabel } from "./ui-helpers";
+import { ensureWorld, simRead } from "@/lib/sim";
+import type { SimRecord } from "@/lib/sim/types";
 
 export type SpecialistAgent =
   | "Orchestrator"
@@ -131,68 +133,20 @@ function defaultMapForWorkspace(workspace: Workspace): RoutineMapNode[] {
   ];
 }
 
-function sampleCalendarEvents(workspace: Workspace): TodoItem[] {
+function calendarTodosFromRead(
+  workspace: Workspace,
+  records: SimRecord[]
+): TodoItem[] {
   const base = Date.now();
-  if (/market|growth|media/i.test(`${workspace.role} ${workspace.name}`)) {
-    return [
-      {
-        id: `cal_${base}_1`,
-        text: "Weekly pipeline & Buffer post review meeting",
-        time: "10:00",
-        source: "calendar",
-        agent: "Rules & Gate Agent",
-        done: false,
-      },
-      {
-        id: `cal_${base}_2`,
-        text: "Draft partner diagnostic call briefing notes",
-        time: "14:00",
-        source: "calendar",
-        agent: "Comms Agent",
-        done: false,
-      },
-    ];
-  }
-  if (/teach|instruct|data|ml/i.test(`${workspace.role} ${workspace.name}`)) {
-    return [
-      {
-        id: `cal_${base}_1`,
-        text: "Cohort office hours & live lab Q&A",
-        time: "11:00",
-        source: "calendar",
-        agent: "Execution Agent",
-        done: false,
-      },
-      {
-        id: `cal_${base}_2`,
-        text: "Audit pending lab submissions & feedback rubric",
-        time: "16:00",
-        source: "calendar",
-        agent: "Rules & Gate Agent",
-        done: false,
-      },
-    ];
-  }
-  return [
-    {
-      id: `cal_${base}_1`,
-      text: "Client demo pre-flight check & blocker review",
-      time: "10:00",
-      source: "calendar",
-      agent: "Rules & Gate Agent",
-      done: false,
-    },
-    {
-      id: `cal_${base}_2`,
-      text: "Send weekly delivery summary to leadership",
-      time: "16:30",
-      source: "calendar",
-      agent: "Comms Agent",
-      done: false,
-    },
-  ];
+  return records.map((r, idx) => ({
+    id: `cal_${base}_${idx}`,
+    text: r.flag && !r.handled ? `${r.title} — ${r.flag.action}` : r.title,
+    time: typeof r.fields.time === "string" ? r.fields.time : undefined,
+    source: "calendar" as const,
+    agent: inferSpecialist(`${r.title} ${r.flag?.action ?? ""}`),
+    done: false,
+  }));
 }
-
 export function RoutinePlanTab({
   workspace,
   runningRoutineId,
@@ -279,19 +233,38 @@ export function RoutinePlanTab({
     setSyncingCalendar(true);
     onFocusLiveActivity?.();
 
-    const imported = sampleCalendarEvents(workspace);
+    const read = simRead(workspace, ensureWorld(workspace), "calendar", "upcoming events today tomorrow");
+    if (!read.ok) {
+      onLogSteps([
+        {
+          id: `cal_mcp_${Date.now()}`,
+          actor: "BACKEND",
+          actionType: "BLOCKED",
+          agentName: "Context & MCP Agent",
+          badge: "Calendar · Not Connected",
+          summary: read.summary,
+          timestamp: nowTimeLabel(),
+          appName: "Calendar",
+          protocol: "MCP",
+          latencyMs: 20,
+        },
+      ]);
+      setSyncingCalendar(false);
+      return;
+    }
+    const imported = calendarTodosFromRead(workspace, read.records);
     onLogSteps([
       {
         id: `cal_mcp_${Date.now()}`,
         actor: "BACKEND",
         actionType: "READ",
         agentName: "Context & MCP Agent",
-        badge: "Calendar · events.list",
-        summary: `Synced ${imported.length} upcoming events for ${workspace.org} (${workspace.accountIdentity}) into Today's To-Dos.`,
+        badge: `${read.appName} · ${read.method}`,
+        summary: `${read.summary} Imported ${imported.length} into Today's To-Dos.`,
         timestamp: nowTimeLabel(),
-        appName: "Calendar",
+        appName: read.appName,
         protocol: "MCP",
-        latencyMs: 94,
+        latencyMs: read.latencyMs,
       },
       {
         id: `cal_orch_${Date.now() + 1}`,

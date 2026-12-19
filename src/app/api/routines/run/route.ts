@@ -31,17 +31,30 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Routines read live app state through the pipeline (TARGET APP + description drive which
+    // apps are read). Static sample signals are only used for routines saved from a task,
+    // where they hold the original instruction.
+    const savedFromTask = routine.id.startsWith("routine_");
     const signals =
       Array.isArray(customSignals) && customSignals.length > 0
         ? customSignals
-        : routine.sampleSignals;
+        : savedFromTask
+          ? routine.sampleSignals
+          : [];
 
     const compiledInput = [
       `SCHEDULED ROUTINE: ${routine.name} (${routine.cadence})`,
       `CHECK TYPE: ${routine.primitive}`,
+      `SCOPE: ${routine.description}`,
       `TARGET APP: ${routine.targetApp} | RECIPIENT: ${routine.recipient}`,
-      `INCOMING SIGNALS FROM ${workspace.name} CONNECTED TOOLS:`,
-      ...signals.map((s, idx) => `${idx + 1}. ${s}`),
+      ...(signals.length > 0
+        ? [
+            `INSTRUCTION / SIGNALS FROM ${workspace.name}:`,
+            ...signals.map((s, idx) => `${idx + 1}. ${s}`),
+          ]
+        : [
+            "Check the connected apps in scope now and report only what is currently open.",
+          ]),
     ].join("\n");
 
     const pipelineOutput = await runIsolatedAgentPipeline({

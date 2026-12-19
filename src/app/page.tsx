@@ -20,6 +20,7 @@ import {
   deriveMemoryDelta,
 } from "@/lib/memory/routine-learner";
 import { AuthUser } from "@/lib/store/auth-store";
+import type { SimWorld } from "@/lib/sim/types";
 import { Sidebar, NavSection } from "@/components/Sidebar";
 import { LiveStepMapper } from "@/components/LiveStepMapper";
 import { HomeOverview } from "@/components/HomeOverview";
@@ -113,8 +114,23 @@ export default function HomePage() {
         const parsed = JSON.parse(raw) as StoredUserState;
         setDisplayName(parsed.displayName || deriveDefaultName(user.email));
         if (Array.isArray(parsed.workspaces) && parsed.workspaces.length > 0) {
-          setWorkspaces(parsed.workspaces);
-          setActiveWorkspaceId(parsed.workspaces[0].id);
+          // Demo jobs saved before the simulated app world existed: make sure the
+          // apps the simulation relies on are connected (non-destructive union).
+          const migrated = user.isDemo
+            ? parsed.workspaces.map((w) => {
+                const seed = INITIAL_WORKSPACES.find((s) => s.id === w.id);
+                if (!seed) return w;
+                const have = new Set(w.connectedTools.map((t) => t.toLowerCase()));
+                const missing = seed.connectedTools.filter(
+                  (t) => !have.has(t.toLowerCase())
+                );
+                return missing.length > 0
+                  ? { ...w, connectedTools: [...w.connectedTools, ...missing] }
+                  : w;
+              })
+            : parsed.workspaces;
+          setWorkspaces(migrated);
+          setActiveWorkspaceId(migrated[0].id);
           setReviewItems(parsed.reviewItems || []);
           setGigs(parsed.gigs || INITIAL_GIGS);
           setActiveSection("home");
@@ -350,7 +366,8 @@ export default function HomePage() {
   const handleItemApproved = (
     itemId: string,
     finalContent: string,
-    receipt: ExecutionReceipt
+    receipt: ExecutionReceipt,
+    simWorld?: SimWorld
   ) => {
     const existing = reviewItems.find((i) => i.id === itemId);
     setReviewItems((prev) =>
@@ -369,11 +386,10 @@ export default function HomePage() {
     if (existing) {
       const targetWs = workspaces.find((w) => w.id === existing.workspaceId);
       if (targetWs) {
+        let nextWs: Workspace = simWorld ? { ...targetWs, simWorld } : targetWs;
         const delta = deriveMemoryDelta("approve", existing, finalContent);
-        if (delta) {
-          const updatedWs = applyMemoryDeltaToWorkspace(targetWs, delta);
-          handleUpdateWorkspace(updatedWs);
-        }
+        if (delta) nextWs = applyMemoryDeltaToWorkspace(nextWs, delta);
+        if (nextWs !== targetWs) handleUpdateWorkspace(nextWs);
       }
     }
   };

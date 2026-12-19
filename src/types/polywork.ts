@@ -1,3 +1,5 @@
+import type { SimWorld } from "@/lib/sim/types";
+
 export type AccentColor = "blue" | "emerald" | "amber" | "violet" | "rose";
 
 export type PriorityLevel = "P0" | "P1" | "Standard";
@@ -69,6 +71,8 @@ export interface Workspace {
   };
   connectedTools: string[];
   connectors?: WorkspaceConnectors;
+  /** Simulated state of this job's connected apps (see src/lib/sim). Persisted with the workspace. */
+  simWorld?: SimWorld;
   gates: WorkspaceGate[];
   sopRules: string[];
   neverDoRules: string[];
@@ -199,7 +203,7 @@ export interface ExecutedAppAction {
   mcpMethod: string;
   actionTitle: string;
   resultDetail: string;
-  status: "completed" | "live_webhook";
+  status: "completed" | "live_webhook" | "failed" | "blocked";
   deepLink?: string;
   latencyMs: number;
 }
@@ -212,7 +216,7 @@ export interface ExecutionReceipt {
   recipient: string;
   accountUsed: string;
   dispatchedAt: string;
-  status: "executed";
+  status: "executed" | "partial";
   summary: string;
   privacyVerified: boolean;
   appActions?: ExecutedAppAction[];

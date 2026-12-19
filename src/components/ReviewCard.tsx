@@ -28,6 +28,7 @@ import {
   Workspace,
   WorkspaceRoutine,
 } from "@/types/polywork";
+import type { SimWorld } from "@/lib/sim/types";
 import { AppBrandLogo } from "./AppLogos";
 import { AppActionThreadModal } from "./AppActionThreadModal";
 import {
@@ -46,7 +47,8 @@ interface ReviewCardProps {
   onItemApproved: (
     itemId: string,
     finalContent: string,
-    receipt: ExecutionReceipt
+    receipt: ExecutionReceipt,
+    simWorld?: SimWorld
   ) => void;
   onItemRevised: (
     itemId: string,
@@ -389,7 +391,12 @@ export function ReviewCard({
         return;
       }
 
-      onItemApproved(item.id, draftText, data.receipt as ExecutionReceipt);
+      onItemApproved(
+        item.id,
+        draftText,
+        data.receipt as ExecutionReceipt,
+        data.simWorld as SimWorld | undefined
+      );
     } catch {
       setErrorMessage("Network issue while sending. Please try again.");
     } finally {
@@ -760,11 +767,19 @@ export function ReviewCard({
           <div className="animate-slide-fade mt-4 rounded-xl border border-[#147A4B]/25 bg-[#F4FBF7] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-[#147A4B]" />
+                {item.executionReceipt.appActions.some((a) => a.status === "failed" || a.status === "blocked") ? (
+                  <AlertTriangle className="h-4 w-4 text-[#B45309]" />
+                ) : (
+                  <CheckCircle2 className="h-4 w-4 text-[#147A4B]" />
+                )}
                 <span className="text-[12.5px] font-semibold text-[#14532D]">
-                  Completed Across {item.executionReceipt.appActions.length}{" "}
-                  Connected{" "}
-                  {item.executionReceipt.appActions.length === 1 ? "App" : "Apps"}
+                  {(() => {
+                    const acts = item.executionReceipt.appActions;
+                    const done = acts.filter((a) => a.status === "completed" || a.status === "live_webhook").length;
+                    return done === acts.length
+                      ? `Completed Across ${acts.length} Connected ${acts.length === 1 ? "App" : "Apps"}`
+                      : `${done} of ${acts.length} Actions Completed`;
+                  })()}
                 </span>
               </div>
               <span
@@ -808,9 +823,27 @@ export function ReviewCard({
                   </div>
 
                   <div className="flex shrink-0 flex-col items-end gap-1.5">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#E6F6EE] px-2 py-0.5 text-[10.5px] font-medium text-[#147A4B]">
-                      <CheckCircle2 className="h-3 w-3" />
-                      {act.status === "live_webhook" ? "Live" : "Done"}
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium ${
+                        act.status === "failed"
+                          ? "bg-[#FEECEC] text-[#B91C1C]"
+                          : act.status === "blocked"
+                            ? "bg-[#FEF3DC] text-[#92400E]"
+                            : "bg-[#E6F6EE] text-[#147A4B]"
+                      }`}
+                    >
+                      {act.status === "failed" || act.status === "blocked" ? (
+                        <AlertTriangle className="h-3 w-3" />
+                      ) : (
+                        <CheckCircle2 className="h-3 w-3" />
+                      )}
+                      {act.status === "live_webhook"
+                        ? "Live"
+                        : act.status === "failed"
+                          ? "Failed"
+                          : act.status === "blocked"
+                            ? "Blocked"
+                            : "Done"}
                     </span>
                     <button
                       type="button"
