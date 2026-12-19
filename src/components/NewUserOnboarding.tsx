@@ -41,67 +41,72 @@ interface IntegrationApp {
 const APP_CATALOG: Record<string, IntegrationApp> = {
   Slack: {
     name: "Slack",
-    description: "Read team updates & threads",
+    description: "Threads & live updates",
     protocol: "OAuth",
   },
   Linear: {
     name: "Linear",
-    description: "Pull sprint tickets & status",
+    description: "Sprint tickets & status",
     protocol: "OAuth",
   },
   "Work Email": {
     name: "Work Email",
-    description: "Send & verify job emails",
+    description: "Send & verify emails",
     protocol: "OAuth",
   },
   Calendar: {
     name: "Calendar",
-    description: "Guard calls & check deadlines",
+    description: "Calls & deadlines",
     protocol: "OAuth",
   },
   "Google Sheets": {
     name: "Google Sheets",
-    description: "Sync trackers & weekly numbers",
+    description: "Trackers & reports",
     protocol: "Zapier",
   },
   WhatsApp: {
     name: "WhatsApp",
-    description: "Review client messages safely",
+    description: "Safe client messages",
     protocol: "MCP",
   },
   Buffer: {
     name: "Buffer",
-    description: "Audit scheduled posts & dates",
+    description: "Posts & queue audit",
     protocol: "Zapier",
   },
   Figma: {
     name: "Figma",
-    description: "Check design handoffs & specs",
+    description: "Design handoffs & specs",
     protocol: "MCP",
   },
   "Google Classroom": {
     name: "Google Classroom",
-    description: "Grade labs & check uploads",
+    description: "Labs & submissions",
     protocol: "OAuth",
+  },
+  Paystack: {
+    name: "Paystack",
+    description: "Invoices & payments",
+    protocol: "MCP",
   },
 };
 
 const LIVE_NOW_APPS: IntegrationApp[] = [
   {
     name: "GitHub",
-    description: "Pull real commits & open issues",
+    description: "Real commits & issues",
     protocol: "MCP",
     liveNow: true,
   },
   {
     name: "Zapier MCP",
-    description: "Connect 7,000+ apps via MCP",
+    description: "7,000+ apps via MCP",
     protocol: "MCP",
     liveNow: true,
   },
   {
-    name: "Slack / Webhook",
-    description: "Deliver approved drafts live",
+    name: "Slack",
+    description: "Threads & live delivery",
     protocol: "Zapier",
     liveNow: true,
   },
@@ -120,23 +125,23 @@ function getTailoredRoleApps(
       combined
     )
   ) {
-    names = ["Google Classroom", "Google Sheets", "Work Email", "Calendar"];
+    names = ["Google Classroom", "Google Sheets", "Work Email", "Calendar", "Figma"];
   } else if (
     /market|growth|media|content|social|brand|campaign|crm/.test(combined)
   ) {
-    names = ["Buffer", "Google Sheets", "Work Email", "Calendar"];
+    names = ["Buffer", "Google Sheets", "Work Email", "Calendar", "Paystack"];
   } else if (
     /design|figma|freelance|client|studio|product|frontend|build|dev/.test(
       combined
     )
   ) {
-    names = ["Figma", "WhatsApp", "Work Email", "Linear"];
+    names = ["Figma", "WhatsApp", "Work Email", "Linear", "Paystack"];
   } else if (workMode === "Execute") {
-    names = ["Figma", "WhatsApp", "Work Email", "Linear"];
+    names = ["Figma", "WhatsApp", "Work Email", "Linear", "Paystack"];
   } else if (workMode === "Hybrid") {
-    names = ["Google Classroom", "Google Sheets", "Work Email", "Calendar"];
+    names = ["Google Classroom", "Google Sheets", "Work Email", "Calendar", "Figma"];
   } else {
-    names = ["Slack", "Linear", "Work Email", "Calendar"];
+    names = ["Linear", "Work Email", "Calendar", "Google Sheets", "Paystack"];
   }
 
   return names.map((n) => APP_CATALOG[n]).filter(Boolean);
@@ -210,10 +215,8 @@ export function NewUserOnboarding({
   const [roleName, setRoleName] = useState(MODE_PRESETS.Manage.defaultRole);
   const [workEmail, setWorkEmail] = useState(MODE_PRESETS.Manage.defaultEmail);
 
-  // Slide 2 — Connect Apps + Custom Apps / Live URLs
-  const [selectedApps, setSelectedApps] = useState<string[]>(
-    MODE_PRESETS.Manage.defaultApps
-  );
+  // Slide 2 — Connect Apps (start unconnected so users experience the live OAuth/MCP handshake)
+  const [selectedApps, setSelectedApps] = useState<string[]>([]);
   const [connectingApps, setConnectingApps] = useState<string[]>([]);
   const [customApps, setCustomApps] = useState<IntegrationApp[]>([]);
   const [customAppInput, setCustomAppInput] = useState("");
@@ -243,7 +246,7 @@ export function NewUserOnboarding({
     setOrgName(preset.defaultOrg);
     setRoleName(preset.defaultRole);
     setWorkEmail(preset.defaultEmail);
-    setSelectedApps(preset.defaultApps);
+    setSelectedApps([]);
     setRulesText(preset.rules);
     setRedLinesText(preset.redLines);
   };

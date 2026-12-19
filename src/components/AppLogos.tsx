@@ -169,6 +169,34 @@ export function GoogleClassroomLogo() {
   );
 }
 
+export function ZapierLogo() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="10.8" y="3" width="2.4" height="18" rx="1.2" fill="#FF4F00" />
+      <rect x="3" y="10.8" width="18" height="2.4" rx="1.2" fill="#FF4F00" />
+      <rect
+        x="10.8"
+        y="3"
+        width="2.4"
+        height="18"
+        rx="1.2"
+        transform="rotate(45 12 12)"
+        fill="#FF4F00"
+      />
+      <rect
+        x="10.8"
+        y="3"
+        width="2.4"
+        height="18"
+        rx="1.2"
+        transform="rotate(-45 12 12)"
+        fill="#FF4F00"
+      />
+      <circle cx="12" cy="12" r="2.8" fill="#FFFFFF" />
+    </svg>
+  );
+}
+
 export function PaystackLogo() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -225,6 +253,10 @@ export function AppBrandLogo({ appName }: { appName: string }) {
       return <GoogleClassroomLogo />;
     case "Paystack":
       return <PaystackLogo />;
+    case "Zapier MCP":
+    case "Zapier":
+    case "Outbound Webhook":
+      return <ZapierLogo />;
     default:
       return <CustomAppLogo />;
   }
