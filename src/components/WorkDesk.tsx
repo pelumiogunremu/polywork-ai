@@ -53,10 +53,10 @@ type ApprovalFilter = "waiting" | "sent" | "all";
 type DeskTab = "work" | "routines" | "rules";
 
 const DEMO_RESUME_CONTEXT: Record<string, string> = {
-  ops: "Finish ENG-214 client demo check in Linear",
-  marketing: "Finalize Monday Buffer post & UTM links",
-  instructor: "Complete Lab 4 feedback in Google Classroom",
-  freelance: "Continue checkout page redesign in Figma",
+  ops: "Finish checking the April team goals sheet before Monday's meeting",
+  instructor: "Finish reviewing Week 9 Python homework & attendance sheet",
+  marketing: "Reply to Tuesday's client WhatsApp update and unpaid invoices",
+  freelance: "Send KoraFresh Mart the Phase 1 vs Phase 2 pricing options",
 };
 
 const DETECTABLE_APPS: { name: string; keywords: string[] }[] = [
@@ -192,31 +192,31 @@ interface WorkDeskProps {
 
 function getDynamicPromptsForWorkspace(workspace: Workspace): string[] {
   const hay = `${workspace.role} ${workspace.name} ${workspace.org}`.toLowerCase();
-  if (/market|growth|media|content|social|brand/.test(hay)) {
+  if (/teach|instruct|training|academy|cohort|programme|program/.test(hay)) {
     return [
-      "Audit Monday's Buffer post queue for typos, missing UTM links, and combined reach errors.",
-      "Draft a crisp Friday growth scorecard keeping LinkedIn and Instagram metrics separate.",
-      "Check the senior partner calendar and flag any unvetted leads booked with <72h notice.",
+      "Check Week 9 Python homework submissions and spot any wrong-file uploads.",
+      "Draft friendly feedback for learners who missed a step or uploaded last week's file.",
+      "Clean up the attendance sheet by removing test accounts and summarize this week's totals.",
     ];
   }
-  if (/teach|instruct|data|ml|academy|cohort|faculty/.test(hay)) {
+  if (/client services|support|deltalink|market|growth|media/.test(hay)) {
     return [
-      "Review Week 4 Python & ML lab submissions on real understanding and flag wrong file uploads.",
-      "Draft warm, practical feedback notes for students who struggled with model evaluation.",
-      "Summarize cohort attendance and pending rubric scores for the program lead.",
+      "Summarize unanswered client WhatsApp messages and draft polite delivery updates.",
+      "Check Monday's scheduled announcement flyer for wrong dates before it goes out.",
+      "Draft friendly payment reminders for the 2 invoices from last week still unpaid.",
     ];
   }
-  if (/design|figma|freelance|product|build|dev|client/.test(hay)) {
+  if (/freelance|consult|independent|design|figma/.test(hay)) {
     return [
-      "Design the checkout flow screens in Figma and list the core UI components needed.",
-      "Compare the client's new feature request against signed scope and draft Phase 1 vs Phase 2 options.",
-      "Audit recent GitHub commits and open PRs before sending our weekly client demo update.",
+      "Compare KoraFresh's extra request against our $400 agreement and draft 2 clear options.",
+      "Prepare a simple Friday progress update with next week's milestones for the client.",
+      "Draft a polite invoice reminder now that the preview has been approved.",
     ];
   }
   return [
-    "Prepare Monday strategy brief for the MD: RetailFlow deposit is pending, and ENG-214 is still In Review on Linear.",
-    "Cross-check Slack #eng-standup claims against live Linear tickets ahead of tomorrow's 10 AM client demo.",
-    "Create a Q1 delivery roadmap table comparing active client builds by owner, risk, and kickoff gate status.",
+    "Prepare Monday's summary for the MD: 2 admission entries need checks and 1 deposit is pending.",
+    "Compare each team's Slack update against the live April goals spreadsheet.",
+    "Create a simple weekly table showing each team's progress, owner, and what needs attention.",
   ];
 }
 
