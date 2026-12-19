@@ -29,6 +29,7 @@ import {
 } from "@/types/polywork";
 import { ReviewCard } from "./ReviewCard";
 import { RoutinePlanTab } from "./RoutinePlanTab";
+import { MorningBriefCard } from "./MorningBriefCard";
 import { getMcpAppProfile } from "@/lib/mcp-catalog";
 import { cleanPlainEnglish, createFrontendStep, safeJson } from "./ui-helpers";
 
@@ -857,6 +858,16 @@ export function WorkDesk({
           {deskError}
         </div>
       )}
+
+      {/* Daily Automated Morning Brief + Offline Call / Meeting Capture */}
+      <MorningBriefCard
+        workspace={workspace}
+        onLogSteps={onLogSteps}
+        onFocusLiveActivity={onFocusLiveActivity}
+        onExecuteBriefItem={(promptText) => {
+          void executeTextInstruction(promptText);
+        }}
+      />
 
       {/* 3. Tasks — Clean Filter Chips (All · Waiting · Completed) + Custom Group Menu */}
       <section className="space-y-4">
