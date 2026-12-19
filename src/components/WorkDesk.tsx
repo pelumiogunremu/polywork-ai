@@ -30,6 +30,7 @@ import {
 import { ReviewCard } from "./ReviewCard";
 import { RoutinePlanTab } from "./RoutinePlanTab";
 import { MorningBriefCard } from "./MorningBriefCard";
+import { AppBrandLogo } from "./AppLogos";
 import { getMcpAppProfile } from "@/lib/mcp-catalog";
 import { cleanPlainEnglish, createFrontendStep, safeJson } from "./ui-helpers";
 
@@ -1032,6 +1033,26 @@ export function WorkDesk({
           <div className="space-y-5">
             {Object.entries(
               visibleItems.reduce<Record<string, ReviewItem[]>>((acc, item) => {
+                if (groupBy === "app") {
+                  const appsForItem =
+                    item.executionReceipt?.appActions &&
+                    item.executionReceipt.appActions.length > 0
+                      ? item.executionReceipt.appActions.map((a) => a.appName)
+                      : item.dispatchTarget?.apps &&
+                          item.dispatchTarget.apps.length > 0
+                        ? item.dispatchTarget.apps
+                        : [
+                            item.dispatchTarget?.app ||
+                              workspace.connectedTools[0] ||
+                              "Workspace",
+                          ];
+                  for (const appName of Array.from(new Set(appsForItem))) {
+                    if (!acc[appName]) acc[appName] = [];
+                    acc[appName].push(item);
+                  }
+                  return acc;
+                }
+
                 const key =
                   groupBy === "day"
                     ? /just now|today|mins? ago|hours? ago/i.test(item.createdAt)
@@ -1041,14 +1062,10 @@ export function WorkDesk({
                       ? /just now|today|mins? ago|hours? ago|yesterday/i.test(item.createdAt)
                         ? "This Week"
                         : "Earlier Weeks"
-                      : groupBy === "month"
-                        ? new Date().toLocaleDateString("en-US", {
-                            month: "long",
-                            year: "numeric",
-                          })
-                        : item.dispatchTarget?.app ||
-                          workspace.connectedTools[0] ||
-                          "Workspace";
+                      : new Date().toLocaleDateString("en-US", {
+                          month: "long",
+                          year: "numeric",
+                        });
                 if (!acc[key]) acc[key] = [];
                 acc[key].push(item);
                 return acc;
@@ -1131,24 +1148,40 @@ export function WorkDesk({
         />
       )}
 
-      {/* TAB 3: DEDICATED RULES, RED LINES & CONTINUOUS MEMORY */}
+      {/* TAB 3: DEDICATED MEMORY, STANDARDS & COACHING */}
       {deskTab === "rules" && (
         <section className="animate-slide-fade">
+          {(() => {
+            const uniqueHabits = Array.from(
+              new Set(
+                workspace.learnedPatterns
+                  .map((h) =>
+                    cleanPlainEnglish(h)
+                      .replace(/^Confirmed rules preference:\s*/i, "")
+                      .replace(/^Revision rule:\s*/i, "")
+                      .replace(/^["“]|["”]$/g, "")
+                      .trim()
+                  )
+                  .filter(Boolean)
+              )
+            );
+            return (
           <div className="overflow-hidden rounded-xl border border-[#DCE3ED] bg-white">
             <div className="flex items-center justify-between border-b border-[#E6ECF4] px-4 py-3.5 sm:px-5">
               <div className="flex flex-wrap items-center gap-2.5">
                 <ShieldCheck className="h-4 w-4 text-[#147A4B]" />
                 <span className="text-[14px] font-semibold text-[#171717]">
-                  Rules, Red Lines &amp; Continuous Learning
+                  Memory &amp; Standards
                 </span>
                 <span className="tabular-nums rounded-full bg-[#EDF1F7] px-2 py-0.5 text-[11.5px] font-medium text-[#475569]">
-                  {habitsCount} saved {habitsCount === 1 ? "habit" : "habits"}
+                  {uniqueHabits.length} learned{" "}
+                  {uniqueHabits.length === 1 ? "habit" : "habits"}
                 </span>
               </div>
             </div>
 
             <div className="space-y-4 px-4 py-4 text-[12.5px] sm:px-5">
-              {/* Connected Apps */}
+              {/* Connected Apps with real brand logos */}
               <div>
                 <p className="flex items-center gap-1.5 font-semibold text-[#334155]">
                   <Wrench className="h-3.5 w-3.5 text-[#64748B]" />
@@ -1158,8 +1191,11 @@ export function WorkDesk({
                   {workspace.connectedTools.map((tool) => (
                     <span
                       key={tool}
-                      className="rounded-md border border-[#DCE3ED] bg-[#F6F8FB] px-2.5 py-1 text-[11.5px] font-medium text-[#334155]"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[#DCE3ED] bg-[#F6F8FB] px-2.5 py-1 text-[11.5px] font-medium text-[#334155]"
                     >
+                      <span className="inline-flex h-3.5 w-3.5 items-center justify-center [&>svg]:h-3.5 [&>svg]:w-3.5">
+                        <AppBrandLogo appName={tool} />
+                      </span>
                       {tool}
                     </span>
                   ))}
@@ -1172,8 +1208,8 @@ export function WorkDesk({
                   <p className="font-semibold text-[#171717]">Your Rules</p>
                   <ul className="mt-2 space-y-1.5 text-[#475569]">
                     {workspace.sopRules.map((rule, idx) => (
-                      <li key={idx} className="flex items-start gap-1.5">
-                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#171717]" />
+                      <li key={idx} className="flex items-start gap-2">
+                        <span className="mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#171717]" />
                         <span>{cleanPlainEnglish(rule)}</span>
                       </li>
                     ))}
@@ -1188,8 +1224,8 @@ export function WorkDesk({
                   </p>
                   <ul className="mt-2 space-y-1.5 text-[#7F1D1D]">
                     {workspace.neverDoRules.map((rule, idx) => (
-                      <li key={idx} className="flex items-start gap-1.5">
-                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#B91C1C]" />
+                      <li key={idx} className="flex items-start gap-2">
+                        <span className="mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#B91C1C]" />
                         <span>{cleanPlainEnglish(rule)}</span>
                       </li>
                     ))}
@@ -1197,22 +1233,22 @@ export function WorkDesk({
                 </div>
               </div>
 
-              {/* What It Learned About You + Real-Time Skills Synced to CV */}
+              {/* Deduplicated Habits + Real-Time Skills Synced to CV */}
               <div className="rounded-[10px] bg-[#E6F6EE]/80 p-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="flex items-center gap-1.5 font-semibold text-[#147A4B]">
                     <ShieldCheck className="h-3.5 w-3.5" />
-                    Continuous Learning &amp; Habits
+                    What It Learned About You
                   </p>
                   <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-[#147A4B] ring-1 ring-[#147A4B]/20">
                     Synced live to CV &amp; Next Gig
                   </span>
                 </div>
                 <ul className="mt-2 space-y-1.5 text-[#14532D]">
-                  {workspace.learnedPatterns.map((habit, idx) => (
-                    <li key={idx} className="flex items-start gap-1.5">
-                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#147A4B]" />
-                      <span>{cleanPlainEnglish(habit)}</span>
+                  {uniqueHabits.map((habit, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <span className="mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#147A4B]" />
+                      <span>{habit}</span>
                     </li>
                   ))}
                 </ul>
@@ -1255,6 +1291,8 @@ export function WorkDesk({
               </div>
             </div>
           </div>
+            );
+          })()}
         </section>
       )}
     </div>

@@ -177,19 +177,25 @@ export function AppActionThreadModal({
     ]);
   };
 
+  const countdownRef = React.useRef(12);
+  const syncFnRef = React.useRef(pushSimulatedSync);
+  syncFnRef.current = pushSimulatedSync;
+
   useEffect(() => {
     if (!cronActive) return;
+    countdownRef.current = 12;
+    setCountdown(12);
     const id = window.setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          pushSimulatedSync();
-          return 12;
-        }
-        return prev - 1;
-      });
+      countdownRef.current -= 1;
+      if (countdownRef.current <= 0) {
+        countdownRef.current = 12;
+        setCountdown(12);
+        syncFnRef.current();
+      } else {
+        setCountdown(countdownRef.current);
+      }
     }, 1000);
     return () => window.clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cronActive]);
 
   const handleSendReply = (e: React.FormEvent) => {
