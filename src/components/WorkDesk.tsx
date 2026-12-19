@@ -27,6 +27,7 @@ import {
   WorkspaceRoutine,
 } from "@/types/polywork";
 import { ReviewCard } from "./ReviewCard";
+import { RoutinePlanTab } from "./RoutinePlanTab";
 import { getMcpAppProfile } from "@/lib/mcp-catalog";
 import { cleanPlainEnglish, createFrontendStep, safeJson } from "./ui-helpers";
 
@@ -622,7 +623,7 @@ export function WorkDesk({
               },
               {
                 id: "routines" as const,
-                label: "Routines",
+                label: "Plan & Routines",
                 count: workspace.routines.length,
               },
               {
@@ -943,125 +944,46 @@ export function WorkDesk({
         </div>
       )}
 
-      {/* TAB 2: DEDICATED ROUTINES & TIMED CRON SCHEDULES */}
+      {/* TAB 2: PLAN, TO-DOS, CALENDAR SYNC, ROUTINE FLOW MAP & SCHEDULES */}
       {deskTab === "routines" && (
-        <section className="animate-slide-fade">
-          <div className="mb-3 flex items-baseline justify-between gap-3">
-            <h2 className="font-serif text-[20px] font-medium tracking-[-0.02em] text-[#171717] sm:text-[22px]">
-              Today&apos;s Routines
-            </h2>
-            <span className="tabular-nums text-[12px] text-[#64748B]">
-              {workspace.routines.length}{" "}
-              {workspace.routines.length === 1 ? "routine" : "routines"}
-            </span>
-          </div>
-
-          {workspace.routines.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-white/70 px-6 py-10 text-center">
-              <p className="text-[13px] text-[#64748B]">
-                No routines saved for {workspace.org} yet. Open any task in{" "}
-                <strong className="font-medium text-[#171717]">Work</strong> and
-                click{" "}
-                <strong className="font-medium text-[#171717]">
-                  Save as Routine
-                </strong>{" "}
-                to schedule it here.
-              </p>
-            </div>
-          ) : (
-            <div className="overflow-hidden rounded-xl border border-[#DCE3ED] bg-white divide-y divide-[#E6ECF4]">
-              {workspace.routines.map((routine) => {
-                const isRunning = runningRoutineId === routine.id;
-                const cronSeconds = cronCountdowns[routine.id];
-                const isCronActive = typeof cronSeconds === "number";
-
-                return (
-                  <div
-                    key={routine.id}
-                    className="flex flex-col gap-3 px-4 py-3.5 transition hover:bg-[#F6F8FB]/60 sm:flex-row sm:items-center sm:justify-between sm:px-5"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-[14px] font-medium text-[#171717]">
-                        {routine.name}
-                      </p>
-                      <p className="mt-0.5 text-[12.5px] text-[#64748B]">
-                        {routine.cadence} · {routine.targetApp} · To{" "}
-                        {routine.recipient}
-                      </p>
-                    </div>
-
-                    <div className="flex shrink-0 flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleRoutineCron(routine)}
-                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium tabular-nums transition active:scale-[0.97] ${
-                          isCronActive
-                            ? "bg-[#E6F6EE] text-[#147A4B]"
-                            : "border border-[#DCE3ED] bg-[#F6F8FB] text-[#64748B] hover:border-[#CBD5E1] hover:text-[#171717]"
-                        }`}
-                      >
-                        {isCronActive ? (
-                          <>
-                            <span className="animate-live-dot h-1.5 w-1.5 rounded-full bg-[#147A4B]" />
-                            Auto-runs in {cronSeconds}s
-                          </>
-                        ) : (
-                          <>
-                            <Clock className="h-3 w-3" />
-                            Auto-Run: Off
-                          </>
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleRunRoutine(routine)}
-                        disabled={Boolean(runningRoutineId)}
-                        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[8px] border border-[#CBD5E1] bg-white px-3.5 py-1.5 text-[13px] font-medium text-[#171717] transition hover:bg-[#F6F8FB] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        {isRunning ? (
-                          <>
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            Running...
-                          </>
-                        ) : (
-                          <>
-                            <Play className="h-3 w-3 fill-current" />
-                            Run Now
-                          </>
-                        )}
-                      </button>
-
-                      {onDeleteRoutine && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const activeTimer = cronTimersRef.current[routine.id];
-                            if (activeTimer) {
-                              clearInterval(activeTimer);
-                              delete cronTimersRef.current[routine.id];
-                              setCronCountdowns((prev) => {
-                                const next = { ...prev };
-                                delete next[routine.id];
-                                return next;
-                              });
-                            }
-                            onDeleteRoutine(routine.id);
-                          }}
-                          title="Remove routine"
-                          aria-label="Remove routine"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] text-[#94A3B8] transition hover:bg-[#FEECEC] hover:text-[#B91C1C]"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
+        <RoutinePlanTab
+          workspace={workspace}
+          runningRoutineId={runningRoutineId}
+          cronCountdowns={cronCountdowns}
+          onToggleRoutineCron={handleToggleRoutineCron}
+          onRunRoutine={(routine) => {
+            setDeskTab("work");
+            void handleRunRoutine(routine);
+          }}
+          onDeleteRoutine={(routineId) => {
+            const activeTimer = cronTimersRef.current[routineId];
+            if (activeTimer) {
+              clearInterval(activeTimer);
+              delete cronTimersRef.current[routineId];
+              setCronCountdowns((prev) => {
+                const next = { ...prev };
+                delete next[routineId];
+                return next;
+              });
+            }
+            onDeleteRoutine?.(routineId);
+          }}
+          onRunTodoWithAgent={(taskText, agent) => {
+            onFocusLiveActivity?.();
+            onLogSteps([
+              createFrontendStep(
+                "THINK",
+                `Orchestrator → ${agent}`,
+                `Delegating "${taskText}" to ${agent} inside ${workspace.org}.`,
+                { protocol: "AI" }
+              ),
+            ]);
+            setDeskTab("work");
+            void executeTextInstruction(taskText);
+          }}
+          onLogSteps={onLogSteps}
+          onFocusLiveActivity={onFocusLiveActivity}
+        />
       )}
 
       {/* TAB 3: DEDICATED RULES, RED LINES & CONTINUOUS MEMORY */}

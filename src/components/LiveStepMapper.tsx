@@ -97,7 +97,7 @@ export function LiveStepMapper({
         <div className="flex items-center gap-2 whitespace-nowrap">
           <span className="inline-flex items-center gap-1 rounded bg-[#171717] px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-white">
             <Bot className="h-3 w-3" />
-            Agents · MCP
+            Orchestrator · MCP
           </span>
           {isStreaming ? (
             <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#147A4B]">
@@ -105,7 +105,7 @@ export function LiveStepMapper({
               Running...
             </span>
           ) : (
-            <span>Glass-Box Trace</span>
+            <span>Live workflow</span>
           )}
         </div>
         <span className="tabular-nums whitespace-nowrap">
