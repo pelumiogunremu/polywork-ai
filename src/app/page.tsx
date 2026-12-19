@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Check, Columns2, Loader2, Maximize2, Pencil } from "lucide-react";
+import { Check, Columns2, Loader2, Maximize2, Pencil, Presentation } from "lucide-react";
 import {
   ActivityStep,
   ExecutionReceipt,
@@ -600,36 +600,50 @@ export default function HomePage() {
               </p>
             </div>
 
-            {/* Compact #E3E9F2 Segmented Pill Toggle: Split View | Full Screen */}
-            <div
-              role="group"
-              aria-label="Layout Mode"
-              className="inline-flex shrink-0 items-center rounded-full bg-[#E3E9F2] p-1"
-            >
-              <button
-                type="button"
-                onClick={() => handleSetFullScreen(false)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium transition active:scale-[0.98] ${
-                  !isFullScreen
-                    ? "bg-[#171717] text-white"
-                    : "text-[#475569] hover:text-[#171717]"
-                }`}
+            {/* Header Right Controls: Pitch Deck icon (Home) + Split View | Full Screen */}
+            <div className="flex shrink-0 items-center gap-2">
+              {activeSection === "home" && (
+                <a
+                  href="/polywork-ai-pitch-deck.pdf"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Pitch Deck (5-Slide PDF)"
+                  aria-label="Open 5-slide pitch deck PDF"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#DCE3ED] bg-white text-[#475569] transition hover:border-[#171717] hover:text-[#171717] active:scale-[0.97]"
+                >
+                  <Presentation className="h-3.5 w-3.5" />
+                </a>
+              )}
+              <div
+                role="group"
+                aria-label="Layout Mode"
+                className="inline-flex shrink-0 items-center rounded-full bg-[#E3E9F2] p-1"
               >
-                <Columns2 className="h-3.5 w-3.5" />
-                Split View
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSetFullScreen(true)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium transition active:scale-[0.98] ${
-                  isFullScreen
-                    ? "bg-[#171717] text-white"
-                    : "text-[#475569] hover:text-[#171717]"
-                }`}
-              >
-                <Maximize2 className="h-3.5 w-3.5" />
-                Full Screen
-              </button>
+                <button
+                  type="button"
+                  onClick={() => handleSetFullScreen(false)}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium transition active:scale-[0.98] ${
+                    !isFullScreen
+                      ? "bg-[#171717] text-white"
+                      : "text-[#475569] hover:text-[#171717]"
+                  }`}
+                >
+                  <Columns2 className="h-3.5 w-3.5" />
+                  Split View
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSetFullScreen(true)}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium transition active:scale-[0.98] ${
+                    isFullScreen
+                      ? "bg-[#171717] text-white"
+                      : "text-[#475569] hover:text-[#171717]"
+                  }`}
+                >
+                  <Maximize2 className="h-3.5 w-3.5" />
+                  Full Screen
+                </button>
+              </div>
             </div>
           </header>
 
