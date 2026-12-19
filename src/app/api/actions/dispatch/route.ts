@@ -20,6 +20,7 @@ interface DispatchBody {
   targetApp?: string;
   recipient?: string;
   webhookUrl?: string;
+  actionKind?: "execute" | "send";
 }
 
 export async function GET(req: NextRequest) {
@@ -61,6 +62,7 @@ export async function POST(req: NextRequest) {
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
+      hour12: false,
     });
 
     if (!audit.bleedCheckPassed) {
@@ -125,6 +127,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const isExecute = body.actionKind === "execute";
     const receipt: ExecutionReceipt = {
       receiptId: `exec_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       workspaceId: workspace.id,
@@ -136,8 +139,10 @@ export async function POST(req: NextRequest) {
       status: "executed",
       summary:
         liveDelivery.mode === "webhook"
-          ? `Delivered live via Webhook (HTTP ${liveDelivery.httpStatus}) for ${workspace.org} (${workspace.accountIdentity}) to ${to}.`
-          : `Sent "${title}" via ${app} (${workspace.accountIdentity}) to ${to}.`,
+          ? `Delivered live via Webhook (HTTP ${liveDelivery.httpStatus}) for ${workspace.org} (${workspace.accountIdentity}).`
+          : isExecute
+            ? `Executed "${title}" in ${app} (${workspace.accountIdentity}).`
+            : `Sent "${title}" via ${app} (${workspace.accountIdentity}) to ${to}.`,
       privacyVerified: true,
       liveDelivery,
     };

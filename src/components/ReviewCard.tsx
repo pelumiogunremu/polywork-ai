@@ -294,6 +294,7 @@ export function ReviewCard({
           finalContent: draftText,
           targetApp,
           recipient,
+          actionKind: isExecution ? "execute" : "send",
         }),
       });
 

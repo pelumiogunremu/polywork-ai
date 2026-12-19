@@ -87,6 +87,7 @@ export async function runIsolatedAgentPipeline(params: {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
+    hour12: false,
   });
   const appSource = params.workspace.connectedTools.slice(0, 2).join(" & ") || "Workspace";
   const blockedCount = manifest.blockedWorkspaces.length;

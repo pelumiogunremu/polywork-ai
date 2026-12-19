@@ -302,12 +302,62 @@ export function NewUserOnboarding({
         isUrl ? "LOCK" : "READ",
         isUrl ? `LOCK · ${displayName} Linked` : `READ · ${displayName} Connected`,
         isZapierMcp
-          ? `Linked live Zapier MCP Server URL strictly to ${orgName || "this job"}.`
+          ? `Linked live Zapier MCP Server URL strictly to ${orgName || "this job"}. Verifying tools…`
           : isWebhook
             ? `Saved live outbound webhook strictly for ${orgName || "this job"}.`
             : `Linked custom app ${displayName} (Zapier / MCP) strictly to ${orgName || "this job"}.`
       ),
     ]);
+
+    if (isZapierMcp) {
+      void (async () => {
+        try {
+          const res = await fetch("/api/integrations/live", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              provider: "zapier_mcp",
+              zapierMcpUrl: clean,
+              workspace: {
+                id: "onboarding_preview",
+                name: roleName.trim() || "Workspace",
+                org: orgName.trim() || "This Job",
+                role: roleName.trim() || "Member",
+                workMode,
+                accountIdentity: workEmail.trim() || "user@workspace.example",
+                accent: "blue",
+                monthlyValue: "$800 / mo",
+                routineCadence: "Daily",
+                mandate: { outcomeX: "Delivery", measuredByY: "100%" },
+                people: { reportsTo: "Lead", collaboratesWith: [] },
+                connectedTools: ["Zapier MCP"],
+                gates: [],
+                sopRules: [],
+                neverDoRules: [],
+                learnedPatterns: [],
+                routines: [],
+                sampleInput: "",
+                agentPersona: "",
+              },
+            }),
+          });
+          const data = await res.json();
+          if (Array.isArray(data.activitySteps) && data.activitySteps.length > 0) {
+            onLogSteps(data.activitySteps);
+          } else if (!res.ok) {
+            onLogSteps([
+              createFrontendStep(
+                "BLOCKED",
+                "BLOCKED · Zapier MCP Check",
+                data.error || "Could not verify Zapier MCP URL — saved for retry."
+              ),
+            ]);
+          }
+        } catch {
+          // Non-blocking verification
+        }
+      })();
+    }
   };
 
   const handleSlide1Next = (e: React.FormEvent) => {
