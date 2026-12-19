@@ -27,6 +27,7 @@ import {
   WorkspaceConnectors,
   WorkspaceRoutine,
 } from "@/types/polywork";
+import type { SimWorld } from "@/lib/sim/types";
 import { ReviewCard } from "./ReviewCard";
 import { RoutinePlanTab } from "./RoutinePlanTab";
 import { MorningBriefCard } from "./MorningBriefCard";
@@ -177,7 +178,8 @@ interface WorkDeskProps {
   onItemApproved: (
     itemId: string,
     finalContent: string,
-    receipt: ExecutionReceipt
+    receipt: ExecutionReceipt,
+    simWorld?: SimWorld
   ) => void;
   onItemRevised: (
     itemId: string,
@@ -185,6 +187,7 @@ interface WorkDeskProps {
     revisionNote: string
   ) => void;
   onFocusLiveActivity?: () => void;
+  onOpenCareer?: () => void;
 }
 
 function getDynamicPromptsForWorkspace(workspace: Workspace): string[] {
@@ -232,6 +235,7 @@ export function WorkDesk({
   onItemApproved,
   onItemRevised,
   onFocusLiveActivity,
+  onOpenCareer,
 }: WorkDeskProps) {
   const [deskTab, setDeskTab] = useState<DeskTab>("work");
   const [commandInput, setCommandInput] = useState("");
@@ -667,7 +671,19 @@ export function WorkDesk({
     cronTimersRef.current[routine.id] = timerId;
   };
 
-  const habitsCount = workspace.learnedPatterns.length;
+  const habitsCount = useMemo(() => {
+    const seen = new Set<string>();
+    for (const h of workspace.learnedPatterns) {
+      const normalized = cleanPlainEnglish(h)
+        .replace(/^(?:confirmed rules preference|revision rule):\s*/i, "")
+        .replace(/^(?:rules|rule|sop|red|mem)-\d+\s*[:\-]\s*/i, "")
+        .replace(/^["“]|["”]$/g, "")
+        .trim()
+        .toLowerCase();
+      if (normalized) seen.add(normalized);
+    }
+    return seen.size;
+  }, [workspace.learnedPatterns]);
 
   return (
     <div className="space-y-6">
@@ -1148,32 +1164,32 @@ export function WorkDesk({
         />
       )}
 
-      {/* TAB 3: DEDICATED MEMORY, STANDARDS & COACHING */}
+      {/* TAB 3: DEDICATED MEMORY */}
       {deskTab === "rules" && (
         <section className="animate-slide-fade">
           {(() => {
-            const uniqueHabits = Array.from(
-              new Set(
-                workspace.learnedPatterns
-                  .map((h) =>
-                    cleanPlainEnglish(h)
-                      .replace(/^Confirmed rules preference:\s*/i, "")
-                      .replace(/^Revision rule:\s*/i, "")
-                      .replace(/^["“]|["”]$/g, "")
-                      .trim()
-                  )
-                  .filter(Boolean)
-              )
-            );
+            const seenHabits = new Set<string>();
+            const uniqueHabits: string[] = [];
+            for (const h of workspace.learnedPatterns) {
+              const cleaned = cleanPlainEnglish(h)
+                .replace(/^(?:confirmed rules preference|revision rule):\s*/i, "")
+                .replace(/^(?:rules|rule|sop|red|mem)-\d+\s*[:\-]\s*/i, "")
+                .replace(/^["“]|["”]$/g, "")
+                .trim();
+              const key = cleaned.toLowerCase();
+              if (cleaned && !seenHabits.has(key)) {
+                seenHabits.add(key);
+                uniqueHabits.push(cleaned);
+              }
+            }
             return (
           <div className="overflow-hidden rounded-xl border border-[#DCE3ED] bg-white">
-            <div className="flex items-center justify-between border-b border-[#E6ECF4] px-4 py-3.5 sm:px-5">
+            <div className="flex items-center justify-between border-b border-[#E6ECF4] px-4 py-4 sm:px-5">
               <div className="flex flex-wrap items-center gap-2.5">
-                <ShieldCheck className="h-4 w-4 text-[#147A4B]" />
-                <span className="text-[14px] font-semibold text-[#171717]">
-                  Memory &amp; Standards
-                </span>
-                <span className="tabular-nums rounded-full bg-[#EDF1F7] px-2 py-0.5 text-[11.5px] font-medium text-[#475569]">
+                <h2 className="font-serif text-[20px] font-medium tracking-[-0.02em] text-[#171717]">
+                  Memory
+                </h2>
+                <span className="tabular-nums rounded-full bg-[#EDF1F7] px-2.5 py-0.5 text-[11.5px] font-medium text-[#475569]">
                   {uniqueHabits.length} learned{" "}
                   {uniqueHabits.length === 1 ? "habit" : "habits"}
                 </span>
@@ -1233,15 +1249,15 @@ export function WorkDesk({
                 </div>
               </div>
 
-              {/* Deduplicated Habits + Real-Time Skills Synced to CV */}
+              {/* Deduplicated Habits + Global Market Skills + Structured Improvement */}
               <div className="rounded-[10px] bg-[#E6F6EE]/80 p-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="flex items-center gap-1.5 font-semibold text-[#147A4B]">
                     <ShieldCheck className="h-3.5 w-3.5" />
-                    What It Learned About You
+                    Learnt About You So Far
                   </p>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-[#147A4B] ring-1 ring-[#147A4B]/20">
-                    Synced live to CV &amp; Next Gig
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#147A4B] ring-1 ring-[#147A4B]/20">
+                    Synced
                   </span>
                 </div>
                 <ul className="mt-2 space-y-1.5 text-[#14532D]">
@@ -1253,40 +1269,146 @@ export function WorkDesk({
                   ))}
                 </ul>
 
-                {/* Real-Time Skills Extracted From Completed Work */}
-                <div className="mt-3 border-t border-[#147A4B]/15 pt-2.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#166534]">
-                    Verified Skills Built Here ({sentItems.length} completed{" "}
-                    {sentItems.length === 1 ? "task" : "tasks"})
-                  </p>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {Array.from(
-                      new Set([
-                        workspace.role,
-                        ...workspace.connectedTools.slice(0, 3).map((t) => `${t} Ops`),
-                        ...sentItems.slice(0, 3).map((s) => s.title.split(":")[0].trim()),
-                      ])
-                    ).map((skill) => (
-                      <span
-                        key={skill}
-                        className="rounded-md bg-white px-2 py-0.5 text-[11px] font-medium text-[#14532D] ring-1 ring-[#147A4B]/20"
-                      >
-                        {skill}
-                      </span>
-                    ))}
+                {/* Global-Standard Job-Market Skills */}
+                <div className="mt-3.5 border-t border-[#147A4B]/15 pt-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[12.5px] font-semibold text-[#166534]">
+                      Verified Skills
+                    </p>
+                    <span className="tabular-nums text-[11px] font-medium text-[#166534]">
+                      {sentItems.length} completed{" "}
+                      {sentItems.length === 1 ? "task" : "tasks"}
+                    </span>
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {(() => {
+                      const hay = `${workspace.role} ${workspace.name} ${workspace.org}`.toLowerCase();
+                      const marketSkills = /market|growth|media|brand/.test(hay)
+                        ? [
+                            "Demand Generation",
+                            "Campaign Analytics",
+                            "B2B Pipeline Ops",
+                            "Brand Strategy",
+                            "CRM Management",
+                            "Conversion Copywriting",
+                          ]
+                        : /teach|instruct|data|ml|academy/.test(hay)
+                          ? [
+                              "Machine Learning Instruction",
+                              "Curriculum Design",
+                              "Python & Data Analysis",
+                              "Rubric Assessment",
+                              "Technical Mentorship",
+                              "Cohort Operations",
+                            ]
+                          : /design|figma|freelance|product|build/.test(hay)
+                            ? [
+                                "Product Design (Figma)",
+                                "Design Systems",
+                                "Scope Management",
+                                "Frontend Engineering",
+                                "Client Delivery",
+                                "Stakeholder Demos",
+                              ]
+                            : [
+                                "Operations Management",
+                                "Sprint & Release Delivery",
+                                "Risk & Incident Triage",
+                                "Stakeholder Reporting",
+                                "Process Governance",
+                                "Cross-Functional Leadership",
+                              ];
+                      return marketSkills.map((skill) => (
+                        <span
+                          key={skill}
+                          className="rounded-md bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#14532D] ring-1 ring-[#147A4B]/20"
+                        >
+                          {skill}
+                        </span>
+                      ));
+                    })()}
                   </div>
                 </div>
 
-                {/* Growth & Quality Coaching */}
-                <div className="mt-3 border-t border-[#147A4B]/15 pt-2.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-[#166534]">
-                    Next Quality &amp; Tone Improvement
-                  </p>
-                  <p className="mt-1 text-[12px] leading-relaxed text-[#14532D]">
-                    {sentItems.length > 0
-                      ? `Your ${workspace.role} assistant adapts to your tone and standards after every edit — next suggestion: bundle recurring checks into a single weekly executive snapshot to save ~45 mins/week.`
-                      : `Run and approve a few tasks so your assistant learns your exact tone, standards, and blind spots — then suggests sharper ways to work.`}
-                  </p>
+                {/* Structured Need Improvement -> Links Directly to Career */}
+                <div className="mt-3.5 border-t border-[#147A4B]/15 pt-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[12.5px] font-semibold text-[#166534]">
+                      Need Improvement
+                    </p>
+                    {onOpenCareer && (
+                      <button
+                        type="button"
+                        onClick={onOpenCareer}
+                        className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#147A4B] ring-1 ring-[#147A4B]/25 transition hover:bg-[#F4FBF7]"
+                      >
+                        Open Career Plan
+                        <ArrowRight className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                    {(() => {
+                      const hay = `${workspace.role} ${workspace.name} ${workspace.org}`.toLowerCase();
+                      const improvements = /market|growth|media|brand/.test(hay)
+                        ? [
+                            {
+                              area: "Attribution & Pipeline SQL",
+                              action: "Tie campaign reporting directly to closed revenue in CRM.",
+                            },
+                            {
+                              area: "Automated Lead Scoring",
+                              action: "Replace manual calendar vetting with pre-call rules.",
+                            },
+                          ]
+                        : /teach|instruct|data|ml|academy/.test(hay)
+                          ? [
+                              {
+                                area: "LLM Evaluation & Evals",
+                                action: "Add structured grading rubrics for AI/ML student projects.",
+                              },
+                              {
+                                area: "Automated Lab Checks",
+                                action: "Catch wrong file uploads before grading begins.",
+                              },
+                            ]
+                          : /design|figma|freelance|product|build/.test(hay)
+                            ? [
+                                {
+                                  area: "Automated QA & CI Checks",
+                                  action: "Catch typecheck errors earlier before demo handoffs.",
+                                },
+                                {
+                                  area: "Value-Based Scoping",
+                                  action: "Standardize Phase 1 vs Phase 2 change-order templates.",
+                                },
+                              ]
+                            : [
+                                {
+                                  area: "Compliance & SLA Metrics",
+                                  action: "Track ticket aging and kickoff gates inside weekly OKRs.",
+                                },
+                                {
+                                  area: "Executive Automation",
+                                  action: "Bundle recurring checks into one automated Monday brief.",
+                                },
+                              ];
+                      return improvements.map((imp) => (
+                        <div
+                          key={imp.area}
+                          className="rounded-lg bg-white px-3 py-2.5 ring-1 ring-[#147A4B]/15"
+                        >
+                          <p className="text-[12px] font-semibold text-[#171717]">
+                            {imp.area}
+                          </p>
+                          <p className="mt-0.5 text-[11.5px] leading-snug text-[#475569]">
+                            {imp.action}
+                          </p>
+                        </div>
+                      ));
+                    })()}
+                  </div>
                 </div>
               </div>
             </div>

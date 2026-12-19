@@ -10,6 +10,7 @@ import {
   PanelLeftOpen,
   Plus,
   RotateCcw,
+  ShieldCheck,
   X,
 } from "lucide-react";
 import { ReviewItem, Workspace } from "@/types/polywork";
@@ -190,7 +191,7 @@ export function Sidebar({
             type="button"
             onClick={() => onSelectSection("gigs")}
             disabled={workspaces.length === 0}
-            title="Next Gig"
+            title="Next Work"
             className={`flex h-[34px] shrink-0 items-center rounded-[8px] text-[13px] font-medium transition disabled:opacity-40 ${
               collapsed
                 ? "justify-center px-0 lg:w-full"
@@ -203,7 +204,7 @@ export function Sidebar({
           >
             <span className="flex items-center gap-2.5">
               <Compass className="h-4 w-4 shrink-0" />
-              {!collapsed && <span>Next Gig</span>}
+              {!collapsed && <span>Next Work</span>}
             </span>
             {!collapsed && (
               <span
@@ -221,7 +222,7 @@ export function Sidebar({
         <div className="mt-3 border-t border-[#DCE3ED] pt-3 lg:mt-5 lg:pt-4">
           {!collapsed && (
             <p className="mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-              My Jobs
+              My Work
             </p>
           )}
 
@@ -320,48 +321,57 @@ export function Sidebar({
         {collapsed ? (
           <div className="flex flex-col items-center gap-2.5">
             <span
-              className="inline-flex h-2.5 w-2.5 rounded-full bg-[#147A4B]"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-[8px] bg-[#E6F6EE] text-[#147A4B]"
               title={`Privacy Shield Active · ${userEmail}`}
-            />
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+            </span>
             <button
               type="button"
               onClick={onSignOut}
               title={`Sign out (${userEmail})`}
+              aria-label="Sign out"
               className="flex h-7 w-7 items-center justify-center rounded-[8px] text-[#64748B] transition hover:bg-[#E3E9F2] hover:text-[#171717]"
             >
               <LogOut className="h-3.5 w-3.5" />
             </button>
           </div>
         ) : (
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-[#147A4B]" />
-              <span className="text-[11.5px] font-medium text-[#147A4B]">
-                Privacy Shield · Active
-              </span>
-            </div>
-            <p className="truncate text-[12px] font-medium text-[#334155]">
+          <div className="flex items-center justify-between gap-2">
+            <p
+              title={userEmail}
+              className="min-w-0 flex-1 truncate text-[12px] font-medium text-[#334155]"
+            >
               {userEmail}
             </p>
-            <div className="flex items-center justify-between pt-0.5">
-              <button
-                type="button"
-                onClick={onSignOut}
-                className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#475569] transition hover:text-[#171717]"
+            <div className="flex shrink-0 items-center gap-1">
+              <span
+                title="Privacy Shield Active"
+                aria-label="Privacy Shield Active"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-[8px] bg-[#E6F6EE] text-[#147A4B]"
               >
-                <LogOut className="h-3.5 w-3.5" />
-                Sign out
-              </button>
+                <ShieldCheck className="h-3.5 w-3.5" />
+              </span>
               {isDemoUser && (
                 <button
                   type="button"
                   onClick={onResetDemo}
-                  className="inline-flex items-center gap-1 text-[11.5px] text-[#64748B] transition hover:text-[#171717]"
+                  title="Reset demo"
+                  aria-label="Reset demo"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-[8px] text-[#64748B] transition hover:bg-[#E3E9F2] hover:text-[#171717]"
                 >
-                  <RotateCcw className="h-3 w-3" />
-                  Reset
+                  <RotateCcw className="h-3.5 w-3.5" />
                 </button>
               )}
+              <button
+                type="button"
+                onClick={onSignOut}
+                title="Sign out"
+                aria-label="Sign out"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-[8px] text-[#64748B] transition hover:bg-[#FEECEC] hover:text-[#B91C1C]"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
             </div>
           </div>
         )}

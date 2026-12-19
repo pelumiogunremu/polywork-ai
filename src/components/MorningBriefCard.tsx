@@ -13,7 +13,14 @@ import {
   Sun,
 } from "lucide-react";
 import { ActivityStep, Workspace } from "@/types/polywork";
-import { getMcpAppProfile } from "@/lib/mcp-catalog";
+import {
+  appDisplayName,
+  connectedApps,
+  ensureWorld,
+  openFlags,
+  simRead,
+  SimAppId,
+} from "@/lib/sim";
 import { AppBrandLogo } from "./AppLogos";
 import { nowTimeLabel } from "./ui-helpers";
 
@@ -24,6 +31,8 @@ interface BriefItem {
   summary: string;
   prompt: string;
   added?: boolean;
+  /** The app record this item came from (so it disappears once an approved action resolves it). */
+  ref?: { app: SimAppId; id: string };
 }
 
 interface MorningBriefCardProps {
@@ -33,195 +42,30 @@ interface MorningBriefCardProps {
   onExecuteBriefItem: (promptText: string) => void;
 }
 
-function buildRoleMorningBrief(workspace: Workspace): BriefItem[] {
-  const hay = `${workspace.role} ${workspace.name} ${workspace.org}`.toLowerCase();
-  const base = Date.now();
+function buildBriefFromWorld(workspace: Workspace): BriefItem[] {
+  const world = ensureWorld(workspace);
+  return openFlags(workspace, world)
+    .slice(0, 6)
+    .map(({ app, record }) => {
+      const appName = appDisplayName(workspace, app);
+      return {
+        id: `mb_${app}_${record.id}`,
+        source: appName,
+        severity: record.flag!.severity,
+        summary: record.flag!.summary,
+        prompt: `${record.flag!.action} Source: ${appName} ${record.id} "${record.title}". Context: ${record.flag!.summary}`,
+        ref: { app, id: record.id },
+      };
+    });
+}
 
-  if (/market|growth|media|content|social|brand/.test(hay)) {
-    return [
-      {
-        id: `mb_${base}_1`,
-        source: "Buffer",
-        severity: "incident",
-        summary: "Monday 9 AM campaign post has the wrong event date ('Dec 29' vs 'Dec 19') and is missing UTM tags.",
-        prompt: "Audit Monday's scheduled Buffer post queue: correct the event date from Dec 29 to Dec 19, append clean UTM parameters, hold publishing until Creative Lead approves in Slack, and email the Marketing Assistant the exact 2-line fix note.",
-      },
-      {
-        id: `mb_${base}_2`,
-        source: "Calendar",
-        severity: "incident",
-        summary: "Unvetted starter lead booked the partner's 45-min diagnostic call for tomorrow (<72h notice, no brief).",
-        prompt: "Enforce the 72-hour Lead Qualification Gate: remove the unvetted call from the senior partner's Calendar, send the lead a polite email requesting the 3-question diagnostic brief first, and notify the Commercial Partner on Slack.",
-      },
-      {
-        id: `mb_${base}_3`,
-        source: "Google Sheets",
-        severity: "action",
-        summary: "Intern's weekly report summed LinkedIn impressions + Instagram views into one fake '14,200 reach' total.",
-        prompt: "Reconcile the weekly Master CRM Sheet and Buffer analytics: split LinkedIn impressions and Instagram views cleanly into separate rows, flag the calculation error to the intern privately, and prepare the verified Friday scorecard email for the MD.",
-      },
-      {
-        id: `mb_${base}_4`,
-        source: "Email",
-        severity: "action",
-        summary: "2 inbound B2B proposal requests waiting past 20 hours (24h SLA deadline approaching).",
-        prompt: "Cross-check both inbound B2B leads against the Master CRM Sheet, verify qualified budget/scope criteria, draft tailored proposal follow-up emails from our brand address, and update the CRM status column.",
-      },
-      {
-        id: `mb_${base}_5`,
-        source: "WhatsApp",
-        severity: "fyi",
-        summary: "Creative Lead sent revised Q1 webinar carousel slides awaiting copy & handle QA.",
-        prompt: "Review the revised Q1 webinar carousel slides for typos, broken handles, and consistent branding; log approval notes for the Creative Lead and schedule the approved thread in Buffer.",
-      },
-      {
-        id: `mb_${base}_6`,
-        source: "Slack",
-        severity: "fyi",
-        summary: "MD asked for Monday's growth & revenue pipeline priorities before the 9:30 AM leadership sync.",
-        prompt: "Compile a concise executive growth brief linking this week's qualified diagnostic calls, proposal turnaround SLA, and Buffer campaign status; post the summary to Slack #leadership and email the MD before 9:30 AM.",
-      },
-    ];
-  }
-
-  if (/teach|instruct|data|ml|academy|cohort|faculty/.test(hay)) {
-    return [
-      {
-        id: `mb_${base}_1`,
-        source: "Google Classroom",
-        severity: "incident",
-        summary: "3 cohort students uploaded .docx/.png instead of .ipynb notebooks for Lab 4 (risk of automatic 0).",
-        prompt: "Check all Lab 4 submissions in Google Classroom, identify the 3 students who submitted wrong file formats, draft warm individual re-upload emails giving them a 24-hour window (instead of zeros), and update the cohort tracker in Google Sheets.",
-      },
-      {
-        id: `mb_${base}_2`,
-        source: "Google Sheets",
-        severity: "incident",
-        summary: "2 internal test accounts were accidentally included in the Week 4 cohort average formula.",
-        prompt: "Audit the Google Sheets grading tracker, strip out the 2 internal test accounts, recalculate real cohort averages & pass rates, and verify no answer keys are attached to any student-facing assignment.",
-      },
-      {
-        id: `mb_${base}_3`,
-        source: "Email",
-        severity: "action",
-        summary: "Program Director requested mid-cohort mastery breakdown & at-risk learner list before Friday.",
-        prompt: "Cross-check attendance logs, Lab 1–4 progression, and rubric feedback across Google Classroom and Google Sheets; draft a concise executive update email to the Program Director flagging at-risk learners and intervention steps.",
-      },
-      {
-        id: `mb_${base}_4`,
-        source: "Calendar",
-        severity: "action",
-        summary: "Live cohort office hours at 11:00 AM today — 4 recurring student questions on model evaluation.",
-        prompt: "Build a crisp 30-minute office hours teaching plan addressing the top 4 confusion points (precision vs recall, overfitting, train/test split, missing values), update the Calendar invite description, and share prep notes in the cohort channel.",
-      },
-      {
-        id: `mb_${base}_5`,
-        source: "GitHub",
-        severity: "action",
-        summary: "Lab 5 starter notebook PR missing updated dataset path before Monday's class release.",
-        prompt: "Inspect the Lab 5 starter notebook repository on GitHub, flag the broken dataset path and missing grading rubric notes, and draft the clean release checklist for the teaching assistant.",
-      },
-      {
-        id: `mb_${base}_6`,
-        source: "Slack",
-        severity: "fyi",
-        summary: "Teaching assistant asked for grading consistency calibration notes before finishing Week 4 scripts.",
-        prompt: "Summarize the exact grading rubric criteria emphasizing real conceptual understanding over just runnable code, post calibration guidance to the TA in Slack, and log the rubric update in Rules & Memory.",
-      },
-    ];
-  }
-
-  if (/design|figma|freelance|product|build|dev|client/.test(hay)) {
-    return [
-      {
-        id: `mb_${base}_1`,
-        source: "WhatsApp",
-        severity: "incident",
-        summary: "Client requested 2 unquoted analytics features added to Friday's demo without updating scope.",
-        prompt: "Compare both new WhatsApp client requests against the signed project scope, enforce our Scope Protection Gate, draft a warm reply presenting Option A (keep Friday MVP launch on time) vs Option B (Phase 2 paid add-on), and log the change request in Linear.",
-      },
-      {
-        id: `mb_${base}_2`,
-        source: "Figma",
-        severity: "action",
-        summary: "Mobile checkout flow (4 frames) missing error/empty states and responsive spacing notes.",
-        prompt: "Design the missing error, loading, and empty states for the mobile checkout flow in Figma, generate a crisp component & token checklist for frontend handoff, and attach links to the corresponding Linear tickets.",
-      },
-      {
-        id: `mb_${base}_3`,
-        source: "GitHub",
-        severity: "incident",
-        summary: "PR #42 (Auth refresh fix) failing CI typecheck; staging preview URL blocked before demo.",
-        prompt: "Inspect PR #42 and recent commits on GitHub, document the exact typecheck failure blocking staging deployment, draft a concise unblock note in Slack/Linear, and flag whether tomorrow's demo build is affected.",
-      },
-      {
-        id: `mb_${base}_4`,
-        source: "Paystack",
-        severity: "action",
-        summary: "Milestone 2 invoice (#INV-208) is 4 days overdue while client requests Phase 3 kickoff.",
-        prompt: "Verify Milestone 2 payment status on Paystack, place a polite hold on Phase 3 engineering kickoff, and draft a professional payment reminder email with invoice link and updated kickoff timeline.",
-      },
-      {
-        id: `mb_${base}_5`,
-        source: "Email",
-        severity: "action",
-        summary: "Client stakeholder asked for a concise Friday progress summary with preview links & next milestones.",
-        prompt: "Pull verified shipped items from GitHub, design review status from Figma, and pending client decisions; draft a jargon-free weekly demo email ready for approval and update the client tracker sheet.",
-      },
-      {
-        id: `mb_${base}_6`,
-        source: "Calendar",
-        severity: "fyi",
-        summary: "Client demo rehearsal tomorrow at 3:00 PM — need walkthrough script & risk backup.",
-        prompt: "Prepare a 5-minute demo walkthrough outline aligned to completed Figma screens and passing GitHub builds, attach it to tomorrow's Calendar event, and list any open blockers to avoid live surprises.",
-      },
-    ];
-  }
-
-  return [
-    {
-      id: `mb_${base}_1`,
-      source: "Linear",
-      severity: "incident",
-      summary: "ENG-214 (Paystack Webhook) marked Done in Slack, but Linear shows In Review with no owner for 52 hours.",
-      prompt: "Cross-check Slack #eng-standup claims against Linear ENG-214 and GitHub commits: assign an owner to ENG-214, block marking it Done until QA verifies the webhook fix, post the escalation to #eng-standup on Slack, and include it in the MD's morning risk email.",
-    },
-    {
-      id: `mb_${base}_2`,
-      source: "Paystack",
-      severity: "incident",
-      summary: "RetailFlow requested Monday engineering kickoff, but 50% deposit is still Pending & staging credentials missing.",
-      prompt: "Enforce the Client Kickoff Gate for RetailFlow: verify deposit status on Paystack, confirm missing staging credentials, hold Monday's engineering kickoff in Linear, email the Business Lead with the exact missing items, and update the MD brief.",
-    },
-    {
-      id: `mb_${base}_3`,
-      source: "GitHub",
-      severity: "action",
-      summary: "ENG-219 (Onboarding API) merged yesterday with no QA sign-off linked; 3 carryover tickets older than 48h.",
-      prompt: "Audit recent GitHub commits and open PRs against the active Linear sprint board: flag ENG-219 for QA sign-off, list all carryover tickets older than 48 hours with owners, and post the exact defect table to Engineering Lead on Slack.",
-    },
-    {
-      id: `mb_${base}_4`,
-      source: "Email",
-      severity: "action",
-      summary: "MD asked for Monday's strategy brief covering active client risks, sprint readiness & decisions needed.",
-      prompt: "Synthesize RetailFlow's pending kickoff gate, ENG-214's demo risk, and ENG-219's QA gap into a crisp 3-bullet executive brief for the MD (decision needed on line 1), draft it in Work Email, and flag tomorrow's 10 AM client demo dependency.",
-    },
-    {
-      id: `mb_${base}_5`,
-      source: "Slack",
-      severity: "action",
-      summary: "Product Lead asked whether the unapproved scope change from yesterday's client thread goes into Sprint 14.",
-      prompt: "Check the Sprint Readiness Gate: compare the new scope request against signed deliverables and <=2-day ticket sizing, draft a reply to Product Lead on Slack keeping Sprint 14 locked until spec approval, and log the decision in Linear.",
-    },
-    {
-      id: `mb_${base}_6`,
-      source: "Calendar",
-      severity: "fyi",
-      summary: "Client Demo scheduled tomorrow at 10:00 AM + Friday 4:00 PM Reconciliation ahead.",
-      prompt: "Build a pre-flight checklist for tomorrow's 10 AM Client Demo covering Paystack webhook live proof, staging uptime, and backup plan; attach notes to the Calendar invite and queue owners on Slack.",
-    },
-  ];
+/** Has an approved action already dealt with the record behind this brief item? */
+function isResolved(workspace: Workspace, item: BriefItem): boolean {
+  if (!item.ref) return false;
+  const rec = (ensureWorld(workspace).apps[item.ref.app] || []).find(
+    (r) => r.id === item.ref!.id
+  );
+  return Boolean(rec?.handled);
 }
 
 export function MorningBriefCard({
@@ -258,6 +102,9 @@ export function MorningBriefCard({
   const [callNoteText, setCallNoteText] = useState("");
   const [lastPulledAt, setLastPulledAt] = useState<string | null>(null);
   const [expandedBrief, setExpandedBrief] = useState(false);
+  const visibleItems = items.filter(
+    (i) => (i.source === "Call / Meeting" || i.ref) && !isResolved(workspace, i)
+  );
 
   useEffect(() => {
     try {
@@ -280,13 +127,20 @@ export function MorningBriefCard({
     setIsPulling(true);
     onFocusLiveActivity?.();
 
-    const pulled = buildRoleMorningBrief(workspace);
-    const appsToPull = Array.from(
-      new Set([
-        ...workspace.connectedTools.slice(0, 3),
-        ...pulled.map((p) => p.source),
-      ])
-    ).slice(0, 4);
+    const world = ensureWorld(workspace);
+    const pulled = buildBriefFromWorld(workspace);
+    const connected = connectedApps(workspace);
+    const appsToPull = (Object.keys(world.apps) as SimAppId[])
+      .filter((a) => connected.has(a))
+      .sort((a, b) => {
+        const fa = openFlags(workspace, world).filter((f) => f.app === a).length;
+        const fb = openFlags(workspace, world).filter((f) => f.app === b).length;
+        return fb - fa;
+      })
+      .slice(0, 4);
+    const reads = appsToPull.map((app) =>
+      simRead(workspace, world, app, "overnight updates deadlines")
+    );
 
     const steps: ActivityStep[] = [
       {
@@ -295,33 +149,42 @@ export function MorningBriefCard({
         actionType: "LOCK",
         agentName: "Daily Brief Orchestrator",
         badge: `Daily Sweep & Reconciliation · ${sweepTime}`,
-        summary: `Sweeping ${appsToPull.join(", ")} and cross-checking claims vs live evidence strictly under ${workspace.accountIdentity}.`,
+        summary:
+          reads.length > 0
+            ? `Sweeping ${reads.map((r) => r.appName).join(", ")} strictly under ${workspace.accountIdentity}.`
+            : `No connected apps to sweep for ${workspace.org} yet.`,
         timestamp: nowTimeLabel(),
         protocol: "SHIELD",
         latencyMs: 31,
       },
-      ...appsToPull.map((appName, idx) => {
-        const profile = getMcpAppProfile(appName);
-        return {
-          id: `mb_mcp_${Date.now() + 1 + idx}`,
-          actor: "BACKEND" as const,
-          actionType: "READ" as const,
-          agentName: "Context & MCP Agent",
-          badge: `${appName} · ${profile.readMethod}`,
-          summary: `Retrieved overnight updates, threads & deadlines from ${appName} via MCP.`,
-          timestamp: nowTimeLabel(),
-          appName,
-          protocol: "MCP" as const,
-          latencyMs: profile.handshakeMs,
-        };
-      }),
+      ...reads.map((r, idx) => ({
+        id: `mb_mcp_${Date.now() + 1 + idx}`,
+        actor: "BACKEND" as const,
+        actionType: "READ" as const,
+        agentName: "Context & MCP Agent",
+        badge: `${r.appName} · ${r.method}`,
+        summary: r.summary,
+        timestamp: nowTimeLabel(),
+        appName: r.appName,
+        protocol: "MCP" as const,
+        latencyMs: r.latencyMs,
+      })),
       {
         id: `mb_synth_${Date.now() + 10}`,
         actor: "BACKEND",
         actionType: "THINK",
         agentName: "Rules & Reconciliation Agent",
-        badge: `${pulled.length} Reconciled Tasks`,
-        summary: `Reconciled claims vs live status across apps — flagged ${pulled.filter((p) => p.severity === "incident").length} incidents, ${pulled.filter((p) => p.severity === "action").length} actions & ${pulled.filter((p) => p.severity === "fyi").length} upcoming checks.`,
+        badge: `${pulled.length} Open ${pulled.length === 1 ? "Item" : "Items"}`,
+        summary:
+          pulled.length === 0
+            ? `Nothing needs attention across ${reads.length} app${reads.length === 1 ? "" : "s"} — everything flagged earlier has been handled.`
+            : `${[
+              [pulled.filter((p) => p.severity === "incident").length, "incident", "incidents"],
+              [pulled.filter((p) => p.severity === "action").length, "action", "actions"],
+              [pulled.filter((p) => p.severity === "fyi").length, "upcoming check", "upcoming checks"],
+            ]
+              .map(([n, one, many]) => `${n} ${n === 1 ? one : many}`)
+              .join(", ")} flagged from live app state.`,
         timestamp: nowTimeLabel(),
         protocol: "GATE",
         latencyMs: 74,
@@ -397,14 +260,17 @@ export function MorningBriefCard({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <label className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-[#DCE3ED] bg-[#F6F8FB] px-2.5 text-[11px] font-medium text-[#475569]">
+          <label
+            title="Click to change Daily Brief sweep time"
+            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[8px] border border-[#DCE3ED] bg-[#F6F8FB] px-2.5 text-[11px] font-medium text-[#475569] transition hover:border-[#94A3B8]"
+          >
             <Clock className="h-3.5 w-3.5 text-[#64748B]" />
             <input
               type="time"
               aria-label="Daily Brief sweep time"
               value={sweepTime}
               onChange={(e) => setSweepTime(e.target.value)}
-              className="bg-transparent font-mono text-[11px] text-[#171717] focus:outline-none"
+              className="cursor-pointer bg-transparent font-mono text-[11px] text-[#171717] focus:outline-none"
             />
           </label>
 
@@ -426,13 +292,13 @@ export function MorningBriefCard({
             type="button"
             onClick={handleRunMorningBrief}
             disabled={isPulling}
-            title={items.length > 0 ? "Refresh Daily Brief" : "Run Daily Brief"}
-            aria-label={items.length > 0 ? "Refresh Daily Brief" : "Run Daily Brief"}
+            title={visibleItems.length > 0 ? "Refresh Daily Brief" : "Run Daily Brief"}
+            aria-label={visibleItems.length > 0 ? "Refresh Daily Brief" : "Run Daily Brief"}
             className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] bg-[#171717] text-white transition hover:bg-[#292929] active:scale-[0.96] disabled:opacity-55"
           >
             {isPulling ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : items.length > 0 ? (
+            ) : visibleItems.length > 0 ? (
               <RefreshCw className="h-3.5 w-3.5" />
             ) : (
               <Sun className="h-3.5 w-3.5" />
@@ -466,10 +332,10 @@ export function MorningBriefCard({
       )}
 
       {/* Pulled Overnight Updates & Incidents (shows top 2 collapsed by default) */}
-      {items.length > 0 && (
+      {visibleItems.length > 0 && (
         <div className="mt-3.5 overflow-hidden rounded-lg border border-[#DCE3ED]">
           <div className="divide-y divide-[#E6ECF4]">
-            {(expandedBrief ? items : items.slice(0, 2)).map((item) => (
+            {(expandedBrief ? visibleItems : visibleItems.slice(0, 2)).map((item) => (
               <div
                 key={item.id}
                 className="flex flex-wrap items-center justify-between gap-2.5 bg-white px-3.5 py-2.5 transition hover:bg-[#F6F8FB]/60"
@@ -534,7 +400,7 @@ export function MorningBriefCard({
             ))}
           </div>
 
-          {items.length > 2 && (
+          {visibleItems.length > 2 && (
             <button
               type="button"
               onClick={() => setExpandedBrief((prev) => !prev)}
@@ -542,7 +408,7 @@ export function MorningBriefCard({
             >
               {expandedBrief
                 ? "Show fewer updates ↑"
-                : `Show ${items.length - 2} more updates ↓`}
+                : `Show ${visibleItems.length - 2} more updates ↓`}
             </button>
           )}
         </div>

@@ -39,6 +39,54 @@ interface AppActionThreadModalProps {
   onLogSteps?: (steps: ActivityStep[]) => void;
 }
 
+const REALISTIC_TEAM: Record<
+  string,
+  { lead: string; leadRole: string; eng: string; product: string; ops: string }
+> = {
+  ops: {
+    lead: "Tunde Adeyemi",
+    leadRole: "Managing Director",
+    eng: "Chidi Okonkwo",
+    product: "Amina Bello",
+    ops: "Seyi Ogunleye",
+  },
+  marketing: {
+    lead: "Funke Balogun",
+    leadRole: "Commercial Partner",
+    eng: "Kemi Okafor",
+    product: "Zainab Yusuf",
+    ops: "Ibrahim Musa",
+  },
+  instructor: {
+    lead: "Dr. Ngozi Eze",
+    leadRole: "Program Director",
+    eng: "Damilola Ajayi",
+    product: "Samuel Ojo",
+    ops: "Halima Danjuma",
+  },
+  freelance: {
+    lead: "Daniel Brooks",
+    leadRole: "Client Founder",
+    eng: "Maya Patel",
+    product: "Femi Daramola",
+    ops: "Rachel Kim",
+  },
+};
+
+function getTeamRoster(workspace: Workspace) {
+  const hay = `${workspace.id} ${workspace.role} ${workspace.org}`.toLowerCase();
+  if (/market|growth|media|crestline|brightpath/.test(hay)) {
+    return REALISTIC_TEAM.marketing;
+  }
+  if (/teach|instruct|data|ml|skillbridge|deltatech/.test(hay)) {
+    return REALISTIC_TEAM.instructor;
+  }
+  if (/design|figma|freelance|pixelforge|client/.test(hay)) {
+    return REALISTIC_TEAM.freelance;
+  }
+  return REALISTIC_TEAM.ops;
+}
+
 function buildTailoredAppThread(
   action: ExecutedAppAction,
   workspace: Workspace,
@@ -48,13 +96,15 @@ function buildTailoredAppThread(
 ): ThreadEntry[] {
   const lower = action.appName.toLowerCase();
   const now = nowTimeLabel();
-  const teammate = workspace.people.collaboratesWith[0] || "Team Lead";
+  const team = getTeamRoster(workspace);
+  const displayRecipient =
+    /lead|team/i.test(recipient) ? team.lead : recipient;
 
   if (/slack/.test(lower)) {
     return [
       {
         id: "t_0",
-        author: "You (via PolyWork MCP)",
+        author: "You",
         role: accountUsed,
         time: now,
         kind: "you",
@@ -62,7 +112,7 @@ function buildTailoredAppThread(
       },
       {
         id: "t_1",
-        author: teammate,
+        author: team.eng,
         role: "Engineering Lead",
         time: "2m later",
         kind: "reply",
@@ -75,7 +125,7 @@ function buildTailoredAppThread(
     return [
       {
         id: "t_0",
-        author: "You (via PolyWork MCP)",
+        author: "You",
         role: action.mcpMethod,
         time: now,
         kind: "you",
@@ -83,7 +133,7 @@ function buildTailoredAppThread(
       },
       {
         id: "t_1",
-        author: teammate,
+        author: team.product,
         role: "Product Lead",
         time: "4m later",
         kind: "upload",
@@ -93,20 +143,20 @@ function buildTailoredAppThread(
     ];
   }
 
-  if (/mail|gmail/.test(lower)) {
+  if (/mail|gmail|email/.test(lower)) {
     return [
       {
         id: "t_0",
-        author: "You (via PolyWork MCP)",
-        role: `To: ${recipient}`,
+        author: "You",
+        role: `To: ${displayRecipient}`,
         time: now,
         kind: "you",
         body: `Subject: ${taskTitle}\n\n${action.resultDetail}`,
       },
       {
         id: "t_1",
-        author: recipient,
-        role: "Leadership",
+        author: displayRecipient,
+        role: team.leadRole,
         time: "6m later",
         kind: "reply",
         body: "Thanks for keeping this clear. Hold kickoff until proof is attached and update me at 3 PM.",
@@ -117,7 +167,7 @@ function buildTailoredAppThread(
   return [
     {
       id: "t_0",
-      author: "You (via PolyWork MCP)",
+      author: "You",
       role: action.mcpMethod,
       time: now,
       kind: "you",
@@ -125,7 +175,7 @@ function buildTailoredAppThread(
     },
     {
       id: "t_1",
-      author: teammate,
+      author: team.ops,
       role: workspace.org,
       time: "3m later",
       kind: "reply",
@@ -150,16 +200,26 @@ export function AppActionThreadModal({
   const [cronActive, setCronActive] = useState(true);
   const [countdown, setCountdown] = useState(12);
 
+  const syncCountRef = React.useRef(0);
+
   const pushSimulatedSync = () => {
     const uniq = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    const teammate = workspace.people.collaboratesWith[1] || "Reviewer";
+    const team = getTeamRoster(workspace);
+    const people = [
+      { name: team.eng, role: "Engineering Lead", msg: "Staging check is green now — please confirm if I can move this forward." },
+      { name: team.product, role: "Product Lead", msg: "Updated the timeline notes and tagged everyone ahead of tomorrow's call." },
+      { name: team.ops, role: workspace.org, msg: "Logged the proof link inside our tracker so leadership has full visibility." },
+    ];
+    const pick = people[syncCountRef.current % people.length];
+    syncCountRef.current += 1;
+
     const incoming: ThreadEntry = {
       id: `sync_${uniq}`,
-      author: teammate,
-      role: action.appName,
+      author: pick.name,
+      role: pick.role,
       time: nowTimeLabel(),
       kind: "reply",
-      body: `Synced new activity from ${action.appName}: confirmed status update and requested your quick sign-off.`,
+      body: pick.msg,
     };
     setThread((prev) => [...prev, incoming]);
     onLogSteps?.([
@@ -268,15 +328,15 @@ export function AppActionThreadModal({
             <button
               type="button"
               onClick={() => setCronActive((prev) => !prev)}
-              title="Toggle continuous thread sync"
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium tabular-nums transition ${
+              title={cronActive ? "Click to pause auto-sync" : "Click to resume auto-sync"}
+              className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium tabular-nums transition ${
                 cronActive
                   ? "bg-[#E6F6EE] text-[#147A4B]"
                   : "bg-[#EDF1F7] text-[#64748B]"
               }`}
             >
-              <Clock className="h-3 w-3" />
-              {cronActive ? `Sync ${countdown}s` : "Paused"}
+              <Clock className="h-3 w-3 shrink-0" />
+              <span>{cronActive ? `${countdown}s` : "Off"}</span>
             </button>
             <button
               type="button"

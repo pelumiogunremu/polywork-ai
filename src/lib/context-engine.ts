@@ -138,6 +138,8 @@ export function buildStructuredPrompt(
     input: string;
     revisionNote?: string;
     previousDraft?: string;
+    /** Records actually read from the job's connected apps (simulated or live). */
+    toolResults?: string;
   }
 ): string {
   const { loadedContext: loaded, blockedWorkspaces, antiBleedPolicy } = manifest;
@@ -171,6 +173,15 @@ ${loaded.neverDoRules.length > 0 ? loaded.neverDoRules.map((r, i) => `  <never i
   const memoryBlock = `<routine_memory>
 ${loaded.learnedPatterns.map((m) => `  <memory id="${m.id}">${m.pattern}</memory>`).join("\n")}
 </routine_memory>`;
+
+  const toolBlock = params.toolResults
+    ? `<live_tool_results>
+${params.toolResults}
+</live_tool_results>
+<grounding_rule>
+State facts ONLY if they appear in live_tool_results. If an app is listed as NOT CONNECTED or returned nothing, say it was not checked — never guess. Cite record ids (e.g. ENG-214, INV-301, TR-04) exactly as written.
+</grounding_rule>`
+    : "";
 
   const taskBlock = params.revisionNote
     ? `<task_input mode="revision_loop">
@@ -208,9 +219,12 @@ Respond ONLY with valid JSON (no markdown fences):
     sopBlock,
     redLinesBlock,
     memoryBlock,
+    toolBlock,
     taskBlock,
     outputContract,
-  ].join("\n\n");
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 /**

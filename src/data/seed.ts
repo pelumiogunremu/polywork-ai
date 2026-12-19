@@ -19,7 +19,7 @@ export const INITIAL_WORKSPACES: Workspace[] = [
       reportsTo: "Managing Director & Executive Director",
       collaboratesWith: ["Product Lead", "Engineering Lead", "Business Lead", "Talent Lead"],
     },
-    connectedTools: ["Linear", "GitHub", "Work Webmail", "Slack", "Google Sheets"],
+    connectedTools: ["Linear", "GitHub", "Work Webmail", "Slack", "Google Sheets", "Calendar", "Paystack"],
     gates: [
       {
         id: "gate-a",
@@ -167,7 +167,7 @@ export const INITIAL_WORKSPACES: Workspace[] = [
       reportsTo: "Programme Coordinator & Monitoring Team",
       collaboratesWith: ["17-Trainee Cohort", "Programme Admin"],
     },
-    connectedTools: ["Google Classroom", "Jupyter / Colab", "Attendance Logs", "Feedback Forms"],
+    connectedTools: ["Google Classroom", "Google Sheets", "Email", "Calendar", "Jupyter / Colab", "Attendance Logs", "Feedback Forms"],
     gates: [
       {
         id: "inst-publish-gate",
@@ -229,7 +229,7 @@ export const INITIAL_WORKSPACES: Workspace[] = [
       reportsTo: "Direct Freelance Clients",
       collaboratesWith: ["Client Founders", "Contract Designers"],
     },
-    connectedTools: ["GitHub", "Figma", "WhatsApp Client Chat", "Paystack Invoices"],
+    connectedTools: ["GitHub", "Figma", "WhatsApp Client Chat", "Paystack Invoices", "Email", "Calendar"],
     gates: [
       {
         id: "dev-scope-gate",

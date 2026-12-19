@@ -18,6 +18,20 @@ export interface RawAgentResult {
   timeSavedMins: number;
 }
 
+export interface ToolFact {
+  appName: string;
+  method: string;
+  ok: boolean;
+  error?: string;
+  ids: string[];
+  flagged: {
+    id: string;
+    severity: "incident" | "action" | "fyi";
+    summary: string;
+    action: string;
+  }[];
+}
+
 export interface RouterOutput {
   rawResult: RawAgentResult;
   engine: "deepseek-chat" | "gemini-2.5-flash" | "deterministic-sop-engine";
@@ -40,6 +54,60 @@ const URGENCY_SIGNALS = [
   "outage",
   "urgent",
 ];
+
+function buildGroundedFallback(
+  workspace: Workspace,
+  manifest: ContextIsolationManifest,
+  facts: ToolFact[]
+): RawAgentResult {
+  const okFacts = facts.filter((f) => f.ok);
+  const missing = facts.filter((f) => !f.ok);
+  const open = okFacts.flatMap((f) =>
+    f.flagged.map((x) => ({ ...x, app: f.appName }))
+  );
+  const incidents = open.filter((o) => o.severity === "incident");
+  const sop = manifest.loadedContext.sopRules[0]?.text ?? "Standard SOP";
+
+  const lines: string[] = [
+    `${workspace.org} — ${workspace.role}`,
+    "",
+    open.length > 0
+      ? `FINDINGS (${open.length}):`
+      : `FINDINGS: nothing needs attention in ${okFacts.map((f) => f.appName).join(", ") || "the connected apps"}.`,
+    ...open.map((o) => `- [${o.app}] ${o.summary}`),
+  ];
+  if (open.length > 0) {
+    lines.push("", "RECOMMENDED ACTIONS:", ...open.map((o) => `- ${o.action} (${o.id})`));
+  }
+  if (missing.length > 0) {
+    lines.push(
+      "",
+      `NOT CHECKED (not connected): ${missing.map((m) => m.appName).join(", ")}.`
+    );
+  }
+  lines.push("", `Rule applied: ${sop}`, "Next step: review, edit if needed, and approve to send.");
+
+  return {
+    title:
+      open.length > 0
+        ? `${workspace.org}: ${open.length} item${open.length === 1 ? "" : "s"} need attention`
+        : `${workspace.org}: nothing blocking found`,
+    priority: incidents.length > 0 ? "P0" : open.length > 0 ? "P1" : "Standard",
+    confidence: Math.max(
+      55,
+      Math.min(97, 62 + okFacts.length * 8 + (open.length > 0 ? 6 : 0) - missing.length * 10)
+    ),
+    draftContent: lines.join("\n"),
+    sopApplied: manifest.loadedContext.sopRules
+      .slice(0, 2)
+      .map((r) => `[${r.id}] ${r.text}`),
+    evidenceChecked: okFacts.map(
+      (f) => `${f.appName} · ${f.method} → ${f.ids.join(", ") || "no records"}`
+    ),
+    riskFlag: incidents[0]?.summary,
+    timeSavedMins: Math.min(60, 8 + open.length * 7),
+  };
+}
 
 function buildDeterministicFallback(
   workspace: Workspace,
@@ -130,11 +198,14 @@ export async function routeAgentExecution(params: {
   input: string;
   revisionNote?: string;
   previousDraft?: string;
+  toolResults?: string;
+  toolFacts?: ToolFact[];
 }): Promise<RouterOutput> {
   const prompt = buildStructuredPrompt(params.manifest, {
     input: params.input,
     revisionNote: params.revisionNote,
     previousDraft: params.previousDraft,
+    toolResults: params.toolResults,
   });
 
   const promptChars = prompt.length;
@@ -227,13 +298,16 @@ export async function routeAgentExecution(params: {
     }
   }
 
-  const rawResult = buildDeterministicFallback(
-    params.workspace,
-    params.manifest,
-    params.input,
-    params.revisionNote,
-    params.previousDraft
-  );
+  const rawResult =
+    params.toolFacts && params.toolFacts.length > 0 && !params.revisionNote
+      ? buildGroundedFallback(params.workspace, params.manifest, params.toolFacts)
+      : buildDeterministicFallback(
+          params.workspace,
+          params.manifest,
+          params.input,
+          params.revisionNote,
+          params.previousDraft
+        );
   return {
     rawResult,
     engine: "deterministic-sop-engine",

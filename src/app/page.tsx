@@ -20,6 +20,7 @@ import {
   deriveMemoryDelta,
 } from "@/lib/memory/routine-learner";
 import { AuthUser } from "@/lib/store/auth-store";
+import type { SimWorld } from "@/lib/sim/types";
 import { Sidebar, NavSection } from "@/components/Sidebar";
 import { LiveStepMapper } from "@/components/LiveStepMapper";
 import { HomeOverview } from "@/components/HomeOverview";
@@ -85,9 +86,12 @@ export default function HomePage() {
   const [authLoading, setAuthLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
 
-  const [isFullScreen, setIsFullScreen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isFullScreen, setIsFullScreen] = useState(true);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [activeSection, setActiveSection] = useState<NavSection>("home");
+  const [nextWorkSubTab, setNextWorkSubTab] = useState<
+    "matched" | "cv" | "portfolio" | "career"
+  >("matched");
 
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>("");
@@ -95,7 +99,7 @@ export default function HomePage() {
   const [gigs, setGigs] = useState<GigOpportunity[]>(INITIAL_GIGS);
   const [activitySteps, setActivitySteps] = useState<ActivityStep[]>([]);
   const [isStreamingSteps, setIsStreamingSteps] = useState(false);
-  const livePanelOpenRef = useRef(true);
+  const livePanelOpenRef = useRef(false);
   const nextStepAtRef = useRef(0);
   const pendingStepCountRef = useRef(0);
   const [resetKey, setResetKey] = useState(0);
@@ -113,8 +117,23 @@ export default function HomePage() {
         const parsed = JSON.parse(raw) as StoredUserState;
         setDisplayName(parsed.displayName || deriveDefaultName(user.email));
         if (Array.isArray(parsed.workspaces) && parsed.workspaces.length > 0) {
-          setWorkspaces(parsed.workspaces);
-          setActiveWorkspaceId(parsed.workspaces[0].id);
+          // Demo jobs saved before the simulated app world existed: make sure the
+          // apps the simulation relies on are connected (non-destructive union).
+          const migrated = user.isDemo
+            ? parsed.workspaces.map((w) => {
+                const seed = INITIAL_WORKSPACES.find((s) => s.id === w.id);
+                if (!seed) return w;
+                const have = new Set(w.connectedTools.map((t) => t.toLowerCase()));
+                const missing = seed.connectedTools.filter(
+                  (t) => !have.has(t.toLowerCase())
+                );
+                return missing.length > 0
+                  ? { ...w, connectedTools: [...w.connectedTools, ...missing] }
+                  : w;
+              })
+            : parsed.workspaces;
+          setWorkspaces(migrated);
+          setActiveWorkspaceId(migrated[0].id);
           setReviewItems(parsed.reviewItems || []);
           setGigs(parsed.gigs || INITIAL_GIGS);
           setActiveSection("home");
@@ -146,26 +165,17 @@ export default function HomePage() {
     }
   };
 
-  // Check real HttpOnly session cookie on initial load
+  // Public Hackathon Demo Mode: open directly into the demo workspace with zero sign-in wall
   useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const res = await fetch("/api/auth/session", { cache: "no-store" });
-        const data = await safeJson<{ authenticated?: boolean; user?: AuthUser }>(res);
-        if (active && data.authenticated && data.user) {
-          setCurrentUser(data.user);
-          hydrateUserWorkspace(data.user, false);
-        }
-      } catch {
-        // Stay signed out on error
-      } finally {
-        if (active) setAuthLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
+    const demoUser: AuthUser = {
+      email: "alex@polywork.example",
+      isDemo: true,
+      isNewUser: false,
+      signedInAt: new Date().toISOString(),
     };
+    setCurrentUser(demoUser);
+    hydrateUserWorkspace(demoUser, false);
+    setAuthLoading(false);
   }, []);
 
   // Persist user's displayName, workspaces & items keyed by their email
@@ -245,7 +255,8 @@ export default function HomePage() {
       setActiveWorkspaceId("");
       setReviewItems([]);
       setActivitySteps([]);
-      setIsFullScreen(false);
+      setIsFullScreen(true);
+      setSidebarCollapsed(true);
     }
   };
 
@@ -350,7 +361,8 @@ export default function HomePage() {
   const handleItemApproved = (
     itemId: string,
     finalContent: string,
-    receipt: ExecutionReceipt
+    receipt: ExecutionReceipt,
+    simWorld?: SimWorld
   ) => {
     const existing = reviewItems.find((i) => i.id === itemId);
     setReviewItems((prev) =>
@@ -369,11 +381,10 @@ export default function HomePage() {
     if (existing) {
       const targetWs = workspaces.find((w) => w.id === existing.workspaceId);
       if (targetWs) {
+        let nextWs: Workspace = simWorld ? { ...targetWs, simWorld } : targetWs;
         const delta = deriveMemoryDelta("approve", existing, finalContent);
-        if (delta) {
-          const updatedWs = applyMemoryDeltaToWorkspace(targetWs, delta);
-          handleUpdateWorkspace(updatedWs);
-        }
+        if (delta) nextWs = applyMemoryDeltaToWorkspace(nextWs, delta);
+        if (nextWs !== targetWs) handleUpdateWorkspace(nextWs);
       }
     }
   };
@@ -423,7 +434,7 @@ export default function HomePage() {
       id: `rev_gig_${Date.now()}`,
       workspaceId: targetWs.id,
       title: `Application Draft: ${gig.title} (${gig.client})`,
-      routineTrigger: `Next Gig · ${gig.fitScore}% Match`,
+      routineTrigger: `Next Work · ${gig.fitScore}% Match`,
       priority: "Standard",
       status: "pending",
       createdAt: "Just now",
@@ -483,7 +494,7 @@ export default function HomePage() {
       : activeSection === "desk" && activeWorkspace
         ? activeWorkspace.org
         : activeSection === "gigs"
-          ? "Find Next Gig"
+          ? "Find Next Work"
           : workspaces.length === 0
             ? "Add Your First Job"
             : "Add Another Job";
@@ -494,7 +505,7 @@ export default function HomePage() {
       : activeSection === "desk" && activeWorkspace
         ? `${activeWorkspace.role} · ${activeWorkspace.accountIdentity}`
         : activeSection === "gigs"
-          ? `Matched across your ${workspaces.length} active jobs · Zero cross-job leaks`
+          ? `Matched across your ${workspaces.length} active jobs`
           : "Create a private company or client desk — kept completely separate from your other jobs";
 
   return (
@@ -676,15 +687,21 @@ export default function HomePage() {
               onItemApproved={handleItemApproved}
               onItemRevised={handleItemRevised}
               onFocusLiveActivity={focusLiveActivity}
+              onOpenCareer={() => {
+                setNextWorkSubTab("career");
+                setActiveSection("gigs");
+              }}
             />
           )}
 
           {activeSection === "gigs" && (
             <NextGigTab
+              key={nextWorkSubTab}
               workspaces={workspaces}
               reviewItems={reviewItems}
               displayName={displayName || currentUser.email.split("@")[0]}
               gigs={gigs}
+              initialSubTab={nextWorkSubTab}
               onLogSteps={appendSteps}
               onAddGig={handleAddGig}
               onWriteApplication={handleWriteApplication}

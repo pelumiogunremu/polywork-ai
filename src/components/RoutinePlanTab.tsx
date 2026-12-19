@@ -8,6 +8,7 @@ import {
   Bot,
   Calendar,
   Check,
+  ChevronDown,
   Clock,
   Loader2,
   Play,
@@ -21,6 +22,8 @@ import {
   WorkspaceRoutine,
 } from "@/types/polywork";
 import { nowTimeLabel } from "./ui-helpers";
+import { ensureWorld, simRead } from "@/lib/sim";
+import type { SimRecord } from "@/lib/sim/types";
 
 export type SpecialistAgent =
   | "Orchestrator"
@@ -131,68 +134,20 @@ function defaultMapForWorkspace(workspace: Workspace): RoutineMapNode[] {
   ];
 }
 
-function sampleCalendarEvents(workspace: Workspace): TodoItem[] {
+function calendarTodosFromRead(
+  workspace: Workspace,
+  records: SimRecord[]
+): TodoItem[] {
   const base = Date.now();
-  if (/market|growth|media/i.test(`${workspace.role} ${workspace.name}`)) {
-    return [
-      {
-        id: `cal_${base}_1`,
-        text: "Weekly pipeline & Buffer post review meeting",
-        time: "10:00",
-        source: "calendar",
-        agent: "Rules & Gate Agent",
-        done: false,
-      },
-      {
-        id: `cal_${base}_2`,
-        text: "Draft partner diagnostic call briefing notes",
-        time: "14:00",
-        source: "calendar",
-        agent: "Comms Agent",
-        done: false,
-      },
-    ];
-  }
-  if (/teach|instruct|data|ml/i.test(`${workspace.role} ${workspace.name}`)) {
-    return [
-      {
-        id: `cal_${base}_1`,
-        text: "Cohort office hours & live lab Q&A",
-        time: "11:00",
-        source: "calendar",
-        agent: "Execution Agent",
-        done: false,
-      },
-      {
-        id: `cal_${base}_2`,
-        text: "Audit pending lab submissions & feedback rubric",
-        time: "16:00",
-        source: "calendar",
-        agent: "Rules & Gate Agent",
-        done: false,
-      },
-    ];
-  }
-  return [
-    {
-      id: `cal_${base}_1`,
-      text: "Client demo pre-flight check & blocker review",
-      time: "10:00",
-      source: "calendar",
-      agent: "Rules & Gate Agent",
-      done: false,
-    },
-    {
-      id: `cal_${base}_2`,
-      text: "Send weekly delivery summary to leadership",
-      time: "16:30",
-      source: "calendar",
-      agent: "Comms Agent",
-      done: false,
-    },
-  ];
+  return records.map((r, idx) => ({
+    id: `cal_${base}_${idx}`,
+    text: r.flag && !r.handled ? `${r.title} — ${r.flag.action}` : r.title,
+    time: typeof r.fields.time === "string" ? r.fields.time : undefined,
+    source: "calendar" as const,
+    agent: inferSpecialist(`${r.title} ${r.flag?.action ?? ""}`),
+    done: false,
+  }));
 }
-
 export function RoutinePlanTab({
   workspace,
   runningRoutineId,
@@ -239,6 +194,7 @@ export function RoutinePlanTab({
   const [syncingCalendar, setSyncingCalendar] = useState(false);
   const [calendarSynced, setCalendarSynced] = useState(false);
   const [newNodeTitle, setNewNodeTitle] = useState("");
+  const [openAgentNodeId, setOpenAgentNodeId] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -279,19 +235,38 @@ export function RoutinePlanTab({
     setSyncingCalendar(true);
     onFocusLiveActivity?.();
 
-    const imported = sampleCalendarEvents(workspace);
+    const read = simRead(workspace, ensureWorld(workspace), "calendar", "upcoming events today tomorrow");
+    if (!read.ok) {
+      onLogSteps([
+        {
+          id: `cal_mcp_${Date.now()}`,
+          actor: "BACKEND",
+          actionType: "BLOCKED",
+          agentName: "Context & MCP Agent",
+          badge: "Calendar · Not Connected",
+          summary: read.summary,
+          timestamp: nowTimeLabel(),
+          appName: "Calendar",
+          protocol: "MCP",
+          latencyMs: 20,
+        },
+      ]);
+      setSyncingCalendar(false);
+      return;
+    }
+    const imported = calendarTodosFromRead(workspace, read.records);
     onLogSteps([
       {
         id: `cal_mcp_${Date.now()}`,
         actor: "BACKEND",
         actionType: "READ",
         agentName: "Context & MCP Agent",
-        badge: "Calendar · events.list",
-        summary: `Synced ${imported.length} upcoming events for ${workspace.org} (${workspace.accountIdentity}) into Today's To-Dos.`,
+        badge: `${read.appName} · ${read.method}`,
+        summary: `${read.summary} Imported ${imported.length} into Today's To-Dos.`,
         timestamp: nowTimeLabel(),
-        appName: "Calendar",
+        appName: read.appName,
         protocol: "MCP",
-        latencyMs: 94,
+        latencyMs: read.latencyMs,
       },
       {
         id: `cal_orch_${Date.now() + 1}`,
@@ -509,7 +484,7 @@ export function RoutinePlanTab({
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="font-serif text-[20px] font-medium tracking-[-0.02em] text-[#171717]">
-              Routine Flow Map
+              Routine Flow
             </h2>
             <p className="mt-0.5 text-[12.5px] text-[#64748B]">
               Learned from how you work in {workspace.org}. Reorder steps, swap
@@ -558,26 +533,70 @@ export function RoutinePlanTab({
                   </div>
 
                   <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                    <select
-                      aria-label={`Assign agent for ${node.title}`}
-                      value={node.agent}
-                      onChange={(e) =>
-                        setMapNodes((prev) =>
-                          prev.map((n) =>
-                            n.id === node.id
-                              ? { ...n, agent: e.target.value as SpecialistAgent }
-                              : n
+                    <div className="relative">
+                      <button
+                        type="button"
+                        aria-haspopup="menu"
+                        aria-expanded={openAgentNodeId === node.id}
+                        onClick={() =>
+                          setOpenAgentNodeId((prev) =>
+                            prev === node.id ? null : node.id
                           )
-                        )
-                      }
-                      className="rounded-[7px] border border-[#DCE3ED] bg-white px-2 py-1 text-[11px] font-medium text-[#334155] focus:border-[#171717] focus:outline-none"
-                    >
-                      {SPECIALIST_OPTIONS.map((opt) => (
-                        <option key={opt} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
-                    </select>
+                        }
+                        className="inline-flex h-7 items-center gap-1.5 rounded-[7px] border border-[#DCE3ED] bg-white px-2.5 text-[11px] font-medium text-[#334155] transition hover:border-[#94A3B8] hover:text-[#171717]"
+                      >
+                        <span className="whitespace-nowrap">{node.agent}</span>
+                        <ChevronDown
+                          className={`h-3 w-3 text-[#64748B] transition-transform ${
+                            openAgentNodeId === node.id ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
+
+                      {openAgentNodeId === node.id && (
+                        <>
+                          <div
+                            className="fixed inset-0 z-20"
+                            onClick={() => setOpenAgentNodeId(null)}
+                          />
+                          <div
+                            role="menu"
+                            className="animate-slide-fade absolute right-0 z-30 mt-1.5 w-48 overflow-hidden rounded-xl border border-[#DCE3ED] bg-white p-1 shadow-lg"
+                          >
+                            {SPECIALIST_OPTIONS.map((opt) => {
+                              const selected = node.agent === opt;
+                              return (
+                                <button
+                                  key={opt}
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => {
+                                    setMapNodes((prev) =>
+                                      prev.map((n) =>
+                                        n.id === node.id
+                                          ? { ...n, agent: opt }
+                                          : n
+                                      )
+                                    );
+                                    setOpenAgentNodeId(null);
+                                  }}
+                                  className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[11.5px] font-medium transition ${
+                                    selected
+                                      ? "bg-[#EDF1F7] text-[#171717]"
+                                      : "text-[#475569] hover:bg-[#F6F8FB] hover:text-[#171717]"
+                                  }`}
+                                >
+                                  <span>{opt}</span>
+                                  {selected && (
+                                    <Check className="h-3.5 w-3.5 shrink-0 text-[#171717]" />
+                                  )}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </>
+                      )}
+                    </div>
 
                     <button
                       type="button"
