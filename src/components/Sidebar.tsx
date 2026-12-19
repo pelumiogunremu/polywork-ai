@@ -10,6 +10,7 @@ import {
   PanelLeftOpen,
   Plus,
   RotateCcw,
+  X,
 } from "lucide-react";
 import { ReviewItem, Workspace } from "@/types/polywork";
 import { ACCENT_DOT } from "./ui-helpers";
@@ -24,6 +25,7 @@ interface SidebarProps {
   workspaces: Workspace[];
   activeWorkspaceId: string;
   onSelectWorkspace: (ws: Workspace) => void;
+  onDeleteWorkspace?: (wsId: string) => void;
   reviewItems: ReviewItem[];
   gigsCount: number;
   userEmail: string;
@@ -41,6 +43,7 @@ export function Sidebar({
   workspaces,
   activeWorkspaceId,
   onSelectWorkspace,
+  onDeleteWorkspace,
   reviewItems,
   gigsCount,
   userEmail,
@@ -239,22 +242,26 @@ export function Sidebar({
                 const dotClass = ACCENT_DOT[ws.accent] || ACCENT_DOT.blue;
 
                 return (
-                  <button
+                  <div
                     key={ws.id}
-                    type="button"
-                    onClick={() => onSelectWorkspace(ws)}
-                    title={`${ws.org} — ${ws.role}`}
-                    className={`flex shrink-0 items-center rounded-[8px] text-left transition ${
+                    className={`group flex shrink-0 items-center rounded-[8px] transition ${
                       collapsed
                         ? "h-[36px] justify-center px-0 lg:w-full"
-                        : "justify-between gap-2 px-2.5 py-2"
+                        : "justify-between gap-1 px-2.5 py-1.5"
                     } ${
                       isSelected
                         ? "bg-white text-[#171717] ring-1 ring-[#DCE3ED]"
                         : "text-[#334155] hover:bg-[#E3E9F2] hover:text-[#171717]"
                     }`}
                   >
-                    <span className="flex min-w-0 items-start gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => onSelectWorkspace(ws)}
+                      title={`${ws.org} — ${ws.role}`}
+                      className={`flex min-w-0 flex-1 items-start gap-2.5 text-left ${
+                        collapsed ? "justify-center" : ""
+                      }`}
+                    >
                       <span
                         className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${dotClass}`}
                       />
@@ -272,13 +279,31 @@ export function Sidebar({
                           </span>
                         </span>
                       )}
-                    </span>
-                    {!collapsed && pendingForJob > 0 && (
-                      <span className="tabular-nums text-[12px] text-[#64748B]">
-                        {pendingForJob}
-                      </span>
+                    </button>
+                    {!collapsed && (
+                      <div className="flex shrink-0 items-center gap-1">
+                        {pendingForJob > 0 && (
+                          <span className="tabular-nums text-[12px] text-[#64748B]">
+                            {pendingForJob}
+                          </span>
+                        )}
+                        {onDeleteWorkspace && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onDeleteWorkspace(ws.id);
+                            }}
+                            title={`Remove ${ws.org}`}
+                            aria-label={`Remove ${ws.org}`}
+                            className="inline-flex h-6 w-6 items-center justify-center rounded-[6px] text-[#94A3B8] opacity-0 transition hover:bg-[#FEECEC] hover:text-[#B91C1C] group-hover:opacity-100 focus:opacity-100"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
                     )}
-                  </button>
+                  </div>
                 );
               })}
             </div>

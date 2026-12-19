@@ -553,6 +553,19 @@ export default function HomePage() {
         workspaces={workspaces}
         activeWorkspaceId={activeWorkspace?.id || ""}
         onSelectWorkspace={handleSelectWorkspace}
+        onDeleteWorkspace={(wsId) => {
+          const remaining = workspaces.filter((w) => w.id !== wsId);
+          setWorkspaces(remaining);
+          setReviewItems((prev) => prev.filter((i) => i.workspaceId !== wsId));
+          if (activeWorkspaceId === wsId) {
+            if (remaining.length > 0) {
+              setActiveWorkspaceId(remaining[0].id);
+            } else {
+              setActiveWorkspaceId("");
+              setActiveSection("add_job");
+            }
+          }
+        }}
         reviewItems={reviewItems}
         gigsCount={gigs.length}
         userEmail={currentUser.email}
